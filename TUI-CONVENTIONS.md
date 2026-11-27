@@ -8,10 +8,10 @@ This file lives in the private `gh-extensions` workspace only. A published clone
 
 ## Product shape
 
-- Both are full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. The TUI opens as `gh gists` on a TTY and as `gh star-lists tui`; every line format stays reachable as an explicit flag or subcommand.
+- Both are TUI-only, full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. Each launches directly via bare `gh gists` or `gh star-lists` -- no subcommands (no `tui` subcommand), no `--help`, and no line-oriented CLI formats (`--list`, `--json`, `--tsv`). Scripted or ad-hoc queries belong to `gh` / `gh api`.
 - The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
 - Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better. The TUI only reads and deletes.
-- The TUI launches only when stdin and stdout are both terminals; otherwise the entry point prints a line format. `gh gists` falls back to `--list`; `gh star-lists tui` refuses with a usage error. stderr is diagnostics and never gates the screen.
+- The TUI launches only when stdin and stdout are both terminals; otherwise both exit 2 with `error: requires an interactive terminal` on stderr. Any arguments exit 2 with `error: unexpected arguments; run without arguments in an interactive terminal` on stderr. stderr is diagnostics and never gates the screen.
 - Errors and diagnostics go to stderr; the TUI owns the screen.
 
 ## Layout
@@ -75,7 +75,7 @@ This file lives in the private `gh-extensions` workspace only. A published clone
 - ANSI 16-colour tokens only, by role: cyan `6` is interactive focus (cursor row, focused title, search prompt); red `1` is error; green `2` is success and public; yellow `3` is warning and the secondary state marker (star count, secret/private badge). Bold is structural (titles, keys, selection); faint is chrome and metadata.
 - Colour never carries meaning alone. Every state also has a glyph, word or position: `\u2713`, `!`, `[x]`, `error:`, `archived`.
 - Focus spends exactly two signals on the cursor row: the marker and the accent. Do not also bold it.
-- `NO_COLOR` (or `--no-color`) sets `colorprofile.NoTTY` and skips syntax highlighting. Both repos honour it; never emit colour unconditionally.
+- `NO_COLOR` sets `colorprofile.NoTTY` and skips syntax highlighting. Both repos honour it; never emit colour unconditionally.
 - One spinner implementation, ASCII frames, 10 fps. No per-repo animation library.
 
 ## Floor

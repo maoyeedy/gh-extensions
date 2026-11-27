@@ -13,7 +13,6 @@ Cross-repo layer for two private daily-driver `gh` extensions: `gh-gists` and `g
 ## This workspace
 
 - `TUI-CONVENTIONS.md` -- the objective contract: layout, keymap, wording, status, modals, style, floor. Read it before changing any key, hint, string, layout or style in either repo.
-- `CLI.md` -- a deferred decision: whether either repo keeps its line-oriented CLI at all. Read it before changing a subcommand, an output format or the default entry point.
 - `gh-gists/` and `gh-star-lists/` -- the two clones, each its own git repo with its own upstream and its own release history. This repo ignores them; never commit them here.
 - This repo tracks only this file and the convention. It exists for UI/UX consistency, not for test, debug or feature work.
 
