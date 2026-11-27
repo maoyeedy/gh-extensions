@@ -6,7 +6,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 ## Product shape
 
-- Both are full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time.
+- Both are full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. The TUI opens as `gh gists` on a TTY and as `gh star-lists tui`; every line format stays reachable as an explicit flag or subcommand.
 - The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
 - Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better. The TUI only reads and deletes.
 - Non-TTY stdout falls back to a line format (`--list`), never a half-drawn TUI.
@@ -68,7 +68,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 ## Style
 
-- ANSI 16-colour tokens only, by role: cyan `6` is interactive focus (cursor row, focused title, search prompt); red `1` is error; green `2` is success and public; yellow `3` is stars and warning. Bold is structural (titles, keys, selection); faint is chrome and metadata.
+- ANSI 16-colour tokens only, by role: cyan `6` is interactive focus (cursor row, focused title, search prompt); red `1` is error; green `2` is success and public; yellow `3` is warning and the secondary state marker (star count, secret/private badge). Bold is structural (titles, keys, selection); faint is chrome and metadata.
 - Colour never carries meaning alone. Every state also has a glyph, word or position: `\u2713`, `!`, `[x]`, `error:`, `archived`.
 - Focus spends exactly two signals on the cursor row: the marker and the accent. Do not also bold it.
 - `NO_COLOR` (or `--no-color`) sets `colorprofile.NoTTY` and skips syntax highlighting. Both repos honour it; never emit colour unconditionally.
