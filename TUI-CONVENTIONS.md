@@ -63,7 +63,6 @@ This file lives in the private `gh-extensions` workspace only. A published clone
 - Box: rounded border, one row and two columns of padding, content-capped so a small dialog never pads toward a wide terminal edge, and clamped to the terminal minus a margin.
 - Title is bold and names the dialog (`Delete List`, `Confirm Delete`, `Keybindings`); the body names its subject and states irreversibility in words.
 - Hint line follows the footer grammar, least-important pair first, `esc` pair last, so a narrow box drops leading pairs and keeps the way out.
-- While a mutation runs, discard input and show `submitting...`. A failed submit stays in the modal and renders the error red under the body.
 
 ## Help overlay
 
