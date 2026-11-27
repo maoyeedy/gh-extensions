@@ -32,7 +32,7 @@ This file lives in the private `gh-extensions` workspace only. A published clone
 - Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry must receive, `h`/`l`/`g`/`G` are vim habits that surprise a list user, `ctrl+b` is tmux's prefix and `ctrl+f` is readline's forward-char.
 - No mouse. Neither repo enables `MouseMode`, handles `tea.Mouse*Msg` or ships a `--mouse` flag. Capturing the pointer steals the terminal's text selection, and nothing in the keymap needs it.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
-- `esc` order: fullscreen -> close overlay -> clear selection -> detail back to list -> clear search -> no-op.
+- `esc` order: fullscreen -> close overlay -> focus back to the pane that owns the selection -> clear search -> clear selection -> back to list -> no-op. A selection built across several searches survives until the last unwind; gh-gists owns it in the list pane, gh-star-lists in the repo pane.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
 - `?` toggles the help overlay closed too.
 - Product keys stay local: `s` sort and `p` details in gh-star-lists, `tab`/`shift+tab` files, `e` edit and `o` open in gh-gists. Do not add a key to one repo just because the other has it.
@@ -55,7 +55,7 @@ This file lives in the private `gh-extensions` workspace only. A published clone
 
 - Selection is marked on checked rows only: `[x]`, bold, no colour. Colour would collide with the star or visibility meaning.
 - The count lives in the pane-title chip, never in the footer.
-- `esc` clears the selection before it changes pane; bulk destructive actions read the selection and confirm once.
+- `esc` never clears a selection from a pane that does not own it and never leaves the owning pane while one exists; bulk destructive actions read the selection and confirm once.
 
 ## Modals
 
