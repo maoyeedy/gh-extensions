@@ -9,7 +9,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Both are full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. The TUI opens as `gh gists` on a TTY and as `gh star-lists tui`; every line format stays reachable as an explicit flag or subcommand.
 - The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
 - Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better. The TUI only reads and deletes.
-- Non-TTY stdout falls back to a line format (`--list`), never a half-drawn TUI.
+- A non-TTY stdout never launches the TUI: it prints a line format.
 - Errors and diagnostics go to stderr; the TUI owns the screen.
 
 ## Layout
@@ -27,7 +27,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 - Navigation: `up`/`k`, `down`/`j`, `pgup`, `pgdown`, `home`, `end`, `left`/`right` between panes.
 - Actions: `/` search, `space` select, `enter` act, `esc` back, `?` help, `ctrl+r` refresh, `ctrl+y` copy URL, `ctrl+d` delete, `ctrl+q`/`ctrl+c` quit.
-- Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry and muscle memory expect to type, and the rest are either unneeded or stolen by tmux readline modes.
+- Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry must receive, `h`/`l`/`g`/`G` are vim habits that surprise a list user, `ctrl+b` is tmux's prefix and `ctrl+f` is readline's forward-char.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
 - `esc` order: fullscreen -> close overlay -> clear selection -> detail back to list -> clear search -> no-op.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
@@ -63,7 +63,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 ## Help overlay
 
-- `?` opens and closes it. Its content is generated from the same bindings the footer uses, so it can never drift from the keymap.
+- `?` opens and closes it. Its content is generated from the same binding table the footer reads, so it can never drift from the keymap.
 - Two-column layout when it fits, one narrow column with truncated descriptions otherwise. Navigation keys stay active but are omitted from the overlay.
 
 ## Style
