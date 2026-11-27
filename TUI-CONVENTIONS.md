@@ -4,18 +4,20 @@ Applies to `gh-gists` and `gh-star-lists`: the two hand-rolled Bubble Tea v2 / L
 
 Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-facing string in either repo.
 
+This file lives in the private `gh-extensions` workspace only. A published clone's own `docs/agents/tui.md` and `internal/tui` stand alone; the `../TUI-CONVENTIONS.md` pointer is a workspace convenience, never a build input.
+
 ## Product shape
 
 - Both are full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. The TUI opens as `gh gists` on a TTY and as `gh star-lists tui`; every line format stays reachable as an explicit flag or subcommand.
 - The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
 - Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better. The TUI only reads and deletes.
-- A non-TTY stdout never launches the TUI: it prints a line format.
+- The TUI launches only when stdin and stdout are both terminals; otherwise the entry point prints a line format. `gh gists` falls back to `--list`; `gh star-lists tui` refuses with a usage error. stderr is diagnostics and never gates the screen.
 - Errors and diagnostics go to stderr; the TUI owns the screen.
 
 ## Layout
 
 - Frame is three rows of structure: header (breadcrumb), body, footer. Body height is `height - 2`; never draw outside it.
-- Panes sit side by side with a 3-cell faint gutter `" \u2502 "` (U+2502). The renderer and mouse hit-testing share one origin constant per pane.
+- Panes sit side by side with a 3-cell faint gutter `" \u2502 "` (U+2502). The renderer keeps one origin constant per pane.
 - The left list pane is fixed width; the right pane takes the remainder with a 10-column floor. A >=100-column terminal may widen the list pane by one step.
 - Breakpoint ladder: `< 40` columns or `< 20` rows is the floor state; `< 72` collapses to the focused pane only (no gutter); `>= 72` is two panes.
 - Every width must have the single-pane fallback. Never let a second pane exist at a width where its content cannot render.
@@ -28,6 +30,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Navigation: `up`/`k`, `down`/`j`, `pgup`, `pgdown`, `home`, `end`, `left`/`right` between panes.
 - Actions: `/` search, `space` select, `enter` act, `esc` back, `?` help, `ctrl+r` refresh, `ctrl+y` copy URL, `ctrl+d` delete, `ctrl+q`/`ctrl+c` quit.
 - Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry must receive, `h`/`l`/`g`/`G` are vim habits that surprise a list user, `ctrl+b` is tmux's prefix and `ctrl+f` is readline's forward-char.
+- No mouse. Neither repo enables `MouseMode`, handles `tea.Mouse*Msg` or ships a `--mouse` flag. Capturing the pointer steals the terminal's text selection, and nothing in the keymap needs it.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
 - `esc` order: fullscreen -> close overlay -> clear selection -> detail back to list -> clear search -> no-op.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
@@ -39,9 +42,10 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 - One hint grammar everywhere, footer, pane and modal: `key action`, alternates folded with `/` (`n/esc cancel`), pairs joined by two spaces. No colons, no parentheses.
 - Footer is two zones. Left hints drop from the right end as width shrinks; `? help  ctrl+q quit` is pinned flush-right and always survives.
+- Footer left hints begin with the same three in the same order: `/ search  ctrl+y copy  ctrl+d delete`. Repo-local keys follow in the repo's own order (`s sort  p details` in gh-star-lists, `e edit  o open` in gh-gists), and those are the ones that drop first.
 - Never hint `enter` or `ctrl+r` in the footer. They are discoverable in the help overlay; the footer is for the five actions that matter now.
 - Search mode replaces the footer with `esc clear  enter done  up/down navigate`, dropping `navigate` first.
-- Status toast: success is `\u2713 message`, failure is `error: message`. Fix the prefix as the kind signal so it survives NO_COLOR. Expire in seconds, not milliseconds, and let a partial failure last longer than a success.
+- Status toast: success is `\u2713 message`, failure is `error: message`. Fix the prefix as the kind signal so it survives NO_COLOR. A success toast expires in 2s; a failure toast in 4s, whether a single action failed or a bulk action partly failed.
 - Empty states name what is missing and why: loading, no items, no matches for the query, nothing selected. Distinguish them; one generic blank body is not an empty state.
 - Pane titles carry counts and transient state: `Gists (N)`, `Lists (N)`, `Repos (N)`, plus one chip for `sort: name` or `N selected`. Drop the chip before clipping the title.
 - In-pane errors read `error: message` on one line with a `ctrl+r retry` hint; put the hint on its own line when narrow.
