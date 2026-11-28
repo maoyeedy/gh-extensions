@@ -2,6 +2,8 @@
 
 Interactive terminal browser for your GitHub repositories. Uses your `gh` auth -- no tokens stored.
 
+![gh repos screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-repos/assets/screenshot.png)
+
 ## Install
 
 ```sh

@@ -2,6 +2,8 @@
 
 Interactive terminal browser for your GitHub gists. Uses your `gh` auth -- no tokens stored.
 
+![gh gists screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png)
+
 ## Install
 
 ```sh

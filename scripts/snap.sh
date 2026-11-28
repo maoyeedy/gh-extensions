@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Capture the live TUI of one extension with VHS for layout review.
 #
-# Usage: snap.sh gh-<name> [COLSxROWS...] [--out DIR] [--font N]
+# Usage: snap.sh gh-<name> [COLSxROWS...] [--out DIR] [--font N] [--keys K]
 # Writes <name>-<cols>x<rows>.txt (last frame is the screen as plain text,
 # exact columns) and .png (colour) per size. Default sizes: 160x45 80x24.
 # Default --out is a fresh temp dir, printed at the end. Uses the installed
 # extension and your real account, so run `just install gh-<name>` first.
+# --keys types K after the first load (e.g. f to filter to public rows).
 # Needs vhs and ttyd on PATH (scoop install vhs ttyd).
 set -eu
 
@@ -17,10 +18,12 @@ name=${ext#gh-}
 sizes=()
 out=""
 font=14
+keys=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) out=$2; shift 2 ;;
     --font) font=$2; shift 2 ;;
+    --keys) keys=$2; shift 2 ;;
     *x*) sizes+=("$1"); shift ;;
     *) echo "snap: unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -56,6 +59,7 @@ Sleep 1s
 Type "   gh $name"
 Enter
 Wait+Screen@30s /$ready/
+$([ -n "$keys" ] && printf 'Type "%s"\nSleep 3s\nWait+Screen@30s /%s/\n' "$keys" "$ready")
 Sleep 2s
 Screenshot $base.png
 Sleep 1s

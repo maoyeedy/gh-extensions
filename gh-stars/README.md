@@ -2,6 +2,8 @@
 
 Interactive terminal browser for GitHub Star Lists. Uses your `gh` auth -- no tokens stored.
 
+![gh stars screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot.png)
+
 ## Install
 
 ```sh
