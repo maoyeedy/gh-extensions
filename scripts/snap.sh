@@ -58,9 +58,12 @@ Enter
 Wait+Screen@30s /$ready/
 Sleep 2s
 Screenshot $base.png
+Sleep 1s
 EOF
   (cd "$out" && vhs "$base.tape" >/dev/null)
   rm -f "$out/$base.tape"
+  # VHS can exit before the screenshot is written; fail loudly instead.
+  [ -s "$out/$base.png" ] || { echo "snap: no $base.png in $out" >&2; exit 1; }
 done
 
 echo "$out"
