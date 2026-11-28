@@ -32,3 +32,6 @@ go.work.sum
 /bin/
 /dist/
 /gh-*/gh-*
+
+# Local scripts
+/gh-repo-settings.ps1
