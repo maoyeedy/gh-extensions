@@ -8,8 +8,9 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 - Both are TUI-only, full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. Each launches directly via bare `gh gists` or `gh stars` -- no subcommands (no `tui` subcommand), no `--help`, and no line-oriented CLI formats (`--list`, `--json`, `--tsv`). Scripted or ad-hoc queries belong to `gh` / `gh api`.
 - The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
-- Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better. The TUI only reads and deletes.
-- Delete only what can be undone or is cheap to redo: unstarring and list edits in gh-stars, gists in gh-gists. gh-repos is strictly read-only: no delete, no archive, no selection. Irreversible repo actions belong on github.com, reached with `enter`/`o` or `ctrl+y`.
+- Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better.
+- Mutation tiers decide what a key may do. Reversible toggles (unstar, list membership in gh-stars) run behind a confirm and are always allowed. Cheap personal deletes (a gist, a star list) are allowed with a `y` confirm that states irreversibility. Repo-level destructive actions (delete, archive, transfer, visibility) are never offered; gh-repos is strictly read-only with no selection.
+- Metadata and content edits are never in-TUI forms. Delegate to `gh` (gh-gists `e` runs `gh gist edit`) or open github.com with `enter`/`o`; repo title, description and topics stay on github.com.
 - The TUI launches only when stdin and stdout are both terminals; otherwise both exit 2 with `error: requires an interactive terminal` on stderr. Any arguments exit 2 with `error: unexpected arguments; run without arguments in an interactive terminal` on stderr. stderr is diagnostics and never gates the screen.
 - Errors and diagnostics go to stderr; the TUI owns the screen.
 
