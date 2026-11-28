@@ -12,8 +12,10 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 ## Architecture and layout
 
 - Keep shared code under `internal/` at repo root (currently `internal/clipboard`); keep each extension self-contained under `gh-<name>/`.
+- Read `docs/architecture.md` before changing `domain`, `githubapi`, or `app` packages.
 - Read `docs/tui-conventions.md` before changing any key, hint, wording, status, modal, layout, or style in any extension's `internal/tui`.
 - Read `docs/testing.md` before writing, pruning, or reviewing tests.
+- Follow `docs/new-extension.md` when scaffolding a new `gh-<name>` extension.
 - Delegate authentication exclusively to `gh`; never store or forward tokens.
 - Keep all tracked files strictly ASCII with a single trailing newline because `.githooks/pre-commit` rejects non-ASCII bytes.
 
