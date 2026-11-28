@@ -1,10 +1,10 @@
 # gh-extensions monorepo
 
-Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars`) sharing one Go module, CI, hooks, and TUI grammar.
+Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, `gh-stars`) sharing one Go module, CI, hooks, and TUI grammar.
 
 ## Product
 
-- Treat both extensions as fast two-pane scanners (list on left, detail on right) for hundreds of personal gists or starred repos.
+- Treat every extension as a fast two-pane scanner (list on left, detail on right) for hundreds of personal gists, repos, or starred repos.
 - Keep scope to reading plus cheap mutations because `gh` and github.com already own creation and dangerous flows; follow the mutation tiers in `docs/tui-conventions.md` > Product shape.
 - Never add a delete, archive, transfer, visibility change or other repo-level destructive action to any extension; reach github.com with `enter`/`o` or `ctrl+y` instead.
 - Never add in-TUI forms or text inputs that write data (titles, descriptions, topics, files); delegate content edits to `gh` (as `e` does with `gh gist edit`) or github.com.
@@ -36,10 +36,10 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 
 ## Cross-extension TUI changes
 
-1. Read `docs/tui-conventions.md`, both `internal/tui/keys.go` files, and both `docs/agents/tui.md` files before deciding a shared rule.
+1. Read `docs/tui-conventions.md`, every `internal/tui/keys.go`, and every `docs/agents/tui.md` before deciding a shared rule.
 2. Load the `tui-design` skill before changing layout, interaction, or accessibility rules.
 3. Update `docs/tui-conventions.md` first as the contract, noting any extension-local exceptions.
-4. Implement across both extensions, diff the shared surface, and run `just lint && just check && just hooks-check`.
+4. Implement across all extensions, diff the shared surface, and run `just lint && just check && just hooks-check`.
 
 ## Context7 library IDs
 
