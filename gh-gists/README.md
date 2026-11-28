@@ -10,6 +10,8 @@ Interactive terminal browser for your GitHub gists. Uses your `gh` auth -- no to
 gh extension install maoyeedy/gh-gists
 ```
 
+Update with `gh extension upgrade gists`; remove with `gh extension remove gists`.
+
 ## Usage
 
 Launch the TUI from an interactive terminal with no arguments or flags:
@@ -42,6 +44,7 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 ## Notes
 
+- **Requirements:** `gh` installed and authenticated (`gh auth login`); run from an interactive terminal.
 - **Large files (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the full gist in your browser.
 - **Editing (`e`):** Launches your configured `gh` editor (`$EDITOR` or `gh config get editor`).
 - **Deletions (`ctrl+d`):** Calls `DELETE /gists/{id}` directly after confirmation and cannot be undone.

@@ -10,6 +10,8 @@ Interactive terminal browser for GitHub Star Lists. Uses your `gh` auth -- no to
 gh extension install maoyeedy/gh-stars
 ```
 
+Update with `gh extension upgrade stars`; remove with `gh extension remove stars`.
+
 ## Usage
 
 Launch the TUI from an interactive terminal with no arguments or flags:

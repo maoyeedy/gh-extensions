@@ -10,6 +10,8 @@ Interactive terminal browser for your GitHub repositories. Uses your `gh` auth -
 gh extension install maoyeedy/gh-repos
 ```
 
+Update with `gh extension upgrade repos`; remove with `gh extension remove repos`.
+
 ## Usage
 
 Launch the TUI from an interactive terminal with no arguments or flags:
@@ -40,6 +42,7 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 ## Notes
 
+- **Requirements:** `gh` installed and authenticated (`gh auth login`); run from an interactive terminal.
 - **Preview:** Shows the repository root file listing with the README below it when one exists; scroll the preview pane to read on.
 - **Large READMEs (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the repository in your browser.
 - **Read-only:** No delete or archive. Press `enter`/`o` (or copy the URL with `ctrl+y`) and do irreversible actions on github.com.
