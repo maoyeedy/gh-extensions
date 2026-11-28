@@ -1,25 +1,10 @@
 # Adding a New Extension
 
-`justfile`, `.gitignore`, and `.github/workflows/ci.yml` auto-discover every `./gh-<name>/main.go` directory. Follow this checklist to add a new `gh-<name>` extension.
+`justfile`, `.gitignore`, and `.github/workflows/ci.yml` auto-discover every `./gh-<name>/main.go` directory. Follow this flat checklist to add a new `gh-<name>` extension.
 
-## 1. Scaffold extension code
-
-1. Create `gh-<name>/` following the shared architecture, TUI, and testing docs (use `gh-gists/main.go` as the entrypoint reference).
-2. Run the workspace verification gate.
-
-## 2. Add extension docs
-
-1. Add `gh-<name>/CLAUDE.md`, `gh-<name>/README.md`, and `gh-<name>/docs/agents/{api.md,tui.md}` for extension-local invariants and pitfalls.
-
-## 3. Register in monorepo
-
-1. Add a row for `gh-<name>` to root `README.md` (`## Extensions`).
-2. Add `gh-<name>` under `workflow_dispatch.inputs.extension.options` in `.github/workflows/release.yml`.
-3. Run `just install gh-<name>` so `gh <name>` resolves locally; the pre-commit hook warns until every `gh-*/main.go` is registered.
-
-## 4. Create thin distribution repo & release
-
-1. Create `maoyeedy/gh-<name>` containing only a stub `README.md` (linking to `maoyeedy/gh-extensions`) and `LICENSE`.
-2. Set `gh-<name>` homepage to `https://github.com/maoyeedy/gh-extensions`, add topic `gh-extension`, and disable issues/wiki/projects.
-3. Add `maoyeedy/gh-<name>` to the `gh-extensions` fine-grained PAT (`Contents: Read and write`).
-4. Push tag `gh-<name>/v1.0.0` (or run the Release workflow manually) to publish prebuilt binaries.
+1. Pick `<name>` so `gh <name>` does not collide with a built-in `gh` command (for example `gh repos` vs `gh repo`).
+2. Scaffold `gh-<name>/` (`main.go` plus `internal/{domain,githubapi,app,tui,humanize}`) following `docs/architecture.md`, `docs/tui-conventions.md`, and `docs/testing.md`, using `gh-gists/` or `gh-repos/` as the two-pane reference. Keep every tracked file strictly ASCII (use Go `\uXXXX` escapes for UI glyphs) with one trailing newline.
+3. Add extension docs: `gh-<name>/CLAUDE.md`, `gh-<name>/README.md` (following `.claude/rules/readme-extension.md`), and `gh-<name>/docs/agents/{api.md,tui.md}`.
+4. Register in the monorepo: add a row for `gh-<name>` in root `README.md` (`## Extensions`), add `gh-<name>` under `workflow_dispatch.inputs.extension.options` in `.github/workflows/release.yml`, and add `<name>` to `known` scopes in `.githooks/commit-msg` if new (use the short `<name>` scope in commits, not `gh-<name>`).
+5. Verify and manual-test locally: run `just lint && just check && just hooks-check`, then `just install gh-<name>` to build and register `gh <name>` locally with `gh`.
+6. When ready to publish: create `maoyeedy/gh-<name>` with only a stub `README.md` (linking to `maoyeedy/gh-extensions`) and `LICENSE`, set its homepage to `https://github.com/maoyeedy/gh-extensions`, add topic `gh-extension`, disable issues/wiki/projects, grant `RELEASE_TOKEN` (`Contents: Read and write`), and push tag `gh-<name>/v1.0.0` (or run the Release workflow manually).
