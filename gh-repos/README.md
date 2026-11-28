@@ -42,11 +42,11 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 ## Notes
 
-- **Requirements:** `gh` installed and authenticated (`gh auth login`); run from an interactive terminal.
+- **Requirements:** `gh` installed and authenticated (`gh auth login`).
 - **Preview:** Shows the repository root file listing with the README below it when one exists; scroll the preview pane to read on.
 - **Large READMEs (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the repository in your browser.
 - **Read-only:** No delete or archive. Press `enter`/`o` (or copy the URL with `ctrl+y`) and do irreversible actions on github.com.
-- **Scope and source:** Personal daily-driver tool (read-only), shared as-is. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
+- **Scope and source:** My daily-driver tool (read-only), shared as-is. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
 
 ## License
 
