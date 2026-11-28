@@ -1,0 +1,296 @@
+package tui
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+)
+
+type fakeTUIService struct {
+	mu          sync.Mutex
+	gists       []domain.GistRow
+	details     map[string]domain.GistRow
+	listErr     error
+	getErr      error
+	deleteErrs  map[string]error
+	deleted     []string
+	listCalls   int
+	getCalls    []string
+	invalidated int
+}
+
+func (f *fakeTUIService) ListGists(_ context.Context) ([]domain.GistRow, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.listCalls++
+	if f.listErr != nil {
+		return nil, f.listErr
+	}
+	out := make([]domain.GistRow, len(f.gists))
+	copy(out, f.gists)
+	return out, nil
+}
+
+func (f *fakeTUIService) GetGist(_ context.Context, id string) (domain.GistRow, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.getCalls = append(f.getCalls, id)
+	if f.getErr != nil {
+		return domain.GistRow{}, f.getErr
+	}
+	if d, ok := f.details[id]; ok {
+		return d, nil
+	}
+	for _, g := range f.gists {
+		if g.ID == id {
+			return g, nil
+		}
+	}
+	return domain.GistRow{}, &domain.NotFoundError{Resource: "gist", ID: id}
+}
+
+func (f *fakeTUIService) DeleteGist(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err, ok := f.deleteErrs[id]; ok {
+		return err
+	}
+	f.deleted = append(f.deleted, id)
+	var next []domain.GistRow
+	for _, g := range f.gists {
+		if g.ID != id {
+			next = append(next, g)
+		}
+	}
+	f.gists = next
+	return nil
+}
+
+func (f *fakeTUIService) Invalidate() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.invalidated++
+}
+
+func sampleGistService() *fakeTUIService {
+	now := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
+	return &fakeTUIService{
+		gists: []domain.GistRow{
+			{
+				ID:              "g1",
+				Description:     "First multi-file gist",
+				Public:          true,
+				FileCount:       2,
+				PrimaryFilename: "alpha.go",
+				Files: []domain.GistFile{
+					{Filename: "alpha.go", Language: "Go", Size: 120},
+					{Filename: "beta.md", Language: "Markdown", Size: 64},
+				},
+				UpdatedAt: now.Add(-2 * time.Hour),
+				HTMLURL:   "https://gist.github.com/g1",
+			},
+			{
+				ID:              "g2",
+				Description:     "Large secret gist",
+				Public:          false,
+				FileCount:       1,
+				PrimaryFilename: "huge.txt",
+				Files: []domain.GistFile{
+					{Filename: "huge.txt", Language: "Text", Size: 2000000, Truncated: true},
+				},
+				UpdatedAt: now.Add(-48 * time.Hour),
+				HTMLURL:   "https://gist.github.com/g2",
+			},
+			{
+				ID:              "g3",
+				Description:     "Third helper script",
+				Public:          true,
+				FileCount:       1,
+				PrimaryFilename: "run.sh",
+				Files: []domain.GistFile{
+					{Filename: "run.sh", Language: "Shell", Size: 30},
+				},
+				UpdatedAt: now.Add(-72 * time.Hour),
+				HTMLURL:   "https://gist.github.com/g3",
+			},
+		},
+		details: map[string]domain.GistRow{
+			"g1": {
+				ID:              "g1",
+				Description:     "First multi-file gist",
+				Public:          true,
+				FileCount:       2,
+				PrimaryFilename: "alpha.go",
+				Files: []domain.GistFile{
+					{
+						Filename: "alpha.go",
+						Language: "Go",
+						Size:     120,
+						Content:  "package main\n\nfunc main() {\n\tprintln(\"hi\")\n}\n",
+					},
+					{
+						Filename: "beta.md",
+						Language: "Markdown",
+						Size:     64,
+						Content:  "# Beta Notes\n\nSecond file content.\n",
+					},
+				},
+				UpdatedAt: now.Add(-2 * time.Hour),
+				HTMLURL:   "https://gist.github.com/g1",
+			},
+			"g2": {
+				ID:              "g2",
+				Description:     "Large secret gist",
+				Public:          false,
+				FileCount:       1,
+				PrimaryFilename: "huge.txt",
+				Files: []domain.GistFile{
+					{
+						Filename:  "huge.txt",
+						Language:  "Text",
+						Size:      2000000,
+						Truncated: true,
+						Content:   "truncated head line 1\ntruncated head line 2\n",
+					},
+				},
+				UpdatedAt: now.Add(-48 * time.Hour),
+				HTMLURL:   "https://gist.github.com/g2",
+			},
+			"g3": {
+				ID:              "g3",
+				Description:     "Third helper script",
+				Public:          true,
+				FileCount:       1,
+				PrimaryFilename: "run.sh",
+				Files: []domain.GistFile{
+					{
+						Filename: "run.sh",
+						Language: "Shell",
+						Size:     30,
+						Content:  "#!/usr/bin/env bash\necho ok\n",
+					},
+				},
+				UpdatedAt: now.Add(-72 * time.Hour),
+				HTMLURL:   "https://gist.github.com/g3",
+			},
+		},
+	}
+}
+
+func fixedTestNow() time.Time {
+	return time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
+}
+
+// noTick replaces tea.Tick so draining commands never waits on a real timer.
+// Expiry messages are delivered explicitly by the tests that need them.
+func noTick(time.Duration, func(time.Time) tea.Msg) tea.Cmd {
+	return nil
+}
+
+func newLoadedModel(t *testing.T, svc *fakeTUIService, w, h int, opts ...func(*Options)) model {
+	t.Helper()
+	o := Options{
+		NoColor: true,
+		Now:     fixedTestNow,
+		Tick:    noTick,
+	}
+	for _, fn := range opts {
+		fn(&o)
+	}
+	m := newModel(context.Background(), svc, o)
+	m = updateWithMsg(t, m, tea.WindowSizeMsg{Width: w, Height: h})
+	m = drainLoadCmds(t, m, m.loadGistsCmd())
+	return m
+}
+
+func updateWithMsg(t *testing.T, m model, msg tea.Msg) model {
+	t.Helper()
+	next, cmd := m.Update(msg)
+	nm := next.(model)
+	return drainLoadCmds(t, nm, cmd)
+}
+
+func drainLoadCmds(t *testing.T, m model, cmd tea.Cmd) model {
+	t.Helper()
+	for _, msg := range executeBatch(cmd) {
+		switch msg.(type) {
+		case spinnerTickMsg, statusExpiredMsg:
+			continue
+		}
+		next, nextCmd := m.Update(msg)
+		m = next.(model)
+		if nextCmd != nil {
+			m = drainLoadCmds(t, m, nextCmd)
+		}
+	}
+	return m
+}
+
+func executeBatch(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	msg := cmd()
+	if msg == nil {
+		return nil
+	}
+	if batch, ok := msg.(tea.BatchMsg); ok {
+		var results []tea.Msg
+		for _, c := range batch {
+			results = append(results, executeBatch(c)...)
+		}
+		return results
+	}
+	return []tea.Msg{msg}
+}
+
+func keyMsg(s string) tea.KeyPressMsg {
+	switch s {
+	case "up":
+		return tea.KeyPressMsg{Code: tea.KeyUp}
+	case "down":
+		return tea.KeyPressMsg{Code: tea.KeyDown}
+	case "left":
+		return tea.KeyPressMsg{Code: tea.KeyLeft}
+	case "right":
+		return tea.KeyPressMsg{Code: tea.KeyRight}
+	case "pgup":
+		return tea.KeyPressMsg{Code: tea.KeyPgUp}
+	case "pgdown":
+		return tea.KeyPressMsg{Code: tea.KeyPgDown}
+	case "home":
+		return tea.KeyPressMsg{Code: tea.KeyHome}
+	case "end":
+		return tea.KeyPressMsg{Code: tea.KeyEnd}
+	case "tab":
+		return tea.KeyPressMsg{Code: tea.KeyTab}
+	case "shift+tab":
+		return tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+	case "enter":
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "esc":
+		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "space":
+		return tea.KeyPressMsg{Code: tea.KeySpace}
+	case "backspace":
+		return tea.KeyPressMsg{Code: tea.KeyBackspace}
+	case "ctrl+y":
+		return tea.KeyPressMsg{Code: 'y', Mod: tea.ModCtrl}
+	case "ctrl+d":
+		return tea.KeyPressMsg{Code: 'd', Mod: tea.ModCtrl}
+	case "ctrl+r":
+		return tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl}
+	case "ctrl+q":
+		return tea.KeyPressMsg{Code: 'q', Mod: tea.ModCtrl}
+	case "ctrl+c":
+		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	default:
+		runes := []rune(s)
+		return tea.KeyPressMsg{Code: runes[0], Text: s}
+	}
+}

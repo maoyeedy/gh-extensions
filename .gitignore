@@ -1,3 +1,37 @@
-# This repo holds only the shared convention. The extension repos are
-# clones with their own history; never track them from here.
-/*/
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+# Bare-name coverprofiles from ad-hoc `go test -coverprofile=<name>` runs
+/cover
+/coverage
+/githubapi
+/*_cov
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
+
+.gocache/
+
+# Local build outputs
+/bin/
+/dist/
+/gh-gists/gh-gists
+/gh-gists/gh-gists.exe
+/gh-star-lists/gh-star-lists
+/gh-star-lists/gh-star-lists.exe

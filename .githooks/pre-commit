@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Pre-commit checks for gh-extensions (replaces the pre-commit framework).
+# Install once per clone: just hooks
+# Run against every tracked file: .githooks/pre-commit --all-files
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+all_files=false
+case "${1:-}" in
+  --all-files) all_files=true ;;
+  "") ;;
+  *)
+    echo "usage: $0 [--all-files]" >&2
+    exit 2
+    ;;
+esac
+
+if $all_files; then
+  mapfile -t files < <(git ls-files)
+else
+  mapfile -t files < <(git diff --cached --name-only --diff-filter=ACM)
+fi
+
+if [[ ${#files[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+status=0
+
+# check-merge-conflict: scan staged blobs only.
+conflicts=$(git grep --cached -n -E '^(<<<<<<< |=======$|>>>>>>> )' -- "${files[@]}" || true)
+if [[ -n $conflicts ]]; then
+  printf 'check-merge-conflict: conflict marker found\n%s\n' "$conflicts" >&2
+  status=1
+fi
+
+# check-added-large-files: 500 kB limit on staged content.
+large=()
+for path in "${files[@]}"; do
+  size=$(git cat-file -s ":$path" 2>/dev/null) || continue
+  if (( size > 500000 )); then
+    large+=("$path ($size bytes)")
+  fi
+done
+if (( ${#large[@]} > 0 )); then
+  printf 'check-added-large-files: staged file exceeds 500 kB\n' >&2
+  printf '  %s\n' "${large[@]}" >&2
+  status=1
+fi
+
+# end-of-file-fixer: exactly one trailing newline, no trailing blank lines.
+# Rewrites the working-tree file (never the index), preserving its line endings.
+eof_fixed=()
+for path in "${files[@]}"; do
+  [[ -f $path ]] || continue
+  rc=0
+  perl -0777 -e '
+my $path = shift;
+open(my $in, "<:raw", $path) or exit 3;
+my $data = do { local $/; <$in> };
+close($in);
+exit 0 if $data eq "";
+exit 0 if index($data, chr(0)) >= 0;
+my $eol = "\n";
+$eol = $1 if $data =~ /(\r\n|\n|\r)\z/;
+my $fixed = $data;
+if ($fixed =~ /(?:\r\n|\n|\r)+\z/) {
+  $fixed =~ s/(?:\r\n|\n|\r)+\z/$eol/;
+} else {
+  $fixed .= $eol;
+}
+exit 0 if $fixed eq $data;
+open(my $out, ">:raw", $path) or exit 3;
+print {$out} $fixed;
+close($out) or exit 3;
+exit 1;
+' "$path" || rc=$?
+  case $rc in
+    0) ;;
+    1) eof_fixed+=("$path") ;;
+    *)
+      printf 'end-of-file-fixer: could not process %s\n' "$path" >&2
+      status=1
+      ;;
+  esac
+done
+if (( ${#eof_fixed[@]} > 0 )); then
+  printf 'end-of-file-fixer: fixed trailing newline\n' >&2
+  printf '  %s\n' "${eof_fixed[@]}" >&2
+  status=1
+fi
+
+# ascii-only: reject non-ASCII bytes in tracked text files.
+non_ascii=()
+for path in "${files[@]}"; do
+  [[ -f $path ]] || continue
+  rc=0
+  out=$(perl -e '
+my $path = shift;
+open(my $in, "<:raw", $path) or exit 2;
+my $data = do { local $/; <$in> };
+close($in);
+exit 0 if $data eq "" || index($data, chr(0)) >= 0;
+my $line = 1;
+for my $chunk (split(/\n/, $data, -1)) {
+  if ($chunk =~ /[\x80-\xFF]/) {
+    print "$path:$line\n";
+    exit 1;
+  }
+  $line++;
+}
+exit 0;
+' "$path") || rc=$?
+  case $rc in
+    0) ;;
+    1) non_ascii+=("$out") ;;
+    *)
+      printf 'ascii-only: could not read %s\n' "$path" >&2
+      status=1
+      ;;
+  esac
+done
+if (( ${#non_ascii[@]} > 0 )); then
+  printf 'ascii-only: non-ASCII byte found\n' >&2
+  printf '  %s\n' "${non_ascii[@]}" >&2
+  status=1
+fi
+
+# goimports: rewrite staged Go files, do not stage the result.
+go_files=()
+needs_vet=false
+needs_lint=false
+for path in "${files[@]}"; do
+  if [[ $path == *.go ]]; then
+    [[ -f $path ]] && go_files+=("$path")
+  fi
+  if [[ $path =~ \.go$|^go\.mod$|^go\.sum$ ]]; then
+    needs_vet=true
+    needs_lint=true
+  fi
+  if [[ $path =~ ^\.golangci\.ya?ml$ ]]; then
+    needs_lint=true
+  fi
+done
+
+if (( ${#go_files[@]} > 0 )); then
+  rc=0
+  changed=$(go tool goimports -l -w -- "${go_files[@]}") || rc=$?
+  if (( rc != 0 )); then
+    printf 'goimports: failed to run; ensure `go` is installed and go.mod pins goimports\n' >&2
+    status=1
+  elif [[ -n $changed ]]; then
+    printf 'goimports: rewrote files; review and git add them\n%s\n' "$changed" >&2
+    status=1
+  fi
+fi
+
+# go-vet: any Go or module change.
+if $needs_vet; then
+  if ! go vet ./...; then
+    status=1
+  fi
+fi
+
+# golangci-lint: plain run, no --fix. just lint adds --fix.
+if $needs_lint; then
+  if ! command -v golangci-lint >/dev/null 2>&1; then
+    printf 'golangci-lint: not found; install it: https://golangci-lint.run/welcome/install/\n' >&2
+    status=1
+  elif ! golangci-lint run; then
+    status=1
+  fi
+fi
+
+if (( status != 0 )); then
+  printf 'pre-commit: checks failed; fix the issues above, then git add\n' >&2
+fi
+exit "$status"

@@ -1,0 +1,33 @@
+# gh-extensions
+
+Personal GitHub CLI (`gh`) TUI extensions for browsing and pruning large collections from the terminal.
+
+## Extensions
+
+| Extension | Command | Description | Install |
+|---|---|---|---|
+| [gh-gists](gh-gists/README.md) | `gh gists` | Browse, search, preview, edit, and delete gists | `gh extension install maoyeedy/gh-gists` |
+| [gh-star-lists](gh-star-lists/README.md) | `gh star-lists` | Browse, search, sort, and prune GitHub Star Lists | `gh extension install maoyeedy/gh-star-lists` |
+
+## Design
+
+- Two-pane alternate-screen TUIs built with Bubble Tea v2 and Lip Gloss v2: a list on the left and a detail view on the right.
+- Read and delete only: creation flows belong to `gh` and `github.com`.
+- Delegates authentication entirely to `gh` (`gh auth status`) with no stored tokens, and respects `NO_COLOR`.
+
+## Scope
+
+These are personal daily-driver tools shared open source as-is. Prebuilt binaries are published to each `maoyeedy/gh-<name>` distribution repository via `gh extension install`.
+
+## Development
+
+Requires Go, `just`, and `golangci-lint`. Run `just --list` for all workspace recipes.
+
+- Run `just hooks` once per clone to enable `.githooks/pre-commit`.
+- Run `just check` to execute tests, `go vet`, and builds for every extension.
+- Run `just install <ext>` (for example `just install gh-gists`) to build and register a local extension with `gh`.
+- Push a `gh-<name>/vX.Y.Z` tag (or trigger the Release workflow manually) to cross-compile and publish a release to `maoyeedy/gh-<name>`.
+
+## License
+
+[MIT](LICENSE)

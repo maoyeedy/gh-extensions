@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'gh-*/v*'
+  workflow_dispatch:
+    inputs:
+      extension:
+        description: Extension directory name (for example gh-gists)
+        required: true
+        type: choice
+        options:
+          - gh-gists
+          - gh-star-lists
+      version:
+        description: Release tag version (for example v1.0.0)
+        required: true
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Parse target extension and version
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_EXT: ${{ inputs.extension }}
+          INPUT_VER: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            EXT="${REF_NAME%%/*}"
+            TAG="${REF_NAME#*/}"
+          else
+            EXT="$INPUT_EXT"
+            TAG="$INPUT_VER"
+          fi
+          if [ ! -f "./${EXT}/main.go" ]; then
+            echo "error: ./${EXT}/main.go does not exist" >&2
+            exit 1
+          fi
+          case "$TAG" in
+            v*) ;;
+            *)
+              echo "error: version tag '$TAG' must start with 'v'" >&2
+              exit 1
+              ;;
+          esac
+          echo "ext=${EXT}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Cross-compile prebuilt binaries
+        env:
+          EXT: ${{ steps.target.outputs.ext }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          platforms=(
+            "darwin-amd64"
+            "darwin-arm64"
+            "linux-386"
+            "linux-amd64"
+            "linux-arm"
+            "linux-arm64"
+            "windows-386"
+            "windows-amd64"
+            "windows-arm64"
+          )
+          for p in "${platforms[@]}"; do
+            goos="${p%%-*}"
+            goarch="${p#*-}"
+            ext=""
+            if [ "$goos" = "windows" ]; then
+              ext=".exe"
+            fi
+            GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
+              go build -trimpath -ldflags="-s -w" \
+              -o "dist/${goos}-${goarch}${ext}" "./${EXT}"
+          done
+
+      # RELEASE_TOKEN must be a fine-grained PAT with Contents: Read and write
+      # scoped to the maoyeedy/gh-* distribution repositories.
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          EXT: ${{ steps.target.outputs.ext }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "error: RELEASE_TOKEN secret is not configured" >&2
+            exit 1
+          fi
+          gh release create "$TAG" dist/* \
+            --repo "maoyeedy/${EXT}" \
+            --title "${EXT} ${TAG}" \
+            --generate-notes
