@@ -31,8 +31,12 @@ install *args:
     scripts/install.sh "$@"
 
 # vet, then golangci-lint --fix
-lint: vet
+lint: tool-check vet
     golangci-lint run --fix
+
+# verify local go and golangci-lint match the pinned CI versions
+tool-check:
+    scripts/tool-check.sh
 
 # point git at .githooks (once per clone)
 hooks:

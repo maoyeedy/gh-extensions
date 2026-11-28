@@ -15,6 +15,7 @@
 
 1. Add a row for `gh-<name>` to root `README.md` (`## Extensions`).
 2. Add `gh-<name>` under `workflow_dispatch.inputs.extension.options` in `.github/workflows/release.yml`.
+3. Run `just install gh-<name>` so `gh <name>` resolves locally; the pre-commit hook warns until every `gh-*/main.go` is registered.
 
 ## 4. Create thin distribution repo & release
 

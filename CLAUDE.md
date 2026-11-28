@@ -21,8 +21,10 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 
 ## Commands and workflow
 
-- Run `just --list` for all tasks; run `just hooks` once per clone to enable `.githooks/pre-commit`.
+- Run `just --list` for all tasks; run `just hooks` once per clone to enable `.githooks/pre-commit` and `.githooks/commit-msg`.
 - Run `just lint && just check && just hooks-check` as the final verification gate before committing.
+- Keep the golangci-lint pin in `.golangci-lint-version` (CI reads it, `just lint` enforces local parity via `just tool-check`); bump local and CI together.
+- Write Conventional Commits: the type set is enforced by `.githooks/commit-msg`; the scope is freeform, preferring `gists`, `stars`, `repos`, `shared`, `docs`, `ci`, `deps`, or `just`.
 - Tag releases as `gh-<name>/vX.Y.Z` (or run the Release workflow manually) to cross-compile and publish assets to `maoyeedy/gh-<name>` via `RELEASE_TOKEN`.
 - Note: `gh extension install .` on Windows prints a cosmetic "no executable" warning that does not affect dispatch.
 

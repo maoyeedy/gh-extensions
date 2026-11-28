@@ -131,6 +131,8 @@ fi
 go_files=()
 needs_vet=false
 needs_lint=false
+justfile_changed=false
+scripts_changed=false
 for path in "${files[@]}"; do
   if [[ $path == *.go ]]; then
     [[ -f $path ]] && go_files+=("$path")
@@ -142,6 +144,10 @@ for path in "${files[@]}"; do
   if [[ $path =~ ^\.golangci\.ya?ml$ ]]; then
     needs_lint=true
   fi
+  case "$path" in
+    justfile) justfile_changed=true ;;
+    scripts/*) scripts_changed=true ;;
+  esac
 done
 
 if (( ${#go_files[@]} > 0 )); then
@@ -177,6 +183,79 @@ if $needs_lint; then
   elif ! golangci-lint run; then
     status=1
   fi
+fi
+
+# toolchain parity: local go and golangci-lint against the CI pin.
+if $needs_vet; then
+  if ! bash scripts/tool-check.sh; then
+    status=1
+  fi
+fi
+
+# justfile: must be `just --fmt` clean.
+if $justfile_changed; then
+  if ! command -v just >/dev/null 2>&1; then
+    printf 'justfile: just not found on PATH; cannot check formatting\n' >&2
+    status=1
+  elif ! just --fmt --check; then
+    printf 'justfile: run `just --fmt` and stage the result\n' >&2
+    status=1
+  fi
+fi
+
+# scripts: syntax of every staged script.
+if $scripts_changed; then
+  for path in "${files[@]}"; do
+    if [[ $path != scripts/*.sh || ! -f $path ]]; then
+      continue
+    fi
+    if ! bash -n "$path"; then
+      printf 'scripts: syntax error in %s\n' "$path" >&2
+      status=1
+    fi
+  done
+fi
+
+# scripts: every non-helper script has a recipe, every recipe reference exists.
+if $justfile_changed || $scripts_changed; then
+  for path in scripts/*.sh; do
+    if [[ ! -f $path ]]; then
+      continue
+    fi
+    name=${path#scripts/}
+    case "$name" in
+      _*) continue ;;
+    esac
+    if ! grep -qF "scripts/$name" justfile; then
+      printf 'scripts: %s is not called by any recipe\n' "$path" >&2
+      status=1
+    fi
+  done
+  while IFS= read -r ref; do
+    if [[ ! -f $ref ]]; then
+      printf 'justfile: missing %s\n' "$ref" >&2
+      status=1
+    fi
+  done < <(grep -o 'scripts/[A-Za-z0-9_.-]*\.sh' justfile | sort -u)
+fi
+
+# registration drift: report only, never fail, because installs are per machine.
+if command -v gh >/dev/null 2>&1 && registered=$(gh extension list 2>/dev/null); then
+  for dir in gh-*/; do
+    if [[ ! -f ${dir}main.go ]]; then
+      continue
+    fi
+    name=${dir%/}
+    short=${name#gh-}
+    source=$(printf '%s\n' "$registered" |
+      awk -F'\t' -v n="gh $short" '$1 == n { printf "%s", $2 == "" ? "-" : $2; exit }')
+    if [[ -z $source ]]; then
+      printf 'pre-commit: warning: %s is not registered; run `just install %s`\n' "$name" "$name" >&2
+    elif [[ $source != - ]]; then
+      printf 'pre-commit: warning: %s is installed from %s, not this checkout; run `just install %s` to test local changes\n' \
+        "$name" "$source" "$name" >&2
+    fi
+  done
 fi
 
 if (( status != 0 )); then

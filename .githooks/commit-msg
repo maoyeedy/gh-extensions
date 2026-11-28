@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Validate a Conventional Commits subject. Install once per clone: just hooks
+# The scope is freeform and only warns when it is new, so history stays easy to
+# grep without turning a fresh subsystem into a hook edit.
+set -euo pipefail
+
+msg_file=${1:-}
+if [[ -z $msg_file ]]; then
+  echo "usage: $0 <commit-msg-file>" >&2
+  exit 2
+fi
+
+subject=$(sed -n '1p' "$msg_file")
+
+case "$subject" in
+  'Merge '* | 'Revert '* | 'fixup!'* | 'squash!'* | 'amend!'*) exit 0 ;;
+esac
+
+types='feat|fix|docs|chore|refactor|test|build|ci|perf|style|revert'
+if [[ ! $subject =~ ^($types)(\(([a-z0-9./-]+)\))?!?:\ .+ ]]; then
+  printf 'commit-msg: subject is not a Conventional Commit: %s\n' "$subject" >&2
+  printf '  expected: <type>(<scope>)?: <subject>\n' >&2
+  printf '  types:    %s\n' "${types//|/ }" >&2
+  printf '  example:  feat(stars): show the star list count in the header\n' >&2
+  exit 1
+fi
+scope=${BASH_REMATCH[3]:-}
+
+if (( ${#subject} > 100 )); then
+  printf 'commit-msg: subject is %d characters; keep it at 100 or less\n' "${#subject}" >&2
+  exit 1
+fi
+
+known='gists stars repos shared docs ci deps just'
+if [[ -n $scope && " $known " != *" $scope "* ]]; then
+  printf 'commit-msg: warning: scope %s is new; known scopes: %s\n' "$scope" "$known" >&2
+fi

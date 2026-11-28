@@ -23,8 +23,9 @@ These are personal daily-driver tools shared open source as-is. Prebuilt binarie
 
 Requires Go, `just`, and `golangci-lint`. Run `just --list` for all workspace recipes.
 
-- Run `just hooks` once per clone to enable `.githooks/pre-commit`.
+- Run `just hooks` once per clone to enable `.githooks/pre-commit` and `.githooks/commit-msg`.
 - Run `just check` to execute tests, `go vet`, and builds for every extension.
+- Run `just tool-check` to confirm local `go` and `golangci-lint` match the versions CI pins.
 - Run `just install <ext>` (for example `just install gh-stars`, or `just install all`) to build and re-register a local extension; `just install` alone lists which ones are registered.
 - Push a `gh-<name>/vX.Y.Z` tag (or trigger the Release workflow manually) to cross-compile and publish a release to `maoyeedy/gh-<name>`.
 
