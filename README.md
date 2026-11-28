@@ -25,7 +25,7 @@ Requires Go, `just`, and `golangci-lint`. Run `just --list` for all workspace re
 
 - Run `just hooks` once per clone to enable `.githooks/pre-commit`.
 - Run `just check` to execute tests, `go vet`, and builds for every extension.
-- Run `just install <ext>` (for example `just install gh-gists`) to build and register a local extension with `gh`.
+- Run `just install <ext>` (for example `just install gh-stars`, or `just install all`) to build and re-register a local extension; `just install` alone lists which ones are registered.
 - Push a `gh-<name>/vX.Y.Z` tag (or trigger the Release workflow manually) to cross-compile and publish a release to `maoyeedy/gh-<name>`.
 
 ## License

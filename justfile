@@ -1,10 +1,7 @@
 # gh-extensions tasks. `just --list` is the menu.
-# Recipes are one-liners or [script] blocks; use `all | gh-<name>` for `build`.
+# Recipe bodies live in scripts/, named after their recipe.
 
-[windows]
-set shell := ["pwsh", "-NoLogo", "-NoProfile", "-CommandWithArgs"]
-
-goexe := `go env GOEXE`
+set shell := ["bash", "-cu"]
 
 [private]
 default:
@@ -15,83 +12,26 @@ fmt:
     golangci-lint fmt
 
 # run tests for all packages or a target pattern
+[positional-arguments]
 test target='./...':
-    go test {{ target }}
+    go test "$@"
 
 # run go vet across the workspace
 vet:
     go vet ./...
 
 # build one or all extension binaries (all | gh-<name>)
-[script]
+[positional-arguments]
 build ext='all':
-    goexe="{{ goexe }}"
-    ext="{{ ext }}"
-    if [ "$ext" = "all" ]; then
-      built=0
-      for d in ./gh-*; do
-        [ -f "$d/main.go" ] || continue
-        name="${d#./}"
-        go build -o "./${name}/${name}${goexe}" "./${name}"
-        built=$((built + 1))
-      done
-      if [ "$built" -eq 0 ]; then
-        echo "error: no extensions found matching ./gh-*/main.go" >&2
-        exit 1
-      fi
-      exit 0
-    fi
-    case "$ext" in
-      gh-*)
-        case "$ext" in
-          */*) valid=false ;;
-          *) [ -f "./${ext}/main.go" ] && valid=true || valid=false ;;
-        esac
-        ;;
-      *) valid=false ;;
-    esac
-    if [ "$valid" != "true" ]; then
-      valid_list=""
-      for d in ./gh-*; do
-        [ -f "$d/main.go" ] || continue
-        valid_list="${valid_list:+${valid_list}, }${d#./}"
-      done
-      echo "error: unknown extension '${ext}' (valid: all, ${valid_list:-none})" >&2
-      exit 2
-    fi
-    go build -o "./${ext}/${ext}${goexe}" "./${ext}"
+    scripts/build.sh "$@"
 
-# build and re-register a local extension (gh-<name>)
-[script]
-install ext:
-    ext="{{ ext }}"
-    case "$ext" in
-      gh-*)
-        case "$ext" in
-          */*) valid=false ;;
-          *) [ -f "./${ext}/main.go" ] && valid=true || valid=false ;;
-        esac
-        ;;
-      *) valid=false ;;
-    esac
-    if [ "$valid" != "true" ]; then
-      valid_list=""
-      for d in ./gh-*; do
-        [ -f "$d/main.go" ] || continue
-        valid_list="${valid_list:+${valid_list}, }${d#./}"
-      done
-      echo "error: unknown extension '${ext}' (valid: ${valid_list:-none})" >&2
-      exit 2
-    fi
-    just build "$ext"
-    short="${ext#gh-}"
-    gh extension remove "$short" 2>/dev/null || true
-    cd "$ext"
-    gh extension install .
+# build and re-register extensions (all | gh-<name>...); no arg lists state
+[positional-arguments]
+install *args:
+    scripts/install.sh "$@"
 
 # vet, then golangci-lint --fix
-lint:
-    go vet ./...
+lint: vet
     golangci-lint run --fix
 
 # point git at .githooks (once per clone)
