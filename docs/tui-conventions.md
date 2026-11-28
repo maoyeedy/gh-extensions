@@ -36,7 +36,6 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Navigation: `up`/`k`, `down`/`j`, `pgup`, `pgdown`, `home`, `end`, `left`/`right` between panes.
 - Actions: `/` search, `space` select, `enter` act (open in browser in every extension; in gh-stars' list pane it opens the list), `esc` back, `?` help, `ctrl+r` refresh, `ctrl+y` copy URL, `ctrl+d` delete, `ctrl+q`/`ctrl+c` quit.
 - Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry must receive, `h`/`l`/`g`/`G` are vim habits that surprise a list user, `ctrl+b` is tmux's prefix and `ctrl+f` is readline's forward-char.
-- Mouse is wheel-only. gh-gists and gh-repos set `MouseModeCellMotion` (the smallest mode that reports the wheel) and handle only `tea.MouseWheelMsg` and `tea.MouseClickMsg`: the wheel scrolls the pane under the pointer, never moves focus, and steps by the OS lines-per-notch from shared `internal/wheel` (Windows `WheelScrollLines`, `-1` = one screen; 3 elsewhere). Over the list it scrolls the viewport and drags the cursor only to keep it visible. A left click focuses the pane under the pointer and, on a list row, moves the cursor there; other buttons and drags are ignored, no `--mouse` flag exists, and an open modal swallows mouse input. Text selection needs `shift`+drag while capture is on. Without capture, Windows Terminal turns each notch into one `up`/`down` key (alternate scroll mode, DECSET 1007), ignoring the OS step. gh-stars still captures nothing. Either way a scroll step's Update and View must stay cheap -- memoize expensive renders such as syntax highlighting.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
 - `esc` order: close overlay -> focus back to the pane that owns the selection -> clear search -> clear selection -> back to list -> no-op. A selection built across several searches survives until the last unwind; gh-gists owns it in the list pane, gh-stars in the repo pane.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
@@ -44,6 +43,16 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Product keys stay local: `s` sort and `p` details in gh-stars; `f` filter, `e` edit and `o` open in gh-gists; `s` sort, `f` filter and `o` open in gh-repos. `o` is an alias of `enter` where it exists. Do not add a key to one extension just because another has it.
 - `e` in gh-gists edits a single-file gist directly and lets `gh gist edit` prompt for the file on a multi-file gist.
 - A new binding means: `keys.go` entry, handler, help overlay group, footer hint if it earns one, and a test that it fires and that its neighbours still do not.
+
+## Mouse
+
+- gh-gists and gh-repos set `MouseModeCellMotion` and handle only `tea.MouseWheelMsg` and left `tea.MouseClickMsg`; gh-stars captures nothing. No `--mouse` flag. Mouse accelerates; every action stays keyboard-reachable.
+- Wheel scrolls the pane under the pointer without moving focus, by the OS lines-per-notch from shared `internal/wheel` (Windows `WheelScrollLines`, `-1` = one screen; 3 elsewhere). Over the list it scrolls the viewport and drags the cursor only to keep it visible.
+- Left click focuses the pane under the pointer; on a list row it also moves the cursor there. Clicking the preview ends search typing. Other buttons and drags are ignored; an open modal swallows mouse input.
+- Text selection is `shift`+drag while capture is on.
+- Hit-testing reads `calcPaneGeometry` and the list's fixed top rows; keep them in step with the renderer.
+- Every scroll step must stay cheap in Update and View: memoize expensive renders such as syntax highlighting.
+- Test mouse handling with synthetic messages in update tests; no PTY or click-simulation harness. Feel is verified by hand.
 
 ## Wording
 
