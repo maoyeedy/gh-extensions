@@ -65,7 +65,7 @@ func TestErrorRendersInPane(t *testing.T) {
 		t.Errorf("error view = %q, want the recovery hint", view)
 	}
 	// The frame survives: no full-screen error takeover.
-	if !strings.Contains(view, "gh star-lists") {
+	if !strings.Contains(view, "gh stars") {
 		t.Errorf("error view = %q, want the header alive", view)
 	}
 	if !strings.Contains(view, "ctrl+q quit") {

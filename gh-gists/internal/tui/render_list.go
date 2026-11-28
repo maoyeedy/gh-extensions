@@ -3,11 +3,10 @@ package tui
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	lipgloss "charm.land/lipgloss/v2"
 
-	"github.com/maoyeedy/gh-extensions/gh-gists/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
 )
 
 const (
@@ -54,23 +53,19 @@ func (m model) renderListPane(width, height int) string {
 		lines = append(lines, styleEmptyState.Render("Loading gists..."))
 	case len(m.filtered) == 0:
 		msg := "No gists found."
-		if m.searchQuery != "" {
+		switch {
+		case m.searchQuery != "":
 			msg = fmt.Sprintf("No matches for %q.", m.searchQuery)
+		case m.filterMode != app.FilterAll:
+			msg = fmt.Sprintf("No %s gists.", m.filterMode.Label())
 		}
 		lines = append(lines, styleEmptyState.Render(truncateToWidth(msg, width)))
 	default:
-		now := m.now()
 		start := m.listOffset
 		end := min(len(m.filtered), m.listOffset+bodyH)
-		ageColW := 0
-		for i := start; i < end; i++ {
-			if w := lipgloss.Width(humanize.ShortAge(m.filtered[i].UpdatedAt, now)); w > ageColW {
-				ageColW = w
-			}
-		}
 		showVis := width >= minListVisWidth
 		for i := start; i < end; i++ {
-			lines = append(lines, m.renderListRow(i, width, ageColW, showVis, now))
+			lines = append(lines, m.renderListRow(i, width, showVis))
 		}
 	}
 
@@ -80,7 +75,7 @@ func (m model) renderListPane(width, height int) string {
 	return strings.Join(lines[:height], "\n")
 }
 
-func (m model) renderListRow(idx, width, ageColW int, showVis bool, now time.Time) string {
+func (m model) renderListRow(idx, width int, showVis bool) string {
 	g := m.filtered[idx]
 	focused := idx == m.listCursor
 
@@ -108,39 +103,28 @@ func (m model) renderListRow(idx, width, ageColW int, showVis bool, now time.Tim
 		return styleRowName.Render(text)
 	}
 
-	ageStr := fmt.Sprintf("%*s", ageColW, humanize.ShortAge(g.UpdatedAt, now))
-	rightCore := styleRowMeta.Render(ageStr)
-	if showVis {
-		var vis string
-		if g.Public {
-			vis = styleRowPublic.Render(fmt.Sprintf("%-*s", visibilityColWidth, "public"))
-		} else {
-			vis = styleRowSecret.Render(fmt.Sprintf("%-*s", visibilityColWidth, "secret"))
-		}
-		rightCore += " " + vis
-	}
-
-	fileCountPart := ""
-	if g.FileCount > 1 {
-		fileCountPart = styleRowMeta.Render(fmt.Sprintf("%df", g.FileCount)) + " "
-	}
-
 	prefixW := lipgloss.Width(stripANSI(prefix)) + lipgloss.Width(stripANSI(check))
-	rightStr := fileCountPart + rightCore
-	rightW := lipgloss.Width(stripANSI(rightStr))
-	nameBudget := width - prefixW - rightW - 1
-	if nameBudget < 8 && fileCountPart != "" {
-		rightStr = rightCore
-		rightW = lipgloss.Width(stripANSI(rightStr))
-		nameBudget = width - prefixW - rightW - 1
+	if !showVis {
+		title := truncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
+		return prefix + check + renderTitle(title)
 	}
+
+	var rightCore string
+	if g.Public {
+		rightCore = styleRowPublic.Render(fmt.Sprintf("%-*s", visibilityColWidth, "public"))
+	} else {
+		rightCore = styleRowSecret.Render(fmt.Sprintf("%-*s", visibilityColWidth, "secret"))
+	}
+
+	rightW := lipgloss.Width(stripANSI(rightCore))
+	nameBudget := width - prefixW - rightW - 1
 	if nameBudget < 8 {
-		// Drop metadata cleanly on very narrow widths so titles stay readable.
+		// Drop visibility cleanly on very narrow widths so titles stay readable.
 		title := truncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
 		return prefix + check + renderTitle(title)
 	}
 
 	title := truncateToWidth(g.DisplayTitle(), nameBudget)
 	gap := max(1, width-prefixW-lipgloss.Width(stripANSI(title))-rightW)
-	return prefix + check + renderTitle(title) + strings.Repeat(" ", gap) + rightStr
+	return prefix + check + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
 }

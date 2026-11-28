@@ -12,6 +12,7 @@ on:
         type: choice
         options:
           - gh-gists
+          - gh-repos
           - gh-stars
       version:
         description: Release tag version (for example v1.0.0)

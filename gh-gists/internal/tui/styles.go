@@ -13,7 +13,6 @@ var (
 	styleRowName            = lipgloss.NewStyle()
 	styleRowNameFocused     = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	styleRowNameSelectedDim = lipgloss.NewStyle().Bold(true)
-	styleRowMeta            = lipgloss.NewStyle().Faint(true)
 	styleRowPublic          = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
 	styleRowSecret          = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 

@@ -40,12 +40,10 @@ func footerLeftHints(active pane, fullscreen bool, selected int) []string {
 		return hints
 	}
 	hints = append(hints,
+		renderHintFromBinding(keys.Filter),
 		renderHintFromBinding(keys.Edit),
 		renderHintFromBinding(keys.Open),
 	)
-	if active == paneDetail || fullscreen {
-		hints = append(hints, renderHintFromBinding(keys.Back))
-	}
 	return hints
 }
 

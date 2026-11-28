@@ -24,7 +24,7 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 			name:   "list default 100 cols",
 			active: paneList,
 			width:  100,
-			want:   "/ search  ctrl+y copy  ctrl+d delete  e edit  o open                             ? help  ctrl+q quit",
+			want:   "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit  o open                   ? help  ctrl+q quit",
 		},
 		{
 			name:     "list with selection 100 cols",
@@ -37,14 +37,14 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 			name:   "right pane 100 cols",
 			active: paneDetail,
 			width:  100,
-			want:   "/ search  ctrl+y copy  ctrl+d delete  e edit  o open  esc back                   ? help  ctrl+q quit",
+			want:   "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit  o open                   ? help  ctrl+q quit",
 		},
 		{
 			name:       "fullscreen 100 cols",
 			active:     paneDetail,
 			fullscreen: true,
 			width:      100,
-			want:       "/ search  ctrl+y copy  ctrl+d delete  e edit  o open  esc back                   ? help  ctrl+q quit",
+			want:       "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit  o open                   ? help  ctrl+q quit",
 		},
 		{
 			name:         "search active 39 cols",
@@ -102,6 +102,9 @@ func TestRenderFooterNarrowDropsRightOfLeftZone(t *testing.T) {
 		t.Fatalf("expected pinned right zone at 50 cols, got %q", got)
 	}
 	if strings.Contains(got, "esc back") {
+		t.Fatalf("footer must never hint esc back, got %q", got)
+	}
+	if strings.Contains(got, "o open") {
 		t.Fatalf("expected rightmost left-zone hints dropped at 50 cols, got %q", got)
 	}
 	if !strings.Contains(got, "/ search") {

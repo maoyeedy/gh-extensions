@@ -11,6 +11,11 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
+const (
+	paneRuleGlyph = "\u2500"
+	focusGlyph    = "\u25b8"
+)
+
 func (m model) renderListPane(w, h int) string {
 	if h <= 0 {
 		return ""
@@ -33,16 +38,6 @@ func (m model) renderListPane(w, h int) string {
 	)
 	h--
 	if h <= 0 {
-		return strings.Join(out, "\n")
-	}
-
-	// A failed lists load is reported in place, keeping the frame (header,
-	// footer, repo pane) alive and offering the refresh recovery key.
-	if m.err != nil {
-		out = append(out, strings.Split(renderPaneError(m.err.Error(), w), "\n")...)
-		for len(out) < totalH {
-			out = append(out, "")
-		}
 		return strings.Join(out, "\n")
 	}
 
@@ -94,7 +89,22 @@ func (m model) renderListPane(w, h int) string {
 			bar = bar + strings.Repeat(" ", gap) + countStr
 		}
 		out = append(out, padRight(bar, w))
-		h--
+	} else {
+		out = append(out, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, w))))
+	}
+	h--
+	if h <= 0 {
+		return strings.Join(out, "\n")
+	}
+
+	// A failed lists load is reported in place, keeping the frame (header,
+	// footer, repo pane) alive and offering the refresh recovery key.
+	if m.err != nil {
+		out = append(out, strings.Split(renderPaneError(m.err.Error(), w), "\n")...)
+		for len(out) < totalH {
+			out = append(out, "")
+		}
+		return strings.Join(out, "\n")
 	}
 
 	if m.listsLoading && m.focusedList == nil {
@@ -180,20 +190,21 @@ func (m model) renderListPane(w, h int) string {
 	return strings.Join(out, "\n")
 }
 
-// paneTitle renders a pane's title row: bold when the pane has focus, faint
-// otherwise, with an optional count (shown only while the pane has data) and
-// an optional right-aligned faint chip (sort or selection state) that is
-// dropped when the two cannot share the row.
+// paneTitle renders a pane's title row: focusGlyph + bold cyan when focused,
+// two spaces + faint otherwise, with an optional count and an optional
+// right-aligned faint chip (sort or selection state) that is dropped when the
+// two cannot share the row.
 func paneTitle(label string, count int, countShown bool, w int, focused bool, chip string) string {
 	title := label
 	if countShown {
 		title = fmt.Sprintf("%s (%d)", label, count)
 	}
-	style := stylePaneTitle
-	if !focused {
-		style = stylePaneTitleDim
+	var rendered string
+	if focused {
+		rendered = stylePaneTitleFocused.Render(truncateToWidth(focusGlyph+" "+title, w))
+	} else {
+		rendered = stylePaneTitleDim.Render(truncateToWidth("  "+title, w))
 	}
-	rendered := style.Render(truncateToWidth(title, w))
 	if chip == "" {
 		return padRight(rendered, w)
 	}

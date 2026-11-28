@@ -20,6 +20,7 @@ type keyMap struct {
 	Back     binding
 	Search   binding
 	Select   binding
+	Filter   binding
 	Edit     binding
 	Open     binding
 	CopyURL  binding
@@ -44,6 +45,7 @@ var keys = keyMap{
 	Back:     newBinding([]string{"esc"}, "esc", "back", "back / clear"),
 	Search:   newBinding([]string{"/"}, "/", "search", "search gists"),
 	Select:   newBinding([]string{"space"}, "space", "select", "select gist (bulk)"),
+	Filter:   newBinding([]string{"f"}, "f", "filter", "cycle filter"),
 	Edit:     newBinding([]string{"e"}, "e", "edit", "edit active file"),
 	Open:     newBinding([]string{"o"}, "o", "open", "open in browser"),
 	CopyURL:  newBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy gist url"),
@@ -60,7 +62,7 @@ func (k keyMap) helpGroups() []helpGroup {
 		{
 			title: "Global",
 			bindings: []binding{
-				k.Search, k.CopyURL, k.Edit, k.Open, k.Refresh, k.Help, k.Quit,
+				k.Search, k.Filter, k.CopyURL, k.Edit, k.Open, k.Refresh, k.Help, k.Quit,
 			},
 		},
 		{

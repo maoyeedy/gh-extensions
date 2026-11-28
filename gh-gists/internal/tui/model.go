@@ -39,6 +39,7 @@ type model struct {
 
 	searchActive bool
 	searchQuery  string
+	filterMode   app.FilterMode
 	modal        *modal
 
 	loading      bool
@@ -123,7 +124,7 @@ func (m *model) applyFilter() {
 	if g, ok := m.focusedGist(); ok {
 		prevID = g.ID
 	}
-	m.filtered = app.FilterGists(m.gists, m.searchQuery)
+	m.filtered = app.FilterGistsByMode(m.gists, m.filterMode, m.searchQuery)
 	if len(m.filtered) == 0 {
 		m.listCursor = 0
 		m.listOffset = 0
@@ -173,7 +174,8 @@ func (m model) previewBodyHeight() int {
 	if m.height <= 0 {
 		return 10
 	}
-	h := m.height - 4
+	// header(1) + footer(1) + title(1) + rule(1) + subtitle(1)
+	h := m.height - 5
 	if g, ok := m.focusedGist(); ok && len(g.Files) > 1 {
 		h--
 	}

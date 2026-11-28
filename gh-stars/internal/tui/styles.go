@@ -10,11 +10,12 @@ import (
 // (yellow stars, green success, red error).
 var (
 	// Header / pane chrome
-	styleAppTitle     = lipgloss.NewStyle().Faint(true)
-	stylePaneTitle    = lipgloss.NewStyle().Bold(true)
-	stylePaneTitleDim = lipgloss.NewStyle().Faint(true)
-	stylePaneSubtitle = lipgloss.NewStyle().Faint(true)
-	styleSeparator    = lipgloss.NewStyle().Faint(true)
+	styleAppTitle         = lipgloss.NewStyle().Faint(true)
+	stylePaneTitle        = lipgloss.NewStyle().Bold(true)
+	stylePaneTitleFocused = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
+	stylePaneTitleDim     = lipgloss.NewStyle().Faint(true)
+	stylePaneSubtitle     = lipgloss.NewStyle().Faint(true)
+	styleSeparator        = lipgloss.NewStyle().Faint(true)
 
 	// Repo rows. The cursor row spends exactly two signals (the ">" marker
 	// plus the cyan focus accent); weight stays reserved for titles and
@@ -23,6 +24,7 @@ var (
 	styleRepoNameFocused = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	styleRepoOwner       = lipgloss.NewStyle().Faint(true)
 	styleRepoStars       = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
+	styleRepoStarsHigh   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("3"))
 	styleRepoLanguage    = lipgloss.NewStyle().Faint(true)
 	styleRepoURL         = lipgloss.NewStyle().Faint(true)
 	styleRepoBadge       = lipgloss.NewStyle().Faint(true)

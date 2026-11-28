@@ -34,37 +34,53 @@ func (m model) renderPreviewPane(width, height int) string {
 	if m.detailLoading[g.ID] {
 		spinSuffix = " " + spinnerFrames[m.spinnerFrame]
 	}
-	titleBudget := max(1, width-2-lipgloss.Width(visSuffix)-lipgloss.Width(spinSuffix))
+	prefixW := 0
+	if previewFocused {
+		prefixW = 2
+	}
+	titleBudget := max(1, width-prefixW-lipgloss.Width(visSuffix)-lipgloss.Width(spinSuffix))
 	titleText := truncateToWidth(g.DisplayTitle(), titleBudget)
 	var header string
 	if previewFocused {
 		header = stylePaneTitleFocused.Render(focusGlyph + " " + titleText)
 	} else {
-		header = stylePaneTitleDim.Render("  " + titleText)
+		header = stylePaneTitle.Render(titleText)
 	}
 	header += stylePaneSubtitle.Render(visSuffix + spinSuffix)
 	if lipgloss.Width(header) > width && width > 0 {
 		header = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(header)
 	}
 	lines = append(lines, header)
+	lines = append(lines, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, width))))
 
-	subLineIdx := -1
-	subPlain := ""
+	var parts []string
 	if len(g.Files) > 1 {
-		tabLine := renderFileTabs(g.Files, m.activeFileIdx, width)
-		lines = append(lines, tabLine)
-	} else if f, hasFile := m.activeFile(); hasFile {
-		var parts []string
-		if f.Filename != "" && f.Filename != g.DisplayTitle() {
+		parts = append(parts, fmt.Sprintf("%d files", len(g.Files)))
+	}
+	if f, hasFile := m.activeFile(); hasFile {
+		if len(g.Files) == 1 && f.Filename != "" && f.Filename != g.DisplayTitle() {
 			parts = append(parts, f.Filename)
 		}
 		if f.Language != "" {
 			parts = append(parts, f.Language)
 		}
 		parts = append(parts, humanize.FileSize(f.Size))
+	}
+	if !g.UpdatedAt.IsZero() {
+		parts = append(parts, "updated "+humanize.ShortAge(g.UpdatedAt, m.now()))
+	}
+
+	subLineIdx := -1
+	subPlain := ""
+	if len(parts) > 0 {
 		subPlain = truncateToWidth(strings.Join(parts, "  "), width)
 		subLineIdx = len(lines)
 		lines = append(lines, stylePaneSubtitle.Render(subPlain))
+	}
+
+	if len(g.Files) > 1 {
+		tabLine := renderFileTabs(g.Files, m.activeFileIdx, width)
+		lines = append(lines, tabLine)
 	}
 
 	if f, hasFile := m.activeFile(); hasFile && f.Truncated {
@@ -149,7 +165,12 @@ func renderFileTabs(files []domain.GistFile, activeIdx, width int) string {
 		parts = append(parts, label)
 		col += visW
 	}
-	return truncateToWidth(strings.Join(parts, " "), width)
+	line := strings.Join(parts, " ")
+	const tabHint = "tab switch"
+	if col+2+lipgloss.Width(tabHint) <= width {
+		line += "  " + renderHint("tab", "switch")
+	}
+	return truncateToWidth(line, width)
 }
 
 func truncateCodeLine(line string, width int) string {

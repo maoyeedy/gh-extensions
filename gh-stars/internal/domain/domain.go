@@ -1,4 +1,4 @@
-// Package domain defines the core domain types for gh-star-lists.
+// Package domain defines the core domain types for gh-stars.
 // This package must have zero internal imports -- it is the leaf of the
 // dependency graph.
 package domain

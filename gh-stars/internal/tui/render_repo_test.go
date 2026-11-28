@@ -151,12 +151,12 @@ func TestRepoPaneHasNoColumnHeader(t *testing.T) {
 			t.Errorf("width %d: column header labels must be gone; got:\n%s", w, plain)
 		}
 		lines := strings.Split(plain, "\n")
-		if len(lines) < 2 {
-			t.Fatalf("width %d: expected title and repo row; got:\n%s", w, plain)
+		if len(lines) < 3 {
+			t.Fatalf("width %d: expected title, rule, and repo row; got:\n%s", w, plain)
 		}
-		if !strings.Contains(lines[1], "a/short") {
+		if !strings.Contains(lines[2], "a/short") {
 			t.Fatalf(
-				"width %d: repo row should follow the title directly; got: %q", w, lines[1],
+				"width %d: repo row should follow the title and rule; got: %q", w, lines[2],
 			)
 		}
 	}

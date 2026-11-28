@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
 )
 
 func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -31,6 +33,10 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.activePane = paneList
 		m.fullscreen = false
 		return m, nil
+	case matches(msg, keys.Filter):
+		m.filterMode = m.filterMode.Next()
+		m.applyFilter()
+		return m, m.ensureFocusedDetailCmd()
 	case matches(msg, keys.Back):
 		return m.handleEscape()
 	case matches(msg, keys.Left):
@@ -143,6 +149,11 @@ func (m model) handleEscape() (tea.Model, tea.Cmd) {
 		m.applyFilter()
 		return m, m.ensureFocusedDetailCmd()
 	}
+	if m.filterMode != app.FilterAll {
+		m.filterMode = app.FilterAll
+		m.applyFilter()
+		return m, m.ensureFocusedDetailCmd()
+	}
 	if len(m.selected) > 0 {
 		clear(m.selected)
 		return m, nil
@@ -221,9 +232,6 @@ func (m model) setListCursor(target int) (tea.Model, tea.Cmd) {
 }
 
 func (m model) cycleFileTab(delta int) model {
-	if m.activePane != paneDetail && !m.fullscreen {
-		return m
-	}
 	g, ok := m.focusedGist()
 	if !ok || len(g.Files) <= 1 {
 		return m

@@ -21,8 +21,8 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		if !strings.Contains(view, "Gists (3)") {
 			t.Fatalf("expected gist count in left pane:\n%s", view)
 		}
-		if !strings.Contains(view, "[alpha.go] [beta.md]") {
-			t.Fatalf("expected multi-file tab strip when >1 file:\n%s", view)
+		if !strings.Contains(view, "[alpha.go] [beta.md]  tab switch") {
+			t.Fatalf("expected multi-file tab strip with tab switch hint:\n%s", view)
 		}
 		if !strings.Contains(view, `println("hi")`) {
 			t.Fatalf("expected code content in preview:\n%s", view)
@@ -134,16 +134,16 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 		wantRightOf []string
 	}{
 		{
-			name:        "width 34 shows aligned rightmost visibility and right-aligned ages",
+			name:        "width 34 shows aligned rightmost visibility without ages",
 			paneWidth:   34,
 			wantVis:     true,
-			wantRightOf: []string{" 2h ago public", "7mo ago secret", " 1y ago public"},
+			wantRightOf: []string{" public", " secret", " public"},
 		},
 		{
-			name:        "width 28 hides visibility label and keeps right-aligned ages",
+			name:        "width 28 hides visibility label and shows titles only",
 			paneWidth:   28,
 			wantVis:     false,
-			wantRightOf: []string{" 2h ago", "7mo ago", " 1y ago"},
+			wantRightOf: []string{"alpha.go", "beta.sh", "gamma.md"},
 		},
 	}
 
@@ -157,8 +157,9 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 			rowLines := lines[2:5]
 
 			for i, row := range rowLines {
-				if len(row) != tc.paneWidth {
-					t.Fatalf("row %d width = %d, want %d: %q", i, len(row), tc.paneWidth, row)
+				if strings.Contains(row, "2h ago") || strings.Contains(row, "7mo ago") ||
+					strings.Contains(row, "1y ago") {
+					t.Fatalf("row %d should omit relative age: %q", i, row)
 				}
 				hasPublic := strings.Contains(row, "public")
 				hasSecret := strings.Contains(row, "secret")
@@ -171,8 +172,14 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 						row,
 					)
 				}
-				if !strings.HasSuffix(row, tc.wantRightOf[i]) {
+				if tc.wantVis && len(row) != tc.paneWidth {
+					t.Fatalf("row %d width = %d, want %d: %q", i, len(row), tc.paneWidth, row)
+				}
+				if tc.wantVis && !strings.HasSuffix(row, tc.wantRightOf[i]) {
 					t.Fatalf("row %d = %q, want suffix %q", i, row, tc.wantRightOf[i])
+				}
+				if !tc.wantVis && !strings.Contains(row, tc.wantRightOf[i]) {
+					t.Fatalf("row %d = %q, want title %q", i, row, tc.wantRightOf[i])
 				}
 			}
 		})
@@ -264,22 +271,50 @@ func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 
 	m := newLoadedModel(t, svc, 100, 24)
 	linesNoDesc := strings.Split(stripANSI(m.renderPreviewPane(60, 10)), "\n")
-	if strings.Contains(linesNoDesc[1], "notes.md") {
+	if !strings.HasPrefix(linesNoDesc[0], "notes.md (public)") {
+		t.Fatalf("unfocused preview title = %q, want flush-left", linesNoDesc[0])
+	}
+	if !strings.HasPrefix(linesNoDesc[1], paneRuleGlyph) {
+		t.Fatalf("line 1 = %q, want horizontal rule", linesNoDesc[1])
+	}
+	if strings.Contains(linesNoDesc[2], "notes.md") {
 		t.Fatalf(
 			"subtitle should not repeat filename when DisplayTitle == Filename: %q",
-			linesNoDesc[1],
+			linesNoDesc[2],
 		)
 	}
-	if linesNoDesc[1] != "Markdown  512 B" {
-		t.Fatalf("subtitle = %q, want %q", linesNoDesc[1], "Markdown  512 B")
+	if linesNoDesc[2] != "Markdown  512 B" {
+		t.Fatalf("subtitle = %q, want %q", linesNoDesc[2], "Markdown  512 B")
+	}
+
+	// Verify multi-file / updated gist renders updated age in right-pane metadata.
+	mMulti := newLoadedModel(t, sampleGistService(), 100, 24)
+	multiLines := strings.Split(stripANSI(mMulti.renderPreviewPane(60, 10)), "\n")
+	if !strings.HasPrefix(multiLines[1], paneRuleGlyph) {
+		t.Fatalf("multi-file line 1 = %q, want horizontal rule", multiLines[1])
+	}
+	if !strings.Contains(multiLines[2], "2 files") ||
+		!strings.Contains(multiLines[2], "updated 2h ago") {
+		t.Fatalf("multi-file metadata = %q, want file count and updated age", multiLines[2])
+	}
+	if multiLines[3] != "[alpha.go] [beta.md]  tab switch" {
+		t.Fatalf("multi-file tabs = %q, want tabs with hint on line 3", multiLines[3])
+	}
+
+	// Verify visibility filter renders filter chip in header and filters rows.
+	mMulti = updateWithMsg(t, mMulti, keyMsg("f"))
+	filteredView := stripANSI(mMulti.renderContent())
+	if !strings.Contains(filteredView, "filter: public") ||
+		!strings.Contains(filteredView, "Gists (2)") {
+		t.Fatalf("expected public filter header and count:\n%s", filteredView)
 	}
 
 	m = updateWithMsg(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
 	linesWithDesc := strings.Split(stripANSI(m.renderPreviewPane(60, 10)), "\n")
-	if linesWithDesc[1] != "helper.md  Markdown  256 B" {
+	if linesWithDesc[2] != "helper.md  Markdown  256 B" {
 		t.Fatalf(
 			"subtitle with description = %q, want %q",
-			linesWithDesc[1],
+			linesWithDesc[2],
 			"helper.md  Markdown  256 B",
 		)
 	}

@@ -134,7 +134,12 @@ func (m model) renderRepoPane(w, h int) string {
 			bar = bar + strings.Repeat(" ", gap) + countStr
 		}
 		out = append(out, padRight(bar, w))
-		h--
+	} else {
+		out = append(out, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, w))))
+	}
+	h--
+	if h <= 0 {
+		return strings.Join(out, "\n")
 	}
 
 	// No list focused yet.
@@ -237,7 +242,7 @@ func (m model) renderRepoPane(w, h int) string {
 				// space + glyph
 				repoStarWidth-2, 1)
 			paddedCount := padLeft(countRaw, countFieldW)
-			starsStr = styleRepoStars.Render(paddedCount+" "+starGlyph) + "  "
+			starsStr = starStyle(row.StargazerCount).Render(paddedCount+" "+starGlyph) + "  "
 		}
 
 		// -- Language field (right-aligned at end) --
@@ -335,6 +340,17 @@ func (m model) renderRepoPane(w, h int) string {
 		out = append(out, "")
 	}
 	return strings.Join(out, "\n")
+}
+
+func starStyle(count int) lipgloss.Style {
+	switch {
+	case count >= 1000:
+		return styleRepoStarsHigh
+	case count >= 100:
+		return styleRepoStars
+	default:
+		return stylePaneSubtitle
+	}
 }
 
 // repoToRow converts a domain.Repository to a domain.RepoRow for rendering.

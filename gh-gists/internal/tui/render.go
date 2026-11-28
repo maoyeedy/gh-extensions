@@ -6,6 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lipgloss "charm.land/lipgloss/v2"
+
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
 )
 
 const paneSeparatorGlyph = "\u2502"
@@ -79,8 +81,11 @@ func (m model) renderHeader() string {
 	if m.fullscreen {
 		left += "  " + stylePaneSubtitle.Render("fullscreen")
 	}
+	if m.filterMode != app.FilterAll {
+		left += "  " + stylePaneSubtitle.Render("filter: "+m.filterMode.Label())
+	}
 	if !m.searchActive && m.searchQuery != "" {
-		left += "  " + stylePaneSubtitle.Render(fmt.Sprintf("filter: %q", m.searchQuery))
+		left += "  " + stylePaneSubtitle.Render(fmt.Sprintf("search: %q", m.searchQuery))
 	}
 	return truncateToWidth(left, m.width)
 }

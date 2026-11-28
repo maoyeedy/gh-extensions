@@ -1,6 +1,6 @@
 # Shared TUI conventions
 
-Applies to `gh-gists` and `gh-stars`: the two hand-rolled Bubble Tea v2 / Lip Gloss v2 browsers in this monorepo. It owns everything the extensions must render and respond to identically. Each extension's `internal/tui` and keymap are the implementation; this file is the contract.
+Applies to `gh-gists`, `gh-repos`, and `gh-stars`: the hand-rolled Bubble Tea v2 / Lip Gloss v2 browsers in this monorepo. It owns everything the extensions must render and respond to identically. Each extension's `internal/tui` and keymap are the implementation; this file is the contract.
 
 Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-facing string in either extension.
 
@@ -15,13 +15,17 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 ## Layout
 
 - Frame is three rows of structure: header (breadcrumb), body, footer. Body height is `height - 2`; never draw outside it.
+- Left-top pane header aligns across all extensions: row 1 is the app header (`gh gists`, `gh repos`, `gh stars`), row 2 is the pane title (`focusGlyph` `\u25b8 ` + bold cyan `stylePaneTitleFocused` when focused, two spaces + faint `stylePaneTitleDim` when unfocused), and row 3 is a horizontal rule (`\u2500`, `styleSeparator`) across both panes when search is inactive. Only the pane title sits above the rule; the left pane replaces its rule in-place with `/` search when active, and the right pane places metadata, description, and tabs below its rule so list and detail headers align cleanly.
 - Panes sit side by side with a 3-cell faint gutter `" \u2502 "` (U+2502). The renderer keeps one origin constant per pane.
 - The left list pane is fixed width; the right pane takes the remainder with a 10-column floor. A >=100-column terminal may widen the list pane by one step.
 - Breakpoint ladder: `< 40` columns or `< 20` rows is the floor state; `< 72` collapses to the focused pane only (no gutter); `>= 72` is two panes.
 - Every width must have the single-pane fallback. Never let a second pane exist at a width where its content cannot render.
 - Measure with `lipgloss.Width`/`stripANSI`, never `len`. Truncate rows with a `...` ellipsis; never wrap inside a row.
 - Optional fields drop right-to-left (stars, then language, then badges) before a name clips below its readable floor. A hidden field is honest; a mid-word name is not.
-- Scroll offset math must use the exact row count the renderer reserves (header, pane title, search bar, tab strip, banner). A guessed height drifts the cursor off-screen.
+- In collection-plus-preview browsers (`gh-gists`, `gh-repos`), left-pane rows show the item title and flush-right visibility tag (`public`/`private`/`secret`/`internal`, hidden below `minListVisWidth` = 34 cols) only; omit relative ages and file counts from left-pane rows so titles clip less, and show timestamps in the right-pane metadata line instead.
+- In file-tree views, keep the full pane width with filenames in primary style (`styleRowName` / `styleRepoDir`) and file sizes dimmed (`Faint(true)`) so filenames remain the visual anchor.
+- Keep detail/preview header regions a fixed row count across items (for example, always reserve 1 description row in `gh-repos` with faint `(no description)` when empty) so tabs and body lines never jump vertically while scanning the list.
+- Scroll offset math must use the exact row count the renderer reserves (header, pane title, search bar/rule, tab strip, banner). A guessed height drifts the cursor off-screen.
 
 ## Keymap
 
@@ -33,7 +37,9 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - `esc` order: fullscreen -> close overlay -> focus back to the pane that owns the selection -> clear search -> clear selection -> back to list -> no-op. A selection built across several searches survives until the last unwind; gh-gists owns it in the list pane, gh-stars in the repo pane.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
 - `?` toggles the help overlay closed too.
-- Product keys stay local: `s` sort and `p` details in gh-stars, `tab`/`shift+tab` files, `e` edit and `o` open in gh-gists. Do not add a key to one extension just because the other has it.
+- Product keys stay local: `s` sort and `p` details in gh-stars, `tab`/`shift+tab` files, `e` edit and `o` open in gh-gists, `s` sort, `f` filter, `o` open and `tab`/`shift+tab` preview tabs in gh-repos. Do not add a key to one extension just because the other has it.
+- Preview tab switching (`tab`/`shift+tab` for `[Files]`/`[README]` or multi-file gists) works from either pane; when more than one tab exists, render an inline `tab switch` hint styled with footer hint styles (bold key + faint label) if space allows.
+- In `gh-repos`, `[Files]` is the default preview tab, an available `[README]` tab is emphasized (`styleTabAvailable`), and `enter` opens fullscreen directly into `[README]` (when present) while `esc` restores the prior tab on exit.
 - A new binding means: `keys.go` entry, handler, help overlay group, footer hint if it earns one, and a test that it fires and that its neighbours still do not.
 
 ## Wording
@@ -41,11 +47,12 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - One hint grammar everywhere, footer, pane and modal: `key action`, alternates folded with `/` (`n/esc cancel`), pairs joined by two spaces. No colons, no parentheses.
 - Footer is two zones. Left hints drop from the right end as width shrinks; `? help  ctrl+q quit` is pinned flush-right and always survives.
 - Footer left hints begin with the same three in the same order: `/ search  ctrl+y copy  ctrl+d delete`. Extension-local keys follow in each extension's own order (`s sort  p details` in gh-stars, `e edit  o open` in gh-gists), and those are the ones that drop first.
-- Never hint `enter` or `ctrl+r` in the footer. They are discoverable in the help overlay; the footer is for the five actions that matter now.
+- Never hint `enter`, `ctrl+r`, or `esc back` in the footer. They are discoverable in the help overlay (or standard `esc` unwind intuition); the footer stays dedicated to the active actions (`esc clear` still appears only when clearing an active selection).
 - Search mode replaces the footer with `esc clear  enter done  up/down navigate`, dropping `navigate` first.
 - Status toast: success is `\u2713 message`, failure is `error: message`. Fix the prefix as the kind signal so it survives NO_COLOR. A success toast expires in 2s; a failure toast in 4s, whether a single action failed or a bulk action partly failed.
 - Empty states name what is missing and why: loading, no items, no matches for the query, nothing selected. Distinguish them; one generic blank body is not an empty state.
-- Pane titles carry counts and transient state: `Gists (N)`, `Lists (N)`, `Repos (N)`, plus one chip for `sort: name` or `N selected`. Drop the chip before clipping the title.
+- Pane titles carry counts and transient state: `Gists (N)`, `Lists (N)`, `Repos (N)`, plus one chip for `sort: name` or `N selected`. Drop the chip before clipping the title. Filter and search indicators (`filter: ...`, `search: ...`) live in the top header so they never hide the pane-title `sort:` chip; when `[N selected]` occupies the pane-title chip, any non-default `sort:` chip stays visible in the top header.
+- Right-pane (detail/preview) titles render flush-left in bold (`stylePaneTitle`) when unfocused, and `focusGlyph` (`\u25b8 `) + bold cyan (`stylePaneTitleFocused`) when focused, so the detail heading stands out cleanly and aligns with the metadata line below it.
 - In-pane errors read `error: message` on one line with a `ctrl+r retry` hint; put the hint on its own line when narrow.
 - Below the floor the only string is `terminal too small (needs 40x20)`.
 
@@ -70,6 +77,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 ## Style
 
 - ANSI 16-colour tokens only, by role: cyan `6` is interactive focus (cursor row, focused title, search prompt); red `1` is error; green `2` is success and public; yellow `3` is warning and the secondary state marker (star count, secret/private badge). Bold is structural (titles, keys, selection); faint is chrome and metadata.
+- Star counts pair numeric values + `\u2605` with tiered 16-colour contrast: low tier = faint (`stylePaneSubtitle`), mid tier = yellow `3` (`styleRepoStars`), high tier = bold yellow `3` (`styleRepoStarsHigh`). Thresholds stay extension-local (`gh-repos`: `0` / `1-9` / `>=10`; `gh-stars`: `<100` / `100-999` / `>=1000`).
 - Colour never carries meaning alone. Every state also has a glyph, word or position: `\u2713`, `!`, `[x]`, `error:`, `archived`.
 - Focus spends exactly two signals on the cursor row: the marker and the accent. Do not also bold it.
 - `NO_COLOR` sets `colorprofile.NoTTY` and skips syntax highlighting. Both extensions honour it; never emit colour unconditionally.

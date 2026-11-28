@@ -7,7 +7,7 @@ import (
 // renderHeader renders the breadcrumb line: the static app name is quiet
 // (faint) and the live context (the focused list) carries the weight (bold).
 func (m model) renderHeader() string {
-	const appName = "gh star-lists"
+	const appName = "gh stars"
 	if m.width <= 0 {
 		return ""
 	}

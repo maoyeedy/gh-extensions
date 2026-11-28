@@ -244,8 +244,8 @@ func TestHeaderBreadcrumbAndWidth(t *testing.T) {
 	header := m.renderHeader()
 
 	// App name must always be present.
-	if !strings.Contains(header, "gh star-lists") {
-		t.Errorf("header must contain 'gh star-lists'; got: %s", header)
+	if !strings.Contains(header, "gh stars") {
+		t.Errorf("header must contain 'gh stars'; got: %s", header)
 	}
 	// Sort state lives in pane titles, never in the breadcrumb.
 	if strings.Contains(header, "sort:") {
@@ -305,13 +305,13 @@ func TestPaneTitleSortChipPlacement(t *testing.T) {
 	t.Parallel()
 
 	// The chip sits right of the title, padded to the pane width.
-	got := paneTitle("Repos", 8, true, 21, true, "sort: stars")
-	if want := "Repos (8) sort: stars"; stripANSI(got) != want {
+	got := paneTitle("Repos", 8, true, 23, true, "sort: stars")
+	if want := focusGlyph + " Repos (8) sort: stars"; stripANSI(got) != want {
 		t.Errorf("title with chip = %q, want %q", stripANSI(got), want)
 	}
 	// A chip that cannot fit beside the title is dropped; the row pads on.
-	got = paneTitle("Lists", 6, true, 12, true, "sort: added")
-	if want := "Lists (6)   "; stripANSI(got) != want {
+	got = paneTitle("Lists", 6, true, 14, true, "sort: added")
+	if want := focusGlyph + " Lists (6)   "; stripANSI(got) != want {
 		t.Errorf("title without room for chip = %q, want %q", stripANSI(got), want)
 	}
 	// Without a chip the row still fills the pane width.
@@ -322,7 +322,7 @@ func TestPaneTitleSortChipPlacement(t *testing.T) {
 	// While the pane has no data (loading, error) the title stays bare --
 	// no count claiming an empty pane.
 	got = paneTitle("Lists", 0, false, 20, true, "")
-	if want := "Lists               "; stripANSI(got) != want {
+	if want := focusGlyph + " Lists             "; stripANSI(got) != want {
 		t.Errorf("bare title = %q, want %q", stripANSI(got), want)
 	}
 }

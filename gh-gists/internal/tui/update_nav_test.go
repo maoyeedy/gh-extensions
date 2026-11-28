@@ -27,6 +27,16 @@ func TestNavigationTabsFullscreenAndSearch(t *testing.T) {
 			t.Fatalf("cursor after k = %d, want 0", m.listCursor)
 		}
 
+		// tab/shift+tab switches file tabs even while focused on paneList.
+		m = updateWithMsg(t, m, keyMsg("tab"))
+		if m.activeFileIdx != 1 {
+			t.Fatalf("activeFileIdx after tab from list = %d, want 1", m.activeFileIdx)
+		}
+		m = updateWithMsg(t, m, keyMsg("shift+tab"))
+		if m.activeFileIdx != 0 {
+			t.Fatalf("activeFileIdx after shift+tab from list = %d, want 0", m.activeFileIdx)
+		}
+
 		// Switch to right pane and cycle file tabs.
 		m = updateWithMsg(t, m, keyMsg("right"))
 		if m.activePane != paneDetail {

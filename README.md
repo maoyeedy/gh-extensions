@@ -7,6 +7,7 @@ Personal GitHub CLI (`gh`) TUI extensions for browsing and pruning large collect
 | Extension | Command | Description | Install |
 |---|---|---|---|
 | [gh-gists](gh-gists/README.md) | `gh gists` | Browse, search, preview, edit, and delete gists | `gh extension install maoyeedy/gh-gists` |
+| [gh-repos](gh-repos/README.md) | `gh repos` | Browse, filter, sort, preview, and delete repositories | `gh extension install maoyeedy/gh-repos` |
 | [gh-stars](gh-stars/README.md) | `gh stars` | Browse, search, sort, and prune GitHub Star Lists | `gh extension install maoyeedy/gh-stars` |
 
 ## Design

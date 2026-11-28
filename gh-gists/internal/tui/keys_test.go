@@ -27,6 +27,7 @@ func TestKeysAndHelpGroups(t *testing.T) {
 		{name: "esc back", key: "esc", bind: keys.Back, want: true},
 		{name: "slash search", key: "/", bind: keys.Search, want: true},
 		{name: "space select", key: "space", bind: keys.Select, want: true},
+		{name: "f filter", key: "f", bind: keys.Filter, want: true},
 		{name: "e edit", key: "e", bind: keys.Edit, want: true},
 		{name: "o open", key: "o", bind: keys.Open, want: true},
 		{name: "ctrl+y copy", key: "ctrl+y", bind: keys.CopyURL, want: true},
