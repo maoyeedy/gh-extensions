@@ -1,6 +1,6 @@
 # API and App Guide
 
-Applies when working in `internal/domain`, `internal/githubapi`, or `internal/app` (alongside `../../docs/architecture.md`).
+Applies when working in `internal/domain`, `internal/githubapi`, or `internal/app`.
 
 ## Code Review Checklist
 

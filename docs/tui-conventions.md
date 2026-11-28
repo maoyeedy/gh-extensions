@@ -1,6 +1,6 @@
 # Shared TUI conventions
 
-Applies to `gh-gists` and `gh-stars`: the two hand-rolled Bubble Tea v2 / Lip Gloss v2 browsers in this monorepo. It owns everything the extensions must render and respond to identically. Each extension's `internal/tui`, `docs/agents/tui.md` and keymap are the implementation; this file is the contract.
+Applies to `gh-gists` and `gh-stars`: the two hand-rolled Bubble Tea v2 / Lip Gloss v2 browsers in this monorepo. It owns everything the extensions must render and respond to identically. Each extension's `internal/tui` and keymap are the implementation; this file is the contract.
 
 Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-facing string in either extension.
 

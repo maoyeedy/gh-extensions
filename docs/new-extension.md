@@ -4,15 +4,12 @@
 
 ## 1. Scaffold extension code
 
-1. Create `gh-<name>/main.go` matching existing entrypoints: reject CLI args (exit 2), require interactive stdin/stdout TTYs (exit 2), honor `NO_COLOR`, wire `go-gh/v2` browser + `internal/clipboard.CopyToClipboard`, and launch `tui.Run`.
-2. Structure packages per `docs/architecture.md`: `internal/domain`, `internal/githubapi`, `internal/app`, and `internal/tui` (following `docs/tui-conventions.md`).
-3. Write tests per `docs/testing.md` and run `just lint && just check && just hooks-check`.
+1. Create `gh-<name>/` following the shared architecture, TUI, and testing docs (use `gh-gists/main.go` as the entrypoint reference).
+2. Run the workspace verification gate.
 
 ## 2. Add extension docs
 
-1. Add `gh-<name>/CLAUDE.md` with only extension-specific invariants, package map, and `docs/agents/` pointers.
-2. Add `gh-<name>/README.md` matching `.claude/rules/readme-extension.md`.
-3. Add `gh-<name>/docs/agents/api.md` and `gh-<name>/docs/agents/tui.md` for extension-local checklists and pitfalls.
+1. Add `gh-<name>/CLAUDE.md`, `gh-<name>/README.md`, and `gh-<name>/docs/agents/{api.md,tui.md}` for extension-local invariants and pitfalls.
 
 ## 3. Register in monorepo
 
