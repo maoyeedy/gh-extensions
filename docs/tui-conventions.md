@@ -105,4 +105,6 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Test state transitions and key dispatch without a terminal; assert rendered frames only for what the contract pins (hint lines, floor notice, truncation, colour balance).
 - Every pinned string and breakpoint in this file gets a test in the extension that implements it.
 - Golden widths to cover: 100, 80, 60, 40, and 39x19. Below 72 must be single-pane; 40 must not be the floor notice; 39x19 must be.
+- After a layout change, run `just install gh-<name>` then `just snap gh-<name>` (VHS against the real account, 160x45 and 80x24). Read the `.txt` last frame for alignment (exact columns); open the `.png` only for colour or style. Needs `vhs` and `ttyd` on PATH.
+- README screenshots live in `gh-<name>/assets/screenshot.png`, regenerated with `just readme-shots`; check them for private names before committing.
 - No blocking I/O in the update or render path; every fetch, clipboard write and process launch is a command.

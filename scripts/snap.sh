@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Capture the live TUI of one extension with VHS for layout review.
+#
+# Usage: snap.sh gh-<name> [COLSxROWS...] [--out DIR] [--font N]
+# Writes <name>-<cols>x<rows>.txt (last frame is the screen as plain text,
+# exact columns) and .png (colour) per size. Default sizes: 160x45 80x24.
+# Default --out is a fresh temp dir, printed at the end. Uses the installed
+# extension and your real account, so run `just install gh-<name>` first.
+# Needs vhs and ttyd on PATH (scoop install vhs ttyd).
+set -eu
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ext=$("$here/_ext-validate.sh" "$1")
+shift
+name=${ext#gh-}
+
+sizes=()
+out=""
+font=14
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) out=$2; shift 2 ;;
+    --font) font=$2; shift 2 ;;
+    *x*) sizes+=("$1"); shift ;;
+    *) echo "snap: unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+[ ${#sizes[@]} -gt 0 ] || sizes=(160x45 80x24)
+[ -n "$out" ] || out=$(cygpath -m "$(mktemp -d)" 2>/dev/null || mktemp -d)
+mkdir -p "$out"
+
+# Ready marker per extension: text that appears only after the remote load.
+# VHS regexes cannot contain a slash, even in a class.
+case "$name" in
+  gists) ready='[0-9]+-[0-9]+.[0-9]+' ;;
+  stars) ready='Repos [(][0-9]+[)]' ;;
+  repos) ready='pushed ' ;;
+  *) ready='ctrl.q quit' ;;
+esac
+
+for size in "${sizes[@]}"; do
+  cols=${size%x*}
+  rows=${size#*x}
+  base="$name-$size"
+  # VHS rejects absolute Windows paths in Output/Screenshot, so run in $out.
+  cat >"$out/$base.tape" <<EOF
+Output $base.txt
+Set Shell "bash"
+Set FontSize $font
+Set Columns $cols
+Set Rows $rows
+Set CursorBlink false
+Wait
+Sleep 1s
+# Leading spaces: the first keystroke is sometimes dropped on Windows.
+Type "   gh $name"
+Enter
+Wait+Screen@30s /$ready/
+Sleep 2s
+Screenshot $base.png
+EOF
+  (cd "$out" && vhs "$base.tape" >/dev/null)
+  rm -f "$out/$base.tape"
+done
+
+echo "$out"

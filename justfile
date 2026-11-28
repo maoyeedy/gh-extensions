@@ -46,5 +46,15 @@ hooks:
 hooks-check:
     bash .githooks/pre-commit --all-files
 
+# capture the live TUI as text + PNG for layout review (gh-<name> [COLSxROWS...] [--out DIR])
+[positional-arguments]
+snap ext *args:
+    scripts/snap.sh "$@"
+
+# regenerate README screenshots into gh-<name>/assets (all | gh-<name>...)
+[positional-arguments]
+readme-shots *args:
+    scripts/readme-shots.sh "$@"
+
 # test + vet + build all extensions
 check: test vet build
