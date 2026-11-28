@@ -92,6 +92,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.MouseWheelMsg:
 		return m.handleWheel(msg)
+
+	case tea.MouseClickMsg:
+		return m.handleClick(msg)
 	}
 	return m, nil
 }

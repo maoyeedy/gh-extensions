@@ -63,3 +63,31 @@ func (m model) wheelList(delta int) (tea.Model, tea.Cmd) {
 	}
 	return m.setListCursor(target)
 }
+
+// listRowsTop is the screen row of the first list row: app header, pane
+// title, then the rule or search bar.
+const listRowsTop = 3
+
+// handleClick focuses the pane under the pointer; a left click on a list row
+// also moves the cursor to it. Clicking the preview ends search typing so
+// keys reach the focused pane.
+func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
+	if m.modal != nil || msg.Button != tea.MouseLeft {
+		return m, nil
+	}
+	if m.paneAt(msg.X) == paneDetail {
+		m.searchActive = false
+		m.activePane = paneDetail
+		return m, m.ensureFocusedDetailCmd()
+	}
+	m.activePane = paneList
+	row := msg.Y - listRowsTop
+	if row < 0 || row >= m.listBodyHeight() {
+		return m, nil
+	}
+	idx := m.listOffset + row
+	if idx >= len(m.filtered) {
+		return m, nil
+	}
+	return m.setListCursor(idx)
+}

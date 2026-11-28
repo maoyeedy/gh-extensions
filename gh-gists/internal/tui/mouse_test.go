@@ -123,3 +123,79 @@ func longText(n int) string {
 	}
 	return b.String()
 }
+
+func TestClickFocusesPaneAndSelectsListRow(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name       string
+		click      tea.MouseClickMsg
+		startRight bool
+		openHelp   bool
+		wantPane   pane
+		wantCursor int
+	}{
+		{
+			"click on the 20th row selects it",
+			tea.MouseClickMsg{X: 5, Y: 22, Button: tea.MouseLeft},
+			false,
+			false,
+			paneList,
+			19,
+		},
+		{
+			"click on the preview focuses it",
+			tea.MouseClickMsg{X: 60, Y: 10, Button: tea.MouseLeft},
+			false,
+			false,
+			paneDetail,
+			0,
+		},
+		{
+			"click on the list title refocuses the list without moving",
+			tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft},
+			true,
+			false,
+			paneList,
+			0,
+		},
+		{
+			"right click is ignored",
+			tea.MouseClickMsg{X: 5, Y: 22, Button: tea.MouseRight},
+			false,
+			false,
+			paneList,
+			0,
+		},
+		{
+			"open modal swallows the click",
+			tea.MouseClickMsg{X: 5, Y: 22, Button: tea.MouseLeft},
+			false,
+			true,
+			paneList,
+			0,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := newLoadedModel(t, wheelService(), 100, 24, func(o *Options) { o.WheelLines = 6 })
+			if tc.startRight {
+				m = updateWithMsg(t, m, keyMsg("right"))
+			}
+			if tc.openHelp {
+				m = updateWithMsg(t, m, keyMsg("?"))
+			}
+			m = updateWithMsg(t, m, tc.click)
+			if m.activePane != tc.wantPane || m.listCursor != tc.wantCursor {
+				t.Fatalf(
+					"pane/cursor = %v/%d, want %v/%d",
+					m.activePane,
+					m.listCursor,
+					tc.wantPane,
+					tc.wantCursor,
+				)
+			}
+		})
+	}
+}
