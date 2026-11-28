@@ -201,7 +201,7 @@ func TestRESTServiceGetRepoDetailReadmeAndRootFallback(t *testing.T) {
 	})
 }
 
-func TestRESTServiceDeleteAndErrorNormalization(t *testing.T) {
+func TestRESTServiceErrorNormalization(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -239,7 +239,7 @@ func TestRESTServiceDeleteAndErrorNormalization(t *testing.T) {
 			svc := newTestRESTService(t, func(req *http.Request) (*http.Response, error) {
 				return jsonResponse(req, tc.status, tc.body, tc.headers...), nil
 			})
-			err := svc.DeleteRepo(context.Background(), "alice", "gone")
+			_, err := svc.ListRepos(context.Background())
 			if !errors.Is(err, tc.wantTarget) {
 				t.Fatalf("err = %v, want errors.Is(_, %v)", err, tc.wantTarget)
 			}

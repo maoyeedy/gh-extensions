@@ -19,41 +19,28 @@ const (
 	paneDetail
 )
 
-type previewTab int
-
-const (
-	tabFiles previewTab = iota
-	tabReadme
-)
-
 type model struct {
 	ctx  context.Context
 	app  *app.RepoService
 	opts Options
 
-	repos               []domain.RepoRow
-	filtered            []domain.RepoRow
-	listCursor          int
-	listOffset          int
-	activePane          pane
-	fullscreen          bool
-	sortKey             sortKey
-	filterMode          app.FilterMode
-	detailCache         map[string]domain.RepoDetail
-	detailLoading       map[string]bool
-	detailErr           map[string]error
-	previewTab          previewTab
-	preFullscreenTab    previewTab
-	hasPreFullscreenTab bool
-	previewOffset       int
-	selected            map[string]struct{}
+	repos         []domain.RepoRow
+	filtered      []domain.RepoRow
+	listCursor    int
+	listOffset    int
+	activePane    pane
+	sortKey       sortKey
+	filterMode    app.FilterMode
+	detailCache   map[string]domain.RepoDetail
+	detailLoading map[string]bool
+	detailErr     map[string]error
+	previewOffset int
 
 	searchActive bool
 	searchQuery  string
 	modal        *modal
 
 	loading      bool
-	deleting     bool
 	err          error
 	statusMsg    string
 	statusIsErr  bool
@@ -82,7 +69,6 @@ func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 		detailCache:   make(map[string]domain.RepoDetail),
 		detailLoading: make(map[string]bool),
 		detailErr:     make(map[string]error),
-		selected:      make(map[string]struct{}),
 		loading:       true,
 		noColor:       opts.NoColor,
 	}
@@ -130,7 +116,6 @@ func (m *model) applyFilterAndSort() {
 		m.listCursor = 0
 		m.listOffset = 0
 		m.previewOffset = 0
-		m.resetPreviewTabForFocused()
 		return
 	}
 	if prevFullName != "" {
@@ -144,19 +129,7 @@ func (m *model) applyFilterAndSort() {
 	}
 	m.listCursor = max(min(m.listCursor, len(m.filtered)-1), 0)
 	m.previewOffset = 0
-	m.resetPreviewTabForFocused()
 	m.ensureListCursorVisible()
-}
-
-func (m *model) resetPreviewTabForFocused() {
-	m.hasPreFullscreenTab = false
-	if m.fullscreen {
-		if detail, ok := m.focusedDetail(); ok && detail.ReadmeContent != "" {
-			m.previewTab = tabReadme
-			return
-		}
-	}
-	m.previewTab = tabFiles
 }
 
 func (m *model) clampCursor() {
@@ -186,16 +159,8 @@ func (m model) previewBodyHeight() int {
 	if m.height <= 0 {
 		return 10
 	}
-	// header(1) + footer(1) + title(1) + rule(1) + meta(1) + desc(1) + tab strip(1)
-	h := m.height - 7
-	if r, ok := m.focusedRepo(); ok {
-		if d, cached := m.detailCache[r.FullName]; cached &&
-			m.previewTab == tabReadme &&
-			d.ReadmeTruncated {
-			h--
-		}
-	}
-	return max(1, h)
+	// header(1) + footer(1) + title(1) + rule(1) + meta(1) + desc(1)
+	return max(1, m.height-6)
 }
 
 func cleanSingleLine(s string) string {
@@ -219,7 +184,7 @@ func (m *model) ensureListCursorVisible() {
 }
 
 func (m model) anySpinnerActive() bool {
-	if m.loading || m.deleting {
+	if m.loading {
 		return true
 	}
 	for _, loading := range m.detailLoading {

@@ -14,8 +14,8 @@ type paneGeometry struct {
 	singlePane   bool
 }
 
-func calcPaneGeometry(totalWidth int, fullscreen bool) paneGeometry {
-	if fullscreen || totalWidth < singlePaneThreshold {
+func calcPaneGeometry(totalWidth int) paneGeometry {
+	if totalWidth < singlePaneThreshold {
 		return paneGeometry{
 			leftWidth:    totalWidth,
 			detailWidth:  totalWidth,

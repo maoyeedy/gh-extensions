@@ -17,8 +17,6 @@ type fakeTUIService struct {
 	details     map[string]domain.RepoDetail
 	listErr     error
 	detailErr   error
-	deleteErrs  map[string]error
-	deleted     []string
 	listCalls   int
 	detailCalls []string
 	invalidated int
@@ -51,24 +49,6 @@ func (f *fakeTUIService) GetRepoDetail(
 		return d, nil
 	}
 	return domain.RepoDetail{}, &domain.NotFoundError{Resource: "repository", ID: full}
-}
-
-func (f *fakeTUIService) DeleteRepo(_ context.Context, owner, name string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	full := owner + "/" + name
-	if err, ok := f.deleteErrs[full]; ok {
-		return err
-	}
-	f.deleted = append(f.deleted, full)
-	var next []domain.RepoRow
-	for _, r := range f.repos {
-		if r.FullName != full {
-			next = append(next, r)
-		}
-	}
-	f.repos = next
-	return nil
 }
 
 func (f *fakeTUIService) Invalidate() {

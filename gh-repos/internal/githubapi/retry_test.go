@@ -15,8 +15,6 @@ import (
 type retryFakeService struct {
 	listErrs  []error
 	listCalls int
-	delErr    error
-	delCalls  int
 }
 
 func (f *retryFakeService) ListRepos(_ context.Context) ([]domain.RepoRow, error) {
@@ -38,12 +36,7 @@ func (f *retryFakeService) GetRepoDetail(
 	return domain.RepoDetail{}, nil
 }
 
-func (f *retryFakeService) DeleteRepo(_ context.Context, _, _ string) error {
-	f.delCalls++
-	return f.delErr
-}
-
-func TestRetryServiceTransientAndNoMutationRetry(t *testing.T) {
+func TestRetryServiceRetriesTransientOnly(t *testing.T) {
 	t.Parallel()
 
 	inner := &retryFakeService{
@@ -52,7 +45,6 @@ func TestRetryServiceTransientAndNoMutationRetry(t *testing.T) {
 			&api.HTTPError{StatusCode: http.StatusTooManyRequests},
 			nil,
 		},
-		delErr: &api.HTTPError{StatusCode: http.StatusInternalServerError},
 	}
 
 	svc := NewRetryService(inner, 3, time.Millisecond)
@@ -64,14 +56,6 @@ func TestRetryServiceTransientAndNoMutationRetry(t *testing.T) {
 	}
 	if len(repos) != 1 || inner.listCalls != 3 {
 		t.Fatalf("got %d repos in %d calls, want 1 repo in 3 calls", len(repos), inner.listCalls)
-	}
-
-	err = svc.DeleteRepo(context.Background(), "alice", "fail")
-	if err == nil {
-		t.Fatal("expected DeleteRepo error")
-	}
-	if inner.delCalls != 1 {
-		t.Fatalf("delCalls = %d, want 1 (mutations must not retry)", inner.delCalls)
 	}
 
 	nonTransient := &retryFakeService{

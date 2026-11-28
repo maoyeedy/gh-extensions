@@ -17,11 +17,6 @@ type openBrowserDoneMsg struct {
 	err error
 }
 
-type deleteDoneMsg struct {
-	deleted []string
-	failed  map[string]error
-}
-
 // statusExpiredMsg is the timer event for the toast it was scheduled for;
 // a message whose seq is no longer current is stale and ignored.
 type statusExpiredMsg struct {

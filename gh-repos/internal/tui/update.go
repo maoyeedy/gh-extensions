@@ -53,11 +53,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.detailCache[msg.fullName] = msg.detail
 		if r, ok := m.focusedRepo(); ok && r.FullName == msg.fullName {
 			m.previewOffset = 0
-			if (m.fullscreen || m.hasPreFullscreenTab) && msg.detail.ReadmeContent != "" {
-				m.previewTab = tabReadme
-			} else {
-				m.previewTab = tabFiles
-			}
 		}
 		return m, nil
 
@@ -66,18 +61,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.setStatus(msg.err.Error(), true)
 		}
 		return m, nil
-
-	case deleteDoneMsg:
-		m.deleting = false
-		for _, fullName := range msg.deleted {
-			delete(m.selected, fullName)
-			delete(m.detailCache, fullName)
-			delete(m.detailErr, fullName)
-		}
-		m.app.Invalidate()
-		m.loading = true
-		statusCmd := m.setStatus(formatDeleteSummary(msg.deleted, msg.failed), len(msg.failed) > 0)
-		return m, tea.Batch(statusCmd, m.restartSpinner(), m.loadReposCmd())
 
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)

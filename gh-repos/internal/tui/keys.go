@@ -14,17 +14,12 @@ type keyMap struct {
 	PgDn    binding
 	Home    binding
 	End     binding
-	NextTab binding
-	PrevTab binding
-	Enter   binding
 	Back    binding
 	Search  binding
-	Select  binding
 	Sort    binding
 	Filter  binding
 	Open    binding
 	CopyURL binding
-	Delete  binding
 	Refresh binding
 	Help    binding
 	Quit    binding
@@ -39,17 +34,12 @@ var keys = keyMap{
 	PgDn:    newBinding([]string{"pgdown"}, "pgdn", "pgdn", "page down"),
 	Home:    newBinding([]string{"home"}, "home", "top", "top"),
 	End:     newBinding([]string{"end"}, "end", "bottom", "bottom"),
-	NextTab: newBinding([]string{"tab"}, "tab", "tab", "next tab"),
-	PrevTab: newBinding([]string{"shift+tab"}, "shift+tab", "tab", "previous tab"),
-	Enter:   newBinding([]string{"enter"}, "enter", "", "fullscreen preview"),
 	Back:    newBinding([]string{"esc"}, "esc", "back", "back / clear"),
 	Search:  newBinding([]string{"/"}, "/", "search", "search repos"),
-	Select:  newBinding([]string{"space"}, "space", "select", "select repo (bulk)"),
 	Sort:    newBinding([]string{"s"}, "s", "sort", "cycle sort order"),
 	Filter:  newBinding([]string{"f"}, "f", "filter", "cycle filter"),
-	Open:    newBinding([]string{"o"}, "o", "open", "open in browser"),
+	Open:    newBinding([]string{"enter", "o"}, "enter/o", "open", "open in browser"),
 	CopyURL: newBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy repo url"),
-	Delete:  newBinding([]string{"ctrl+d"}, "ctrl+d", "delete", "delete repo(s)"),
 	Refresh: newBinding([]string{"ctrl+r"}, "ctrl+r", "", "refresh repos"),
 	Help:    newBinding([]string{"?"}, "?", "help", "toggle help"),
 	Quit:    newBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
@@ -62,13 +52,13 @@ func (k keyMap) helpGroups() []helpGroup {
 		{
 			title: "Global",
 			bindings: []binding{
-				k.Search, k.Sort, k.Filter, k.CopyURL, k.Open, k.Refresh, k.Help, k.Quit,
+				k.Search, k.Sort, k.Filter, k.Refresh, k.Help, k.Quit,
 			},
 		},
 		{
-			title: "Repos & Preview",
+			title: "Repo",
 			bindings: []binding{
-				k.NextTab, k.PrevTab, k.Enter, k.Select, k.Delete, k.Back,
+				k.Open, k.CopyURL, k.Back,
 			},
 		},
 	}

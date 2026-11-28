@@ -44,11 +44,11 @@ func (m model) renderLayout() string {
 	}
 
 	contentH := max(1, m.height-2)
-	g := calcPaneGeometry(m.width, m.fullscreen)
+	g := calcPaneGeometry(m.width)
 
 	var body string
 	if g.singlePane {
-		if m.activePane == paneList && !m.fullscreen {
+		if m.activePane == paneList {
 			body = m.renderListPane(m.width, contentH)
 		} else {
 			body = m.renderPreviewPane(m.width, contentH)
@@ -78,14 +78,8 @@ func (m model) renderLayout() string {
 
 func (m model) renderHeader() string {
 	left := styleAppTitle.Render("gh repos")
-	if m.fullscreen {
-		left += "  " + stylePaneSubtitle.Render("fullscreen")
-	}
 	if m.filterMode != app.FilterAll {
 		left += "  " + stylePaneSubtitle.Render("filter: "+m.filterMode.Label())
-	}
-	if len(m.selected) > 0 && m.sortKey != sortPushed {
-		left += "  " + stylePaneSubtitle.Render("sort: "+m.sortKey.Label())
 	}
 	if !m.searchActive && m.searchQuery != "" {
 		left += "  " + stylePaneSubtitle.Render(fmt.Sprintf("search: %q", m.searchQuery))

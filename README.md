@@ -7,13 +7,13 @@ Personal GitHub CLI (`gh`) TUI extensions for browsing and pruning large collect
 | Extension | Command | Description | Install |
 |---|---|---|---|
 | [gh-gists](gh-gists/README.md) | `gh gists` | Browse, search, preview, edit, and delete gists | `gh extension install maoyeedy/gh-gists` |
-| [gh-repos](gh-repos/README.md) | `gh repos` | Browse, filter, sort, preview, and delete repositories | `gh extension install maoyeedy/gh-repos` |
+| [gh-repos](gh-repos/README.md) | `gh repos` | Browse, filter, sort, and preview repositories (read-only) | `gh extension install maoyeedy/gh-repos` |
 | [gh-stars](gh-stars/README.md) | `gh stars` | Browse, search, sort, and prune GitHub Star Lists | `gh extension install maoyeedy/gh-stars` |
 
 ## Design
 
 - Two-pane alternate-screen TUIs built with Bubble Tea v2 and Lip Gloss v2: a list on the left and a detail view on the right.
-- Read and delete only: creation flows belong to `gh` and `github.com`.
+- Read and delete only (`gh-repos` is read-only): creation flows and irreversible repo actions belong to `gh` and `github.com`.
 - Delegates authentication entirely to `gh` (`gh auth status`) with no stored tokens, and respects `NO_COLOR`.
 
 ## Scope

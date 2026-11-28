@@ -27,7 +27,7 @@ func (m model) renderListPane(width, height int) string {
 	}
 	chip := m.listTitleChip()
 	spin := ""
-	if m.loading || m.deleting {
+	if m.loading {
 		spin = " " + stylePaneSubtitle.Render(spinnerFrames[m.spinnerFrame])
 	}
 	title := baseTitle + spin
@@ -87,9 +87,6 @@ func (m model) renderListPane(width, height int) string {
 }
 
 func (m model) listTitleChip() string {
-	if len(m.selected) > 0 {
-		return styleChecked.Render(fmt.Sprintf("[%d selected]", len(m.selected)))
-	}
 	if m.sortKey != sortPushed {
 		return stylePaneSubtitle.Render("sort: " + m.sortKey.Label())
 	}
@@ -109,11 +106,6 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 		}
 	}
 
-	check := ""
-	if _, ok := m.selected[r.FullName]; ok {
-		check = styleChecked.Render("[x]") + " "
-	}
-
 	renderTitle := func(text string) string {
 		if focused {
 			if m.activePane == paneList {
@@ -124,10 +116,10 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 		return styleRowName.Render(text)
 	}
 
-	prefixW := lipgloss.Width(stripANSI(prefix)) + lipgloss.Width(stripANSI(check))
+	prefixW := lipgloss.Width(stripANSI(prefix))
 	if !showVis {
 		title := truncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
-		return prefix + check + renderTitle(title)
+		return prefix + renderTitle(title)
 	}
 
 	visLabel := r.EffectiveVisibility()
@@ -144,10 +136,10 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 	if nameBudget < 8 {
 		// Drop visibility cleanly on very narrow widths so names stay readable.
 		title := truncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
-		return prefix + check + renderTitle(title)
+		return prefix + renderTitle(title)
 	}
 
 	title := truncateToWidth(r.DisplayTitle(), nameBudget)
 	gap := max(1, width-prefixW-lipgloss.Width(stripANSI(title))-rightW)
-	return prefix + check + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
+	return prefix + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
 }

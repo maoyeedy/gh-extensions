@@ -292,31 +292,6 @@ func (s *restService) fetchRootContents(
 	return entries, nil
 }
 
-func (s *restService) DeleteRepo(ctx context.Context, owner, name string) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-
-	path := "repos/" + url.PathEscape(owner) + "/" + url.PathEscape(name)
-	resp, err := s.client.RequestWithContext(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		if resp != nil && resp.Body != nil {
-			_ = resp.Body.Close()
-		}
-		return normalizeError(err)
-	}
-	if resp != nil && resp.Body != nil {
-		_ = resp.Body.Close()
-	}
-	if resp != nil && resp.StatusCode >= 400 {
-		return normalizeError(&api.HTTPError{
-			StatusCode: resp.StatusCode,
-			Headers:    resp.Header,
-		})
-	}
-	return nil
-}
-
 func isHTTPNotFound(err error) bool {
 	if errors.Is(err, domain.ErrNotFound) {
 		return true

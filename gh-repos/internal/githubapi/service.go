@@ -16,7 +16,6 @@ import (
 type Service interface {
 	ListRepos(ctx context.Context) ([]domain.RepoRow, error)
 	GetRepoDetail(ctx context.Context, owner, name string) (domain.RepoDetail, error)
-	DeleteRepo(ctx context.Context, owner, name string) error
 }
 
 type serviceConstructor func() (Service, error)
@@ -49,14 +48,6 @@ func (s *lazyService) GetRepoDetail(
 		return domain.RepoDetail{}, err
 	}
 	return service.GetRepoDetail(ctx, owner, name)
-}
-
-func (s *lazyService) DeleteRepo(ctx context.Context, owner, name string) error {
-	service, err := s.init(ctx)
-	if err != nil {
-		return err
-	}
-	return service.DeleteRepo(ctx, owner, name)
 }
 
 func (s *lazyService) init(ctx context.Context) (Service, error) {

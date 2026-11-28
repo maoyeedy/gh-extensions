@@ -22,30 +22,26 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 | Key | Action |
 |---|---|
-| `up` / `k`, `down` / `j` | Move in the repo list or scroll preview |
+| `up` / `k`, `down` / `j` | Move in the repo list or scroll the preview (files, then README) |
 | `left` / `right` | Switch focus between repo list and preview |
 | `pgup` / `pgdn` | Page up / down |
 | `home` / `end` | Jump to top / bottom |
-| `tab` / `shift+tab` | Switch between Files and README preview tabs |
-| `enter` | Toggle fullscreen preview reader (opens README when present) |
 | `/` | Live-filter repos (`is:public`, `is:private`, `is:internal`, `is:archived`, `is:active`, `is:fork`, `is:source`, `lang:<name>`, or substring) |
-| `space` | Toggle selection for bulk delete |
 | `s` | Cycle sort order (`pushed`, `updated`, `stars`, `name`, `language`) |
 | `f` | Cycle visibility/type filter (`all`, `public`, `private`, `archived`, `fork`) |
-| `o` | Open focused repository in your browser |
+| `enter` / `o` | Open focused repository in your browser |
 | `ctrl+y` | Copy repository URL to clipboard |
-| `ctrl+d` | Delete focused or selected repository(s) (`y` confirms, `n`/`esc` cancels) |
 | `ctrl+r` | Refetch repositories and invalidate session cache |
-| `esc` | Exit fullscreen, close overlay, focus list, clear search/filter, or clear selection |
+| `esc` | Close overlay, focus list, or clear search/filter |
 | `?` | Toggle keybindings help overlay |
 | `ctrl+q` / `ctrl+c` | Quit |
 
 ## Notes
 
-- **Preview tabs:** Shows the rendered README when available and falls back to the repository root file listing when no README exists.
+- **Preview:** Shows the repository root file listing with the README below it when one exists; scroll the preview pane to read on.
 - **Large READMEs (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the repository in your browser.
-- **Deletions (`ctrl+d`):** Calls `DELETE /repos/{owner}/{repo}` directly after confirmation and cannot be undone.
-- **Scope and source:** Personal daily-driver tool (read and delete only), shared as-is. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
+- **Read-only:** No delete or archive. Press `enter`/`o` (or copy the URL with `ctrl+y`) and do irreversible actions on github.com.
+- **Scope and source:** Personal daily-driver tool (read-only), shared as-is. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
 
 ## License
 

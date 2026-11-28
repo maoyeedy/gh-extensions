@@ -10,10 +10,10 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
 )
 
-func TestRenderBreakpointsAndTabs(t *testing.T) {
+func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
 	t.Parallel()
 
-	t.Run("100x24 widens left pane and shows visibility and preview tabs", func(t *testing.T) {
+	t.Run("100x24 shows visibility and stacks files above README", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleRepoService(), 100, 24)
@@ -24,17 +24,21 @@ func TestRenderBreakpointsAndTabs(t *testing.T) {
 		if !strings.Contains(view, "public") || !strings.Contains(view, "private") {
 			t.Fatalf("expected visibility tags at width 100:\n%s", view)
 		}
-		if !strings.Contains(view, "[Files (3)] [README.md]  tab switch") {
-			t.Fatalf("expected Files-first preview tabs with tab switch hint:\n%s", view)
-		}
 		if !strings.Contains(view, "cmd/") || !strings.Contains(view, "go.mod") {
-			t.Fatalf("expected Files tab content by default:\n%s", view)
+			t.Fatalf("expected root file tree in preview:\n%s", view)
+		}
+		if !strings.Contains(view, "README.md "+paneRuleGlyph) ||
+			!strings.Contains(view, "Usage instructions.") {
+			t.Fatalf("expected README section below the file tree:\n%s", view)
+		}
+		if strings.Contains(view, "[Files") || strings.Contains(view, "tab switch") {
+			t.Fatalf("preview must not render tabs or a tab hint:\n%s", view)
 		}
 		if !strings.Contains(view, paneSeparatorGlyph) {
 			t.Fatalf("expected vertical separator in 100x24 layout")
 		}
 
-		// Right-pane header rows stay fixed: title, rule, meta, description, tabs.
+		// Right-pane header rows stay fixed: title, rule, meta, description, body.
 		pLines := strings.Split(stripANSI(m.renderPreviewPane(60, 12)), "\n")
 		if !strings.HasPrefix(pLines[1], paneRuleGlyph) {
 			t.Fatalf("right pane line 1 = %q, want horizontal rule", pLines[1])
@@ -45,32 +49,19 @@ func TestRenderBreakpointsAndTabs(t *testing.T) {
 		if pLines[3] != "Fast CLI tool" {
 			t.Fatalf("right pane line 3 = %q, want description", pLines[3])
 		}
-		if !strings.Contains(pLines[4], "[Files (3)] [README.md]") {
-			t.Fatalf("right pane line 4 = %q, want tabs", pLines[4])
-		}
-
-		// Switching to README via tab shows README content.
-		m = updateWithMsg(t, m, keyMsg("tab"))
-		readmeView := stripANSI(m.renderContent())
-		if !strings.Contains(readmeView, "Usage instructions.") {
-			t.Fatalf("expected README content after tab:\n%s", readmeView)
+		if !strings.HasPrefix(pLines[4], "cmd/") {
+			t.Fatalf("right pane line 4 = %q, want first tree entry", pLines[4])
 		}
 	})
 
-	t.Run("80x24 two-pane split and missing README auto-selects Files tab", func(t *testing.T) {
+	t.Run("80x24 repo without README shows only the file tree", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleRepoService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("down"))
 		view := stripANSI(m.renderContent())
-		if !strings.Contains(view, "[Files (2)]") {
-			t.Fatalf("expected Files tab for repo without README:\n%s", view)
-		}
-		if strings.Contains(view, "tab switch") {
-			t.Fatalf("single-tab repo must omit tab switch hint:\n%s", view)
-		}
-		if strings.Contains(view, "[README") {
-			t.Fatalf("repo without README must omit README tab:\n%s", view)
+		if strings.Contains(view, "README") {
+			t.Fatalf("repo without README must omit README section:\n%s", view)
 		}
 		if !strings.Contains(view, "notes/") || !strings.Contains(view, "vault.toml") {
 			t.Fatalf("expected root tree entries in preview:\n%s", view)
@@ -83,7 +74,6 @@ func TestRenderBreakpointsAndTabs(t *testing.T) {
 		m := newLoadedModel(t, sampleRepoService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("down"))
 		m = updateWithMsg(t, m, keyMsg("down"))
-		m = updateWithMsg(t, m, keyMsg("tab"))
 		view := stripANSI(m.renderContent())
 		if !strings.Contains(view, "Truncated (> 1 MB)") ||
 			!strings.Contains(view, "press o to open in browser") {
@@ -105,7 +95,7 @@ func TestRenderBreakpointsAndTabs(t *testing.T) {
 
 		m = updateWithMsg(t, m, keyMsg("right"))
 		previewView := stripANSI(m.renderContent())
-		if !strings.Contains(previewView, "[Files (3)] [README.md]") {
+		if !strings.Contains(previewView, "cmd/") {
 			t.Fatalf("60x24 right pane missing preview:\n%s", previewView)
 		}
 	})
@@ -126,13 +116,14 @@ func TestRenderBreakpointsAndTabs(t *testing.T) {
 		}
 	})
 
-	t.Run("help overlay renders Global and Repos & Preview", func(t *testing.T) {
+	t.Run("help overlay renders Global and Repo", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleRepoService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("?"))
 		helpView := stripANSI(m.renderContent())
-		if !strings.Contains(helpView, "Global") || !strings.Contains(helpView, "Repos & Preview") {
+		if !strings.Contains(helpView, "Global") ||
+			!strings.Contains(helpView, "Repo\n") && !strings.Contains(helpView, "Repo ") {
 			t.Fatalf("expected help groups in overlay:\n%s", helpView)
 		}
 		if !strings.Contains(helpView, "ctrl+r") {
@@ -145,35 +136,35 @@ func TestFooterAndStatusContract(t *testing.T) {
 	t.Parallel()
 
 	now := fixedTestNow()
-	t.Run("default footer orders shared keys first and omits enter and ctrl+r", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"default footer lists read-only actions and omits open, refresh and delete",
+		func(t *testing.T) {
+			t.Parallel()
 
-		got := stripANSI(
-			renderFooter(paneList, false, false, nil, "", false, time.Time{}, now, 100),
-		)
-		if !strings.Contains(got, "/ search  ctrl+y copy  ctrl+d delete") {
-			t.Fatalf("footer missing shared prefix: %q", got)
-		}
-		if !strings.Contains(got, "? help  ctrl+q quit") {
-			t.Fatalf("footer missing pinned right hints: %q", got)
-		}
-		if strings.Contains(got, "enter") || strings.Contains(got, "ctrl+r") ||
-			strings.Contains(got, "esc back") {
-			t.Fatalf("footer must not hint enter, ctrl+r, or esc back: %q", got)
-		}
-		detailFooter := stripANSI(
-			renderFooter(paneDetail, true, false, nil, "", false, time.Time{}, now, 100),
-		)
-		if strings.Contains(detailFooter, "esc back") {
-			t.Fatalf("detail/fullscreen footer must not hint esc back: %q", detailFooter)
-		}
-	})
+			got := stripANSI(
+				renderFooter(
+					false, "", false, time.Time{}, now, 100),
+			)
+			if !strings.HasPrefix(got, "/ search  ctrl+y copy  s sort  f filter  ") {
+				t.Fatalf("footer left hints = %q", got)
+			}
+			if !strings.Contains(got, "? help  ctrl+q quit") {
+				t.Fatalf("footer missing pinned right hints: %q", got)
+			}
+			for _, banned := range []string{"enter", "o open", "ctrl+r", "esc back", "delete"} {
+				if strings.Contains(got, banned) {
+					t.Fatalf("footer must not hint %q: %q", banned, got)
+				}
+			}
+		},
+	)
 
 	t.Run("search footer and status toast prefixes", func(t *testing.T) {
 		t.Parallel()
 
 		searchLine := stripANSI(
-			renderFooter(paneList, false, true, nil, "", false, time.Time{}, now, 80),
+			renderFooter(
+				true, "", false, time.Time{}, now, 80),
 		)
 		if searchLine != "esc clear  enter done  up/down navigate" {
 			t.Fatalf("search footer = %q", searchLine)
@@ -181,10 +172,7 @@ func TestFooterAndStatusContract(t *testing.T) {
 
 		okToast := stripANSI(
 			renderFooter(
-				paneList,
 				false,
-				false,
-				nil,
 				"Copied repo URL.",
 				false,
 				now.Add(time.Second),
@@ -197,7 +185,8 @@ func TestFooterAndStatusContract(t *testing.T) {
 		}
 
 		errToast := stripANSI(
-			renderFooter(paneList, false, false, nil, "boom", true, now.Add(time.Second), now, 80),
+			renderFooter(
+				false, "boom", true, now.Add(time.Second), now, 80),
 		)
 		if !strings.HasPrefix(errToast, "error: ") {
 			t.Fatalf("error toast = %q, want prefix %q", errToast, "error: ")
@@ -247,7 +236,7 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 	}
 
 	// Unfocused preview title starts flush-left (no leading indent) and reserves
-	// a fixed description row so tabs stay at line 4 even without description.
+	// a fixed description row so the body stays at line 4 even without description.
 	previewLines := strings.Split(stripANSI(m.renderPreviewPane(60, 10)), "\n")
 	if !strings.HasPrefix(previewLines[0], "alice/alpha (public)") {
 		t.Fatalf("unfocused preview title = %q, want flush-left prefix", previewLines[0])
@@ -259,18 +248,12 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 		t.Fatalf("preview line 3 = %q, want (no description)", previewLines[3])
 	}
 
-	// Filter in header must never hide sort chip; selection moves sort chip to header.
+	// Filter in header must never hide the sort chip.
 	m = updateWithMsg(t, m, keyMsg("f"))
 	m = updateWithMsg(t, m, keyMsg("s"))
 	view := stripANSI(m.renderContent())
 	if !strings.Contains(view, "filter: public") || !strings.Contains(view, "sort: updated") {
 		t.Fatalf("expected both filter and sort visible together:\n%s", view)
-	}
-	m = updateWithMsg(t, m, keyMsg("space"))
-	viewWithSel := stripANSI(m.renderContent())
-	if !strings.Contains(viewWithSel, "[1 selected]") ||
-		!strings.Contains(viewWithSel, "sort: updated") {
-		t.Fatalf("expected sort preserved in header during selection:\n%s", viewWithSel)
 	}
 
 	// Ensure WindowSizeMsg preserves selection visibility without panic at 40x20.

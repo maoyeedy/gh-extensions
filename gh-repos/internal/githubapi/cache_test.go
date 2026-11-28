@@ -15,7 +15,6 @@ type fakeInnerService struct {
 	details     map[string]domain.RepoDetail
 	listCalls   int
 	detailCalls int
-	deleteCalls int
 }
 
 func (f *fakeInnerService) ListRepos(_ context.Context) ([]domain.RepoRow, error) {
@@ -35,13 +34,6 @@ func (f *fakeInnerService) GetRepoDetail(
 	defer f.mu.Unlock()
 	f.detailCalls++
 	return f.details[owner+"/"+name], nil
-}
-
-func (f *fakeInnerService) DeleteRepo(_ context.Context, _, _ string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.deleteCalls++
-	return nil
 }
 
 func TestCacheServiceTTLAndInvalidation(t *testing.T) {
@@ -80,32 +72,19 @@ func TestCacheServiceTTLAndInvalidation(t *testing.T) {
 		t.Fatalf("detailCalls = %d, want 1", inner.detailCalls)
 	}
 
-	if err := svc.DeleteRepo(context.Background(), "alice", "alpha"); err != nil {
-		t.Fatalf("DeleteRepo error: %v", err)
-	}
-	if _, err := svc.ListRepos(context.Background()); err != nil {
-		t.Fatalf("ListRepos after delete error: %v", err)
-	}
-	if _, err := svc.GetRepoDetail(context.Background(), "alice", "alpha"); err != nil {
-		t.Fatalf("GetRepoDetail after delete error: %v", err)
-	}
-	if inner.listCalls != 2 || inner.detailCalls != 2 {
-		t.Fatalf("calls after delete = (%d, %d), want (2, 2)", inner.listCalls, inner.detailCalls)
-	}
-
 	now = now.Add(6 * time.Minute)
 	if _, err := svc.ListRepos(context.Background()); err != nil {
 		t.Fatalf("ListRepos after TTL error: %v", err)
 	}
-	if inner.listCalls != 3 {
-		t.Fatalf("listCalls after TTL = %d, want 3", inner.listCalls)
+	if inner.listCalls != 2 {
+		t.Fatalf("listCalls after TTL = %d, want 2", inner.listCalls)
 	}
 
 	svc.(interface{ Invalidate() }).Invalidate()
 	if _, err := svc.ListRepos(context.Background()); err != nil {
 		t.Fatalf("ListRepos after Invalidate error: %v", err)
 	}
-	if inner.listCalls != 4 {
-		t.Fatalf("listCalls after Invalidate = %d, want 4", inner.listCalls)
+	if inner.listCalls != 3 {
+		t.Fatalf("listCalls after Invalidate = %d, want 3", inner.listCalls)
 	}
 }

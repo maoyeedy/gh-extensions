@@ -27,24 +27,15 @@ func hintLineWidth(hints []string) int {
 }
 
 // footerLeftHints returns the left-zone hints: shared global actions first in
-// fixed positions, followed by extension-local and pane/selection hints. Never
-// hints enter or ctrl+r.
-func footerLeftHints(active pane, fullscreen bool, selected int) []string {
-	hints := []string{
+// fixed positions, followed by extension-local keys. Never hints enter, o or
+// ctrl+r; enter/o open is the default action, discoverable in help.
+func footerLeftHints() []string {
+	return []string{
 		renderHintFromBinding(keys.Search),
 		renderHintFromBinding(keys.CopyURL),
-		renderHintFromBinding(keys.Delete),
-	}
-	if active == paneList && !fullscreen && selected > 0 {
-		hints = append(hints, renderHint("esc", "clear"))
-		return hints
-	}
-	hints = append(hints,
 		renderHintFromBinding(keys.Sort),
 		renderHintFromBinding(keys.Filter),
-		renderHintFromBinding(keys.Open),
-	)
-	return hints
+	}
 }
 
 func footerRightHints() []string {
@@ -71,10 +62,7 @@ func fitSplitFooter(left, right []string, width int) string {
 
 func (m model) renderFooterView() string {
 	return renderFooter(
-		m.activePane,
-		m.fullscreen,
 		m.searchActive,
-		m.selected,
 		m.statusMsg,
 		m.statusIsErr,
 		m.statusExpiry,
@@ -84,10 +72,7 @@ func (m model) renderFooterView() string {
 }
 
 func renderFooter(
-	active pane,
-	fullscreen bool,
 	searchActive bool,
-	selected map[string]struct{},
 	statusMsg string,
 	statusIsErr bool,
 	statusExpiry time.Time,
@@ -110,7 +95,7 @@ func renderFooter(
 		return line
 	}
 	return fitSplitFooter(
-		footerLeftHints(active, fullscreen, len(selected)),
+		footerLeftHints(),
 		footerRightHints(),
 		width,
 	)

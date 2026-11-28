@@ -5,8 +5,8 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 ## Product
 
 - Treat both extensions as fast two-pane scanners (list on left, detail on right) for hundreds of personal gists or starred repos.
-- Keep scope strictly read and delete only because `gh` and github.com already handle creation flows; do not add creation forms.
-- Keep extension-specific keys and panes local to the extension whose data needs them (tabs/files/edit/open in `gh-gists`, sort/details/virtual lists in `gh-stars`); align grammar rather than mirroring features.
+- Keep scope strictly read and delete only because `gh` and github.com already handle creation flows; do not add creation forms. Keep `gh-repos` read-only (no delete, archive, or selection): repo deletion is irreversible and belongs on github.com.
+- Keep extension-specific keys and panes local to the extension whose data needs them (filter/edit in `gh-gists`, sort/filter in `gh-repos`, sort/details/virtual lists in `gh-stars`); align grammar rather than mirroring features.
 - Publish releases to thin per-extension repositories (`maoyeedy/gh-<name>`) because `gh extension install` requires a repository named `gh-<name>` with precompiled release assets.
 - Treat the `gh extension install maoyeedy/gh-<name>` line in each `README.md` as end-user copy: local development installs with `just install gh-<name>`, which builds and registers the working tree and needs no published release.
 

@@ -30,7 +30,7 @@ func (m model) renderPreviewPane(width, height int) string {
 		return strings.Join(lines[:height], "\n")
 	}
 
-	previewFocused := m.activePane == paneDetail || m.fullscreen
+	previewFocused := m.activePane == paneDetail
 	visSuffix := " (" + r.EffectiveVisibility() + ")"
 	spinSuffix := ""
 	if m.detailLoading[r.FullName] {
@@ -63,21 +63,8 @@ func (m model) renderPreviewPane(width, height int) string {
 		lines = append(lines, styleEmptyState.Render(truncateToWidth("(no description)", width)))
 	}
 
-	detail, hasDetail := m.detailCache[r.FullName]
-	tabLineIdx := len(lines)
-	tabPlain, tabStyled := renderPreviewTabs(detail, hasDetail, m.previewTab, width)
-	lines = append(lines, tabStyled)
-
-	if hasDetail && m.previewTab == tabReadme && detail.ReadmeTruncated {
-		banner := styleWarning.Render(
-			truncateToWidth(
-				"! Truncated (> 1 MB); press o to open in browser",
-				width,
-			),
-		)
-		lines = append(lines, banner)
-	}
-
+	_, hasDetail := m.detailCache[r.FullName]
+	metaIdx := len(lines) - 2
 	if detailErr, hasErr := m.detailErr[r.FullName]; hasErr {
 		lines = append(lines, strings.Split(renderPaneError(detailErr.Error(), width), "\n")...)
 	} else if m.detailLoading[r.FullName] && !hasDetail {
@@ -85,22 +72,14 @@ func (m model) renderPreviewPane(width, height int) string {
 	} else {
 		bodyLines := m.previewBodyLines(width)
 		if len(bodyLines) == 0 {
-			emptyMsg := "(empty repository)"
-			if m.previewTab == tabReadme {
-				emptyMsg = "(no README)"
-			}
-			lines = append(lines, styleEmptyState.Render(emptyMsg))
+			lines = append(lines, styleEmptyState.Render("(empty repository)"))
 		} else {
 			bodyH := max(1, height-len(lines))
 			off := min(m.previewOffset, max(0, len(bodyLines)-bodyH))
 			end := min(len(bodyLines), off+bodyH)
 			if len(bodyLines) > bodyH {
-				pos := fmt.Sprintf("%d-%d/%d", off+1, end, len(bodyLines))
-				if gap := width - lipgloss.Width(tabPlain) - lipgloss.Width(pos); gap >= 2 {
-					lines[tabLineIdx] = tabStyled +
-						strings.Repeat(" ", gap) +
-						stylePaneSubtitle.Render(pos)
-				}
+				lines[metaIdx] = m.renderRepoMetaLineWithPos(r, width,
+					fmt.Sprintf("%d-%d/%d", off+1, end, len(bodyLines)))
 			}
 			for i := off; i < end; i++ {
 				lines = append(lines, truncateCodeLine(bodyLines[i], width))
@@ -112,6 +91,18 @@ func (m model) renderPreviewPane(width, height int) string {
 		lines = append(lines, "")
 	}
 	return strings.Join(lines[:height], "\n")
+}
+
+// renderRepoMetaLineWithPos renders the metadata line with the scroll
+// position flush-right, dropping the position when it does not fit.
+func (m model) renderRepoMetaLineWithPos(r domain.RepoRow, width int, pos string) string {
+	posW := lipgloss.Width(pos)
+	meta := m.renderRepoMetaLine(r, max(1, width-posW-2))
+	gap := width - lipgloss.Width(stripANSI(meta)) - posW
+	if gap < 2 {
+		return m.renderRepoMetaLine(r, width)
+	}
+	return meta + strings.Repeat(" ", gap) + stylePaneSubtitle.Render(pos)
 }
 
 func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
@@ -164,67 +155,6 @@ func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
 	return res
 }
 
-func renderPreviewTabs(
-	detail domain.RepoDetail,
-	hasDetail bool,
-	active previewTab,
-	width int,
-) (string, string) {
-	readmeName := detail.ReadmeName
-	if readmeName == "" {
-		readmeName = "README"
-	}
-	filesLabel := fmt.Sprintf("[Files (%d)]", len(detail.RootEntries))
-	if !hasDetail {
-		filesLabel = "[Files]"
-	}
-
-	type tabItem struct {
-		tab   previewTab
-		label string
-	}
-	var items []tabItem
-	items = append(items, tabItem{tab: tabFiles, label: filesLabel})
-	if !hasDetail || detail.ReadmeContent != "" {
-		items = append(items, tabItem{tab: tabReadme, label: "[" + readmeName + "]"})
-	}
-
-	var plainParts []string
-	var styledParts []string
-	col := 0
-	for _, item := range items {
-		pw := lipgloss.Width(item.label)
-		if col > 0 {
-			col++
-		}
-		if col+pw > width && len(styledParts) > 0 {
-			break
-		}
-		plainParts = append(plainParts, item.label)
-		switch {
-		case item.tab == active || len(items) == 1:
-			styledParts = append(styledParts, styleTabActive.Render(item.label))
-		case item.tab == tabReadme:
-			styledParts = append(styledParts, styleTabAvailable.Render(item.label))
-		default:
-			styledParts = append(styledParts, styleTabInactive.Render(item.label))
-		}
-		col += pw
-	}
-
-	plain := truncateToWidth(strings.Join(plainParts, " "), width)
-	styled := strings.Join(styledParts, " ")
-	const tabHint = "tab switch"
-	if len(items) > 1 && col+2+lipgloss.Width(tabHint) <= width {
-		plain += "  " + tabHint
-		styled += "  " + renderHint("tab", "switch")
-	}
-	if lipgloss.Width(stripANSI(styled)) > width && width > 0 {
-		styled = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(styled)
-	}
-	return plain, styled
-}
-
 func repoStarStyle(count int) lipgloss.Style {
 	switch {
 	case count >= 10:
@@ -236,15 +166,45 @@ func repoStarStyle(count int) lipgloss.Style {
 	}
 }
 
+// previewBodyLines stacks the root file tree and, when present, the README
+// under a section rule, so one scroll reads both without switching views.
 func (m model) previewBodyLines(width int) []string {
 	detail, ok := m.focusedDetail()
 	if !ok {
 		return nil
 	}
-	if m.previewTab == tabReadme && detail.ReadmeContent != "" {
-		return highlightCode(detail.ReadmeContent, detail.ReadmeName, "markdown", m.noColor)
+	lines := renderRootTreeLines(detail.RootEntries, width)
+	if detail.ReadmeContent == "" {
+		return lines
 	}
-	return renderRootTreeLines(detail.RootEntries, width)
+	name := detail.ReadmeName
+	if name == "" {
+		name = "README"
+	}
+	if len(lines) > 0 {
+		lines = append(lines, "")
+	}
+	lines = append(lines, renderSectionRule(name, width))
+	if detail.ReadmeTruncated {
+		lines = append(lines, styleWarning.Render(
+			truncateToWidth("! Truncated (> 1 MB); press o to open in browser", width)))
+	}
+	return append(lines, highlightCode(detail.ReadmeContent, name, "markdown", m.noColor)...)
+}
+
+// renderSectionRule renders a bold section name followed by a faint rule that
+// fills the pane width.
+func renderSectionRule(name string, width int) string {
+	label := truncateToWidth(name, max(1, width))
+	fill := width - lipgloss.Width(label) - 1
+	if fill < 1 {
+		return styleSection.Render(label)
+	}
+	return styleSection.Render(
+		label,
+	) + " " + styleSeparator.Render(
+		strings.Repeat(paneRuleGlyph, fill),
+	)
 }
 
 func renderRootTreeLines(entries []domain.RootEntry, width int) []string {

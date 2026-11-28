@@ -110,19 +110,7 @@ func (s *cacheService) GetRepoDetail(
 	return detail, nil
 }
 
-func (s *cacheService) DeleteRepo(ctx context.Context, owner, name string) error {
-	if err := s.inner.DeleteRepo(ctx, owner, name); err != nil {
-		return err
-	}
-	s.mu.Lock()
-	s.listEntry = nil
-	delete(s.detailEntry, detailCacheKey(owner, name))
-	s.mu.Unlock()
-	return nil
-}
-
-// Invalidate clears all cached entries. Used by the TUI for manual refresh
-// and post-mutation reload.
+// Invalidate clears all cached entries. Used by the TUI for manual refresh.
 func (s *cacheService) Invalidate() {
 	s.mu.Lock()
 	s.listEntry = nil

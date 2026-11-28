@@ -7,7 +7,7 @@ Applies to all `gh-<name>` extensions under this monorepo (`internal/domain`, `i
 - `main`: TTY/argument guard (exit 2 when non-interactive or args passed), `NO_COLOR` detection, browser/clipboard wiring (`internal/clipboard`), and service construction.
 - `internal/domain`: zero-dependency leaf owning core entities, view-model rows, and typed errors (`ErrAuth`, `ErrNotFound`, `ErrRateLimited`); nothing in `internal/` may be imported upward.
 - `internal/githubapi`: sole GitHub REST/GraphQL API boundary; `app` and `tui` never call GitHub endpoints directly.
-- `internal/app`: multi-step use-case orchestration (filtering, cache coordination, bulk deletes/updates).
+- `internal/app`: multi-step use-case orchestration (filtering, cache coordination, bulk deletes/updates where the extension allows them).
 - `internal/tui`: Bubble Tea v2 / Lip Gloss v2 presentation consuming `domain` view-model rows.
 
 ## Service Decorator Chain & Errors

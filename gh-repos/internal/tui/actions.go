@@ -1,12 +1,7 @@
 package tui
 
 import (
-	"fmt"
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
 )
 
 func (m model) loadReposCmd() tea.Cmd {
@@ -75,88 +70,4 @@ func (m model) triggerOpenBrowser() (tea.Model, tea.Cmd) {
 	return m, func() tea.Msg {
 		return openBrowserDoneMsg{err: openFn(url)}
 	}
-}
-
-func (m model) triggerDeletePrompt() (tea.Model, tea.Cmd) {
-	if len(m.selected) > 0 {
-		repos := m.selectedReposInOrder()
-		m.modal = newDeleteConfirmModal(repos, true)
-		return m, nil
-	}
-	r, ok := m.focusedRepo()
-	if !ok {
-		return m, nil
-	}
-	m.modal = newDeleteConfirmModal([]domain.RepoRow{r}, false)
-	return m, nil
-}
-
-func (m model) selectedReposInOrder() []domain.RepoRow {
-	var out []domain.RepoRow
-	seen := make(map[string]struct{}, len(m.selected))
-	for _, r := range m.repos {
-		if _, ok := m.selected[r.FullName]; ok {
-			out = append(out, r)
-			seen[r.FullName] = struct{}{}
-		}
-	}
-	if len(out) == len(m.selected) {
-		return out
-	}
-	var extra []string
-	for fullName := range m.selected {
-		if _, ok := seen[fullName]; !ok {
-			extra = append(extra, fullName)
-		}
-	}
-	slices.Sort(extra)
-	for _, fullName := range extra {
-		owner, name, _ := splitFullName(fullName)
-		out = append(out, domain.RepoRow{
-			Owner:    owner,
-			Name:     name,
-			FullName: fullName,
-		})
-	}
-	return out
-}
-
-func splitFullName(fullName string) (string, string, bool) {
-	for i := range len(fullName) {
-		if fullName[i] == '/' {
-			return fullName[:i], fullName[i+1:], true
-		}
-	}
-	return "", fullName, false
-}
-
-func (m model) executeDelete(repos []domain.RepoRow, bulk bool) (tea.Model, tea.Cmd) {
-	if len(repos) == 0 {
-		return m, nil
-	}
-	m.deleting = true
-	return m, tea.Batch(m.restartSpinner(), func() tea.Msg {
-		if !bulk && len(repos) == 1 {
-			r := repos[0]
-			if err := m.app.DeleteRepo(m.ctx, r.Owner, r.Name); err != nil {
-				return deleteDoneMsg{failed: map[string]error{r.FullName: err}}
-			}
-			return deleteDoneMsg{deleted: []string{r.FullName}}
-		}
-		res := m.app.DeleteRepos(m.ctx, repos)
-		return deleteDoneMsg{deleted: res.Succeeded, failed: res.Failed}
-	})
-}
-
-func formatDeleteSummary(deleted []string, failed map[string]error) string {
-	if len(failed) == 0 {
-		if len(deleted) == 1 {
-			return "Deleted " + deleted[0] + "."
-		}
-		return fmt.Sprintf("Deleted %d repositories.", len(deleted))
-	}
-	if len(deleted) == 0 {
-		return fmt.Sprintf("Failed to delete %d repositor(ies).", len(failed))
-	}
-	return fmt.Sprintf("Deleted %d, failed %d repositor(ies).", len(deleted), len(failed))
 }

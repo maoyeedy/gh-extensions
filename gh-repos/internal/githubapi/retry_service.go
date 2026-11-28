@@ -75,7 +75,3 @@ func (s *RetryService) GetRepoDetail(
 		return s.inner.GetRepoDetail(ctx, owner, name)
 	})
 }
-
-func (s *RetryService) DeleteRepo(ctx context.Context, owner, name string) error {
-	return s.inner.DeleteRepo(ctx, owner, name)
-}

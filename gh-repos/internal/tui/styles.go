@@ -21,9 +21,7 @@ var (
 	styleRepoStarsHigh = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("3"))
 	styleRepoDir       = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
 
-	styleTabActive    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
-	styleTabAvailable = lipgloss.NewStyle().Bold(true)
-	styleTabInactive  = lipgloss.NewStyle().Faint(true)
+	styleSection = lipgloss.NewStyle().Bold(true)
 
 	styleSearchPrompt = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	styleEmptyState   = lipgloss.NewStyle().Faint(true)
@@ -37,7 +35,6 @@ var (
 	styleError   = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
 	styleSuccess = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
 	styleWarning = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
-	styleChecked = lipgloss.NewStyle().Bold(true)
 
 	styleCursorActive   = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	styleCursorInactive = lipgloss.NewStyle().Faint(true)

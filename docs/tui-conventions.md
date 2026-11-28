@@ -9,6 +9,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Both are TUI-only, full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. Each launches directly via bare `gh gists` or `gh stars` -- no subcommands (no `tui` subcommand), no `--help`, and no line-oriented CLI formats (`--list`, `--json`, `--tsv`). Scripted or ad-hoc queries belong to `gh` / `gh api`.
 - The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
 - Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better. The TUI only reads and deletes.
+- Delete only what can be undone or is cheap to redo: unstarring and list edits in gh-stars, gists in gh-gists. gh-repos is strictly read-only: no delete, no archive, no selection. Irreversible repo actions belong on github.com, reached with `enter`/`o` or `ctrl+y`.
 - The TUI launches only when stdin and stdout are both terminals; otherwise both exit 2 with `error: requires an interactive terminal` on stderr. Any arguments exit 2 with `error: unexpected arguments; run without arguments in an interactive terminal` on stderr. stderr is diagnostics and never gates the screen.
 - Errors and diagnostics go to stderr; the TUI owns the screen.
 
@@ -24,30 +25,31 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Optional fields drop right-to-left (stars, then language, then badges) before a name clips below its readable floor. A hidden field is honest; a mid-word name is not.
 - In collection-plus-preview browsers (`gh-gists`, `gh-repos`), left-pane rows show the item title and flush-right visibility tag (`public`/`private`/`secret`/`internal`, hidden below `minListVisWidth` = 34 cols) only; omit relative ages and file counts from left-pane rows so titles clip less, and show timestamps in the right-pane metadata line instead.
 - In file-tree views, keep the full pane width with filenames in primary style (`styleRowName` / `styleRepoDir`) and file sizes dimmed (`Faint(true)`) so filenames remain the visual anchor.
-- Keep detail/preview header regions a fixed row count across items (for example, always reserve 1 description row in `gh-repos` with faint `(no description)` when empty) so tabs and body lines never jump vertically while scanning the list.
+- Keep detail/preview header regions a fixed row count across items (for example, always reserve 1 description row in `gh-repos` with faint `(no description)` when empty) so body lines never jump vertically while scanning the list.
+- Preview bodies are one scroll, never tabs. Stack every section in reading order under a section rule (bold name + faint `\u2500` fill): gh-repos shows the root file tree, then the README; a multi-file gist shows each file in order (a single-file gist renders bare). The scroll position `N-M/T` sits flush-right on the metadata line and drops first. No tab strip, no `tab` key, no inline key hint inside a pane.
+- No fullscreen mode. The preview pane is wide enough to read; below 72 columns the single-pane fallback already gives it the full width.
 - Scroll offset math must use the exact row count the renderer reserves (header, pane title, search bar/rule, tab strip, banner). A guessed height drifts the cursor off-screen.
 
 ## Keymap
 
 - Navigation: `up`/`k`, `down`/`j`, `pgup`, `pgdown`, `home`, `end`, `left`/`right` between panes.
-- Actions: `/` search, `space` select, `enter` act, `esc` back, `?` help, `ctrl+r` refresh, `ctrl+y` copy URL, `ctrl+d` delete, `ctrl+q`/`ctrl+c` quit.
+- Actions: `/` search, `space` select, `enter` act (open in browser in every extension; in gh-stars' list pane it opens the list), `esc` back, `?` help, `ctrl+r` refresh, `ctrl+y` copy URL, `ctrl+d` delete, `ctrl+q`/`ctrl+c` quit.
 - Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry must receive, `h`/`l`/`g`/`G` are vim habits that surprise a list user, `ctrl+b` is tmux's prefix and `ctrl+f` is readline's forward-char.
-- No mouse. Neither extension enables `MouseMode`, handles `tea.Mouse*Msg` or ships a `--mouse` flag. Capturing the pointer steals the terminal's text selection, and nothing in the keymap needs it.
+- No mouse. No extension enables `MouseMode`, handles `tea.Mouse*Msg` or ships a `--mouse` flag. Capturing the pointer steals the terminal's text selection, and nothing in the keymap needs it.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
-- `esc` order: fullscreen -> close overlay -> focus back to the pane that owns the selection -> clear search -> clear selection -> back to list -> no-op. A selection built across several searches survives until the last unwind; gh-gists owns it in the list pane, gh-stars in the repo pane.
+- `esc` order: close overlay -> focus back to the pane that owns the selection -> clear search -> clear selection -> back to list -> no-op. A selection built across several searches survives until the last unwind; gh-gists owns it in the list pane, gh-stars in the repo pane.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
 - `?` toggles the help overlay closed too.
-- Product keys stay local: `s` sort and `p` details in gh-stars, `tab`/`shift+tab` files, `e` edit and `o` open in gh-gists, `s` sort, `f` filter, `o` open and `tab`/`shift+tab` preview tabs in gh-repos. Do not add a key to one extension just because the other has it.
-- Preview tab switching (`tab`/`shift+tab` for `[Files]`/`[README]` or multi-file gists) works from either pane; when more than one tab exists, render an inline `tab switch` hint styled with footer hint styles (bold key + faint label) if space allows.
-- In `gh-repos`, `[Files]` is the default preview tab, an available `[README]` tab is emphasized (`styleTabAvailable`), and `enter` opens fullscreen directly into `[README]` (when present) while `esc` restores the prior tab on exit.
+- Product keys stay local: `s` sort and `p` details in gh-stars; `f` filter, `e` edit and `o` open in gh-gists; `s` sort, `f` filter and `o` open in gh-repos. `o` is an alias of `enter` where it exists. Do not add a key to one extension just because another has it.
+- `e` in gh-gists edits a single-file gist directly and lets `gh gist edit` prompt for the file on a multi-file gist.
 - A new binding means: `keys.go` entry, handler, help overlay group, footer hint if it earns one, and a test that it fires and that its neighbours still do not.
 
 ## Wording
 
 - One hint grammar everywhere, footer, pane and modal: `key action`, alternates folded with `/` (`n/esc cancel`), pairs joined by two spaces. No colons, no parentheses.
 - Footer is two zones. Left hints drop from the right end as width shrinks; `? help  ctrl+q quit` is pinned flush-right and always survives.
-- Footer left hints begin with the same three in the same order: `/ search  ctrl+y copy  ctrl+d delete`. Extension-local keys follow in each extension's own order (`s sort  p details` in gh-stars, `e edit  o open` in gh-gists), and those are the ones that drop first.
-- Never hint `enter`, `ctrl+r`, or `esc back` in the footer. They are discoverable in the help overlay (or standard `esc` unwind intuition); the footer stays dedicated to the active actions (`esc clear` still appears only when clearing an active selection).
+- Footer left hints begin with the shared keys in the same order: `/ search  ctrl+y copy  ctrl+d delete` (gh-repos has no delete, so `/ search  ctrl+y copy`). Extension-local keys follow in each extension's own order (`s sort  p details` in gh-stars, `f filter  e edit` in gh-gists, `s sort  f filter` in gh-repos), and those are the ones that drop first.
+- Never hint `enter`, its alias `o`, `ctrl+r`, or `esc back` in the footer. They are discoverable in the help overlay (or standard `esc` unwind intuition); the footer stays dedicated to the active actions (`esc clear` still appears only when clearing an active selection).
 - Search mode replaces the footer with `esc clear  enter done  up/down navigate`, dropping `navigate` first.
 - Status toast: success is `\u2713 message`, failure is `error: message`. Fix the prefix as the kind signal so it survives NO_COLOR. A success toast expires in 2s; a failure toast in 4s, whether a single action failed or a bulk action partly failed.
 - Empty states name what is missing and why: loading, no items, no matches for the query, nothing selected. Distinguish them; one generic blank body is not an empty state.
@@ -58,7 +60,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 ## Selection
 
-- Selection is marked on checked rows only: `[x]`, bold, no colour. Colour would collide with the star or visibility meaning.
+- Selection exists only where a bulk delete does (gh-gists, gh-stars). It is marked on checked rows only: `[x]`, bold, no colour. Colour would collide with the star or visibility meaning.
 - The count lives in the pane-title chip, never in the footer.
 - `esc` never clears a selection from a pane that does not own it and never leaves the owning pane while one exists; bulk destructive actions read the selection and confirm once.
 
