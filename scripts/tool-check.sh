@@ -25,7 +25,6 @@ fi
 
 version_line=$(golangci-lint --version)
 have=$(sed -n 's/.*version \([0-9][0-9.]*\) built with.*/\1/p' <<< "$version_line")
-build_go=$(sed -n 's/.*built with \(go[0-9][0-9.]*\).*/\1/p' <<< "$version_line")
 
 if [[ ${have:-} != "$pin" ]]; then
   printf 'error: golangci-lint %s does not match the pinned v%s\n' "${have:-unknown}" "$pin" >&2
@@ -59,12 +58,7 @@ if [[ -n $required && -n $have_go && $have_go != "$required" ]]; then
     "$have_go" "$required" >&2
 fi
 
-# Patch-level gaps are ignored: the go directive is a language version, stdlib
-# API only changes at minor boundaries, and CI runs the same prebuilt binary.
-build_go=${build_go#go}
-build_minor=${build_go%.*}
-required_minor=${required%.*}
-if [[ -n $build_go && -n $required ]] && version_lt "$build_minor" "$required_minor"; then
-  printf 'note: golangci-lint was built with go%s, older than go.mod %s; install a build made with a newer Go\n' \
-    "$build_go" "$required" >&2
-fi
+# No build-Go check: golangci-lint compares the Go family (M.m) it was built
+# with against go.mod itself and exits when its own is lower, so linting already
+# fails loudly. A patch-level gap cannot change results, because the go directive
+# is a language version, and CI downloads the same binary anyway.
