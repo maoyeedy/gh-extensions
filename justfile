@@ -1,5 +1,5 @@
 # gh-extensions tasks. `just --list` is the menu.
-# Recipes are one-liners or [script] blocks; use `all | gh-gists | gh-star-lists` for `build`.
+# Recipes are one-liners or [script] blocks; use `all | gh-gists | gh-stars` for `build`.
 
 [windows]
 set shell := ["pwsh", "-NoLogo", "-NoProfile", "-CommandWithArgs"]
@@ -22,32 +22,32 @@ test target='./...':
 vet:
     go vet ./...
 
-# build one or all extension binaries (all | gh-gists | gh-star-lists)
+# build one or all extension binaries (all | gh-gists | gh-stars)
 [script]
 build ext='all':
     goexe="{{ goexe }}"
     case "{{ ext }}" in
       all)
         go build -o "./gh-gists/gh-gists${goexe}" ./gh-gists
-        go build -o "./gh-star-lists/gh-star-lists${goexe}" ./gh-star-lists
+        go build -o "./gh-stars/gh-stars${goexe}" ./gh-stars
         ;;
-      gh-gists|gh-star-lists)
+      gh-gists|gh-stars)
         go build -o "./{{ ext }}/{{ ext }}${goexe}" "./{{ ext }}"
         ;;
       *)
-        echo "error: unknown extension '{{ ext }}' (valid: all, gh-gists, gh-star-lists)" >&2
+        echo "error: unknown extension '{{ ext }}' (valid: all, gh-gists, gh-stars)" >&2
         exit 2
         ;;
     esac
 
-# build and re-register a local extension (gh-gists | gh-star-lists)
+# build and re-register a local extension (gh-gists | gh-stars)
 [script]
 install ext:
     ext="{{ ext }}"
     case "$ext" in
-      gh-gists|gh-star-lists) ;;
+      gh-gists|gh-stars) ;;
       *)
-        echo "error: unknown extension '$ext' (valid: gh-gists, gh-star-lists)" >&2
+        echo "error: unknown extension '$ext' (valid: gh-gists, gh-stars)" >&2
         exit 2
         ;;
     esac

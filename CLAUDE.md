@@ -1,12 +1,12 @@
 # gh-extensions monorepo
 
-Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-star-lists`) sharing one Go module, CI, hooks, and TUI grammar.
+Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars`) sharing one Go module, CI, hooks, and TUI grammar.
 
 ## Product
 
 - Treat both extensions as fast two-pane scanners (list on left, detail on right) for hundreds of personal gists or starred repos.
 - Keep scope strictly read and delete only because `gh` and github.com already handle creation flows; do not add creation forms.
-- Keep extension-specific keys and panes local to the extension whose data needs them (tabs/files/edit/open in `gh-gists`, sort/details/virtual lists in `gh-star-lists`); align grammar rather than mirroring features.
+- Keep extension-specific keys and panes local to the extension whose data needs them (tabs/files/edit/open in `gh-gists`, sort/details/virtual lists in `gh-stars`); align grammar rather than mirroring features.
 - Publish releases to thin per-extension repositories (`maoyeedy/gh-<name>`) because `gh extension install` requires a repository named `gh-<name>` with precompiled release assets.
 
 ## Architecture and layout

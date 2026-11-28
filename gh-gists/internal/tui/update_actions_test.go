@@ -163,7 +163,7 @@ func TestActionsCopyOpenEditAndDelete(t *testing.T) {
 		if !strings.Contains(prompt, "This cannot be undone.") {
 			t.Fatalf("modal must state irreversibility:\n%s", prompt)
 		}
-		// Hint grammar is shared with gh-star-lists: keys live on the hint
+		// Hint grammar is shared with gh-stars: keys live on the hint
 		// line, not inline in the question, and cancel folds n with esc.
 		if got := stripANSI(prompt); !strings.Contains(got, "y confirm  n/esc cancel") {
 			t.Fatalf("confirm hint = %q, want %q", got, "y confirm  n/esc cancel")

@@ -33,5 +33,5 @@ go.work.sum
 /dist/
 /gh-gists/gh-gists
 /gh-gists/gh-gists.exe
-/gh-star-lists/gh-star-lists
-/gh-star-lists/gh-star-lists.exe
+/gh-stars/gh-stars
+/gh-stars/gh-stars.exe

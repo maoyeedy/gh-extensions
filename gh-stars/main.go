@@ -1,0 +1,53 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/cli/go-gh/v2/pkg/browser"
+	ghterm "github.com/cli/go-gh/v2/pkg/term"
+
+	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
+	"github.com/maoyeedy/gh-extensions/gh-stars/internal/tui"
+	"github.com/maoyeedy/gh-extensions/internal/clipboard"
+)
+
+var (
+	isTerminal = ghterm.IsTerminal
+	runTUI     = defaultRunTUI
+)
+
+func defaultRunTUI(ctx context.Context, svc githubapi.Service) error {
+	return tui.Run(ctx, svc, tui.Options{
+		NoColor: os.Getenv("NO_COLOR") != "",
+		OpenBrowser: func(url string) error {
+			return browser.New("", io.Discard, io.Discard).Browse(url)
+		},
+		CopyClipboard: clipboard.CopyToClipboard,
+	})
+}
+
+func run(ctx context.Context, args []string, stderr io.Writer, svc githubapi.Service) int {
+	if len(args) > 0 {
+		_, _ = fmt.Fprintln(
+			stderr,
+			"error: unexpected arguments; run without arguments in an interactive terminal",
+		)
+		return 2
+	}
+	if !isTerminal(os.Stdin) || !isTerminal(os.Stdout) {
+		_, _ = fmt.Fprintln(stderr, "error: requires an interactive terminal")
+		return 2
+	}
+	if err := runTUI(ctx, svc); err != nil {
+		_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
+func main() {
+	os.Exit(run(context.Background(), os.Args[1:], os.Stderr, githubapi.NewProductionService()))
+}

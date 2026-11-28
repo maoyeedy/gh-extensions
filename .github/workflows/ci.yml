@@ -38,4 +38,4 @@ jobs:
       - name: Build
         run: |
           go build -o /dev/null ./gh-gists
-          go build -o /dev/null ./gh-star-lists
+          go build -o /dev/null ./gh-stars

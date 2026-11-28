@@ -12,7 +12,7 @@ on:
         type: choice
         options:
           - gh-gists
-          - gh-star-lists
+          - gh-stars
       version:
         description: Release tag version (for example v1.0.0)
         required: true
