@@ -25,6 +25,8 @@ Cross-repo layer for two private daily-driver `gh` extensions: `gh-gists` and `g
 5. Re-check from here: diff the shared surface (keymap, hint lines, status, floor, style tokens) across the two, confirm the doc describes what actually shipped, then run `just lint && just check` in each repo.
 6. Commit per repo with conventional commits and push each to its own upstream; commit the convention change here separately.
 
+Note: `just smoke-live` in either repo only boots the TUI from a real terminal (headless it just prints the manual command), and `gh extension install .` on Windows prints a cosmetic "no executable" warning that does not affect dispatch.
+
 ## Boundaries
 
 - A change to one repo's behaviour alone is that repo's work, not this workspace's.
