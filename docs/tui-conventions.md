@@ -7,7 +7,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 ## Product shape
 
 - All extensions are TUI-only, full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail pane on the right, one pane focused at a time. Each launches directly via bare `gh gists`, `gh repos`, or `gh stars` -- no subcommands (no `tui` subcommand), no `--help`, and no line-oriented CLI formats (`--list`, `--json`, `--tsv`). Scripted or ad-hoc queries belong to `gh` / `gh api`.
-- The TUI exists to scan a large personal collection and act on one item fast: filter, preview, copy, open, delete. Hundreds of stars or gists is the design target, not tens.
+- The TUI exists to view a personal collection and act on the item in front of you: filter, preview, copy, open, and occasionally delete. Viewing is the job; delete is a convenience, not a cleanup tool. Hundreds of rows is the performance target, not tens.
 - Creating is out of scope. No new list, repo, gist or file creation in the TUI; `gh` and github.com do that better.
 - Mutation tiers decide what a key may do. Reversible toggles (unstar, list membership in gh-stars) run behind a confirm and are always allowed. Cheap personal deletes (a gist, a star list) are allowed with a `y` confirm that states irreversibility. Repo-level destructive actions (delete, archive, transfer, visibility) are never offered; gh-repos is strictly read-only with no selection.
 - Metadata and content edits are never in-TUI forms. Delegate to `gh` (gh-gists `e` runs `gh gist edit`) or open github.com with `enter`/`o`; repo title, description and topics stay on github.com.

@@ -1,6 +1,6 @@
 # gh-stars
 
-A full-screen terminal UI for browsing and pruning your GitHub Star Lists.
+A full-screen terminal UI for browsing your GitHub Star Lists and removing repos from them.
 
 ![gh stars screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot.png)
 

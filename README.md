@@ -1,6 +1,6 @@
 # gh-extensions
 
-My GitHub CLI (`gh`) extensions for browsing and pruning large collections of my gists, repos and stars from the terminal. Shared as-is; MIT licensed (see [LICENSE](LICENSE)).
+My `gh` TUI extensions for viewing my gists, repos and starred repos, with a quick delete when something has to go.
 
 ![Two-pane terminal UI: list on the left, preview on the right](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot.png)
 
@@ -10,9 +10,7 @@ My GitHub CLI (`gh`) extensions for browsing and pruning large collections of my
 |---|---|---|
 | [gh-gists](gh-gists/README.md) | Browse, search, preview, edit, and delete gists | `gh extension install maoyeedy/gh-gists` |
 | [gh-repos](gh-repos/README.md) | Browse, filter, sort, and preview repositories | `gh extension install maoyeedy/gh-repos` |
-| [gh-stars](gh-stars/README.md) | Browse, search, sort, and prune GitHub Star Lists | `gh extension install maoyeedy/gh-stars` |
-
-Each one opens a list on the left and a preview on the right; see its README for keys.
+| [gh-stars](gh-stars/README.md) | Browse, search, sort, and remove from GitHub Star Lists | `gh extension install maoyeedy/gh-stars` |
 
 ## Requirements
 

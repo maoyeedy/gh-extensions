@@ -9,8 +9,8 @@ Audience: someone landing on the monorepo who wants to know what the extensions 
 
 - Keep ASCII-only characters and one trailing newline so `.githooks/pre-commit` passes.
 - Sections, in order: `# gh-extensions`, `## Extensions`, `## Requirements`.
-- Title block: one first-person sentence ("My GitHub CLI (`gh`) extensions ...") that names the license inline.
-- `## Extensions`: a table of Extension (linking `gh-<name>/README.md`), What it does (one line, verbs only), and Install (`gh extension install maoyeedy/gh-<name>`), then one line pointing to each README for keys.
+- Title block: one first-person sentence ("My `gh` TUI extensions for viewing ...") framing them as viewers with a quick delete, then the header screenshot. No license, "shared as-is", or "from the terminal" filler; "TUI" already says it.
+- `## Extensions`: a table of Extension (linking `gh-<name>/README.md`), What it does (one line, verbs only), and Install (`gh extension install maoyeedy/gh-<name>`); nothing below the table.
 - `## Requirements`: `gh` login, and that these are full-screen TUIs for an interactive terminal only.
 
 Do not write:

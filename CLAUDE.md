@@ -4,7 +4,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 
 ## Product
 
-- Treat every extension as a fast two-pane scanner (list on left, detail on right) for hundreds of personal gists, repos, or starred repos.
+- Treat every extension as a viewer first: a fast two-pane scanner (list on left, detail on right) for your own gists, repos, or starred repos, sized for hundreds of rows. Delete and remove are conveniences on what you are looking at, not cleanup or bulk-pruning tools; do not pitch or design them as such.
 - Keep scope to reading plus cheap mutations because `gh` and github.com already own creation and dangerous flows; follow the mutation tiers in `docs/tui-conventions.md` > Product shape.
 - Never add a delete, archive, transfer, visibility change or other repo-level destructive action to any extension; reach github.com with `enter`/`o` or `ctrl+y` instead.
 - Never add in-TUI forms or text inputs that write data (titles, descriptions, topics, files); delegate content edits to `gh` (as `e` does with `gh gist edit`) or github.com.
