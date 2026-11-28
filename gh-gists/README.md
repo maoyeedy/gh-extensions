@@ -1,6 +1,6 @@
 # gh-gists
 
-Interactive terminal browser for your GitHub gists. Uses your `gh` auth -- no tokens stored.
+A full-screen terminal UI for browsing, previewing, editing and deleting your GitHub gists.
 
 ![gh gists screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png)
 
@@ -14,7 +14,7 @@ Update with `gh extension upgrade gists`; remove with `gh extension remove gists
 
 ## Usage
 
-Launch the TUI from an interactive terminal with no arguments or flags:
+Run it in an interactive terminal. It is a full-screen app that takes no arguments, so it does not work in scripts or pipes.
 
 ```sh
 gh gists
@@ -44,8 +44,7 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 ## Notes
 
-- **Requirements:** `gh` installed and authenticated (`gh auth login`).
+- **Requirements:** `gh` logged in (`gh auth login`); the extension uses that login and stores no tokens.
 - **Large files (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the full gist in your browser.
 - **Editing (`e`):** Launches your configured `gh` editor (`$EDITOR` or `gh config get editor`).
-- **Deletions (`ctrl+d`):** Calls `DELETE /gists/{id}` directly after confirmation and cannot be undone.
-- **Scope and source:** My daily-driver tool (read, edit via `gh`, and delete only), shared as-is under the MIT license. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
+- **Deleting (`ctrl+d`):** Takes effect right after you confirm and cannot be undone.

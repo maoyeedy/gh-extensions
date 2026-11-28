@@ -5,9 +5,19 @@ paths:
 
 # Extension README rules
 
+Audience: someone deciding whether to install the extension and learning to use it. Every line must help them do that.
+
 - Keep ASCII-only characters and one trailing newline so `.githooks/pre-commit` passes.
-- Write for end users, first person where scope comes up ("My daily-driver tool"); no build, development, or tech-stack content, because the release repos do not host source.
-- Sections, in order: `# gh-<name>` with a one-line pitch and the `assets/screenshot.png` image (absolute `raw.githubusercontent.com/maoyeedy/gh-extensions/master/...` URL), `## Install`, `## Usage`, `## Keybindings`, `## Notes`. No `## License` section; the scope bullet names MIT inline.
-- `## Install` is the `gh extension install maoyeedy/gh-<name>` block plus one line naming `gh extension upgrade <name>` and `gh extension remove <name>`.
-- Match every `## Keybindings` row against the extension's `internal/tui/keys.go` and `docs/tui-conventions.md`, ordered as navigation, panes/views, search/selection, actions, and global keys.
-- `## Notes` opens with a `**Requirements:**` bullet, then extension-specific caveats, then a source/issues link to `https://github.com/maoyeedy/gh-extensions`. No badge walls or promotional copy.
+- Sections, in order: `# gh-<name>`, `## Install`, `## Usage`, `## Keybindings`, `## Notes`.
+- Title block: one sentence saying it is a full-screen terminal UI and what it does, then the `assets/screenshot.png` image (absolute `raw.githubusercontent.com/maoyeedy/gh-extensions/master/...` URL).
+- `## Install`: the `gh extension install maoyeedy/gh-<name>` block plus one line naming `gh extension upgrade <name>` and `gh extension remove <name>`.
+- `## Usage`: the `gh <name>` block, that it needs an interactive terminal and takes no arguments, and any env var it honours (`NO_COLOR`).
+- `## Keybindings`: match every row against `internal/tui/keys.go` and `docs/tui-conventions.md`, ordered as navigation, panes/views, search/selection, actions, and global keys.
+- `## Notes`: a `**Requirements:**` bullet first, then only things a user would otherwise trip over: API limits and their workaround, external programs launched, actions that cannot be undone.
+
+Do not write:
+
+- Scope, "personal tool", "shared as-is", license, or source/issues links (the GitHub sidebar shows them).
+- What the extension does not do (no "read-only" or "no delete" notes); the feature list already says what it does.
+- Descriptions of what the screenshot already shows, API endpoints, implementation details, tech stack, or build and development steps.
+- Badges, sponsor links, or promotional copy.

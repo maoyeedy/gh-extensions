@@ -1,6 +1,6 @@
 # gh-repos
 
-Interactive terminal browser for your GitHub repositories. Uses your `gh` auth -- no tokens stored.
+A full-screen terminal UI for browsing and previewing your GitHub repositories.
 
 ![gh repos screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-repos/assets/screenshot.png)
 
@@ -14,7 +14,7 @@ Update with `gh extension upgrade repos`; remove with `gh extension remove repos
 
 ## Usage
 
-Launch the TUI from an interactive terminal with no arguments or flags:
+Run it in an interactive terminal. It is a full-screen app that takes no arguments, so it does not work in scripts or pipes.
 
 ```sh
 gh repos
@@ -42,8 +42,5 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 ## Notes
 
-- **Requirements:** `gh` installed and authenticated (`gh auth login`).
-- **Preview:** Shows the repository root file listing with the README below it when one exists; scroll the preview pane to read on.
+- **Requirements:** `gh` logged in (`gh auth login`); the extension uses that login and stores no tokens.
 - **Large READMEs (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the repository in your browser.
-- **Read-only:** No delete or archive. Press `enter`/`o` (or copy the URL with `ctrl+y`) and do irreversible actions on github.com.
-- **Scope and source:** My daily-driver tool (read-only), shared as-is under the MIT license. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).

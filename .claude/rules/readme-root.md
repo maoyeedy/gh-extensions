@@ -5,8 +5,16 @@ paths:
 
 # Root README rules
 
+Audience: someone landing on the monorepo who wants to know what the extensions are and how to install them.
+
 - Keep ASCII-only characters and one trailing newline so `.githooks/pre-commit` passes.
-- Write for end users in first person ("My ... extensions"): what each extension is, how to install it, and what it needs. No build, development, design, or tech-stack sections; contributors read `CLAUDE.md` and `just --list`.
-- Sections, in order: `# gh-extensions` with a one-line first-person pitch that also names the license inline, `## Extensions`, `## Requirements` (gh login and interactive terminal only; per-extension env vars such as `NO_COLOR` stay in each extension README). No separate `## License` section.
-- `## Extensions` is a table linking each `gh-<name>/README.md` with a one-line description and the `gh extension install maoyeedy/gh-<name>` snippet.
-- No badge walls, sponsor links, or promotional copy.
+- Sections, in order: `# gh-extensions`, `## Extensions`, `## Requirements`.
+- Title block: one first-person sentence ("My GitHub CLI (`gh`) extensions ...") that names the license inline.
+- `## Extensions`: a table of Extension (linking `gh-<name>/README.md`), What it does (one line, verbs only), and Install (`gh extension install maoyeedy/gh-<name>`), then one line pointing to each README for keys.
+- `## Requirements`: `gh` login, and that these are full-screen TUIs for an interactive terminal only.
+
+Do not write:
+
+- Development, build, design, tech-stack, scope, or license sections; contributors read `CLAUDE.md` and `just --list`.
+- Per-extension details (env vars such as `NO_COLOR`, keys, caveats); they live in each extension README.
+- Upgrade/list commands, badges, sponsor links, or promotional copy.
