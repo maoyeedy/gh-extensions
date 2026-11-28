@@ -16,5 +16,6 @@ Audience: someone landing on the monorepo who wants to know what the extensions 
 Do not write:
 
 - Development, build, design, tech-stack, scope, or license sections; contributors read `CLAUDE.md` and `just --list`.
+- A table or row of per-extension screenshots: the extensions share one layout, so at table size they look identical and add nothing (tried and rejected).
 - Per-extension details (env vars such as `NO_COLOR`, keys, caveats); they live in each extension README.
 - Upgrade/list commands, badges, sponsor links, or promotional copy.
