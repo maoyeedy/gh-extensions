@@ -2,14 +2,50 @@ package tui
 
 import (
 	"strings"
+	"sync"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
+type highlightKey struct {
+	content, filename, language string
+	noColor                     bool
+}
+
+// highlightMemoCap bounds the memo; when full it is dropped wholesale, which is
+// cheap because a re-highlight only costs one chroma pass.
+const highlightMemoCap = 64
+
+var (
+	highlightMu   sync.Mutex
+	highlightMemo = make(map[highlightKey][]string)
+)
+
 // highlightCode splits content into display lines and applies adaptive 16-color
-// ANSI syntax highlighting unless noColor is true.
+// ANSI syntax highlighting unless noColor is true. Results are memoized: chroma
+// costs tens of milliseconds on a large file, and both Update (scroll bounds)
+// and View ask for the same lines on every key, so an unmemoized wheel burst
+// queues up and lags. Callers must not mutate the returned slice.
 func highlightCode(content, filename, language string, noColor bool) []string {
+	key := highlightKey{content, filename, language, noColor}
+	highlightMu.Lock()
+	lines, ok := highlightMemo[key]
+	highlightMu.Unlock()
+	if ok {
+		return lines
+	}
+	lines = highlightCodeUncached(content, filename, language, noColor)
+	highlightMu.Lock()
+	if len(highlightMemo) >= highlightMemoCap {
+		clear(highlightMemo)
+	}
+	highlightMemo[key] = lines
+	highlightMu.Unlock()
+	return lines
+}
+
+func highlightCodeUncached(content, filename, language string, noColor bool) []string {
 	normalized := strings.NewReplacer("\r\n", "\n", "\r", "\n", "\t", "    ").Replace(content)
 	if normalized == "" {
 		return nil

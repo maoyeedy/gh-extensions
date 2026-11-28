@@ -36,7 +36,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Navigation: `up`/`k`, `down`/`j`, `pgup`, `pgdown`, `home`, `end`, `left`/`right` between panes.
 - Actions: `/` search, `space` select, `enter` act (open in browser in every extension; in gh-stars' list pane it opens the list), `esc` back, `?` help, `ctrl+r` refresh, `ctrl+y` copy URL, `ctrl+d` delete, `ctrl+q`/`ctrl+c` quit.
 - Never bind bare `q`, `g`/`G`, `h`/`l`, `ctrl+b`/`ctrl+f`: `q` is a printable key that text entry must receive, `h`/`l`/`g`/`G` are vim habits that surprise a list user, `ctrl+b` is tmux's prefix and `ctrl+f` is readline's forward-char.
-- No mouse. No extension enables `MouseMode`, handles `tea.Mouse*Msg` or ships a `--mouse` flag. Capturing the pointer steals the terminal's text selection, and nothing in the keymap needs it.
+- No mouse. No extension enables `MouseMode`, handles `tea.Mouse*Msg` or ships a `--mouse` flag. Capturing the pointer steals the terminal's text selection, and nothing in the keymap needs it. The wheel still scrolls: in the alternate screen the terminal sends each wheel step as an `up`/`down` key (alternate scroll mode, DECSET 1007), so a key's Update and View must stay cheap -- memoize expensive renders such as syntax highlighting instead of recomputing them per key.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
 - `esc` order: close overlay -> focus back to the pane that owns the selection -> clear search -> clear selection -> back to list -> no-op. A selection built across several searches survives until the last unwind; gh-gists owns it in the list pane, gh-stars in the repo pane.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels.
