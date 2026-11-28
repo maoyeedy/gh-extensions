@@ -21,9 +21,7 @@ func TestKeysAndHelpGroups(t *testing.T) {
 		{name: "pgdown", key: "pgdown", bind: keys.PgDn, want: true},
 		{name: "home", key: "home", bind: keys.Home, want: true},
 		{name: "end", key: "end", bind: keys.End, want: true},
-		{name: "tab next file", key: "tab", bind: keys.NextFile, want: true},
-		{name: "shift+tab prev file", key: "shift+tab", bind: keys.PrevFile, want: true},
-		{name: "enter fullscreen", key: "enter", bind: keys.Enter, want: true},
+		{name: "enter opens", key: "enter", bind: keys.Open, want: true},
 		{name: "esc back", key: "esc", bind: keys.Back, want: true},
 		{name: "slash search", key: "/", bind: keys.Search, want: true},
 		{name: "space select", key: "space", bind: keys.Select, want: true},
@@ -50,7 +48,7 @@ func TestKeysAndHelpGroups(t *testing.T) {
 	}
 
 	groups := keys.helpGroups()
-	if len(groups) != 2 || groups[0].title != "Global" || groups[1].title != "Gists & Files" {
+	if len(groups) != 2 || groups[0].title != "Global" || groups[1].title != "Gist" {
 		t.Fatalf("unexpected help groups: %+v", groups)
 	}
 	navHelpKeys := map[string]struct{}{

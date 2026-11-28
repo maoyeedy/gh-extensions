@@ -6,10 +6,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-func TestNavigationTabsFullscreenAndSearch(t *testing.T) {
+func TestNavigationAndSearch(t *testing.T) {
 	t.Parallel()
 
-	t.Run("pane-scoped vertical nav, file tabs, fullscreen, and esc chain", func(t *testing.T) {
+	t.Run("pane-scoped vertical nav and esc back to list", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleGistService(), 100, 24)
@@ -27,38 +27,9 @@ func TestNavigationTabsFullscreenAndSearch(t *testing.T) {
 			t.Fatalf("cursor after k = %d, want 0", m.listCursor)
 		}
 
-		// tab/shift+tab switches file tabs even while focused on paneList.
-		m = updateWithMsg(t, m, keyMsg("tab"))
-		if m.activeFileIdx != 1 {
-			t.Fatalf("activeFileIdx after tab from list = %d, want 1", m.activeFileIdx)
-		}
-		m = updateWithMsg(t, m, keyMsg("shift+tab"))
-		if m.activeFileIdx != 0 {
-			t.Fatalf("activeFileIdx after shift+tab from list = %d, want 0", m.activeFileIdx)
-		}
-
-		// Switch to right pane and cycle file tabs.
 		m = updateWithMsg(t, m, keyMsg("right"))
 		if m.activePane != paneDetail {
 			t.Fatalf("activePane after right = %v, want paneDetail", m.activePane)
-		}
-		m = updateWithMsg(t, m, keyMsg("tab"))
-		if m.activeFileIdx != 1 {
-			t.Fatalf("activeFileIdx after tab = %d, want 1", m.activeFileIdx)
-		}
-		m = updateWithMsg(t, m, keyMsg("shift+tab"))
-		if m.activeFileIdx != 0 {
-			t.Fatalf("activeFileIdx after shift+tab = %d, want 0", m.activeFileIdx)
-		}
-
-		// Enter toggles fullscreen; esc returns from fullscreen then to list.
-		m = updateWithMsg(t, m, keyMsg("enter"))
-		if !m.fullscreen {
-			t.Fatalf("expected fullscreen=true after enter")
-		}
-		m = updateWithMsg(t, m, keyMsg("esc"))
-		if m.fullscreen || m.activePane != paneDetail {
-			t.Fatalf("after 1st esc: fullscreen=%v activePane=%v", m.fullscreen, m.activePane)
 		}
 		m = updateWithMsg(t, m, keyMsg("esc"))
 		if m.activePane != paneList {
@@ -130,13 +101,15 @@ func TestNavigationTabsFullscreenAndSearch(t *testing.T) {
 		},
 	)
 
-	t.Run("ctrl+q quits and bare q does not", func(t *testing.T) {
+	t.Run("ctrl+q quits and bare q and tab do nothing", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleGistService(), 80, 24)
-		_, qCmd := m.Update(keyMsg("q"))
-		if qCmd != nil {
-			t.Fatalf("bare q should be ignored")
+		for _, k := range []string{"q", "tab", "shift+tab"} {
+			next, cmd := m.Update(keyMsg(k))
+			if cmd != nil || next.(model).activePane != m.activePane {
+				t.Fatalf("unbound %q should be ignored", k)
+			}
 		}
 		_, quitCmd := m.Update(keyMsg("ctrl+q"))
 		if quitCmd == nil {

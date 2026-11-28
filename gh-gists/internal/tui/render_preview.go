@@ -6,7 +6,6 @@ import (
 
 	lipgloss "charm.land/lipgloss/v2"
 
-	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/humanize"
 )
 
@@ -28,7 +27,7 @@ func (m model) renderPreviewPane(width, height int) string {
 		return strings.Join(lines[:height], "\n")
 	}
 
-	previewFocused := m.activePane == paneDetail || m.fullscreen
+	previewFocused := m.activePane == paneDetail
 	visSuffix := " (" + g.Visibility() + ")"
 	spinSuffix := ""
 	if m.detailLoading[g.ID] {
@@ -54,17 +53,23 @@ func (m model) renderPreviewPane(width, height int) string {
 	lines = append(lines, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, width))))
 
 	var parts []string
-	if len(g.Files) > 1 {
-		parts = append(parts, fmt.Sprintf("%d files", len(g.Files)))
-	}
-	if f, hasFile := m.activeFile(); hasFile {
-		if len(g.Files) == 1 && f.Filename != "" && f.Filename != g.DisplayTitle() {
+	switch len(g.Files) {
+	case 0:
+	case 1:
+		f := g.Files[0]
+		if f.Filename != "" && f.Filename != g.DisplayTitle() {
 			parts = append(parts, f.Filename)
 		}
 		if f.Language != "" {
 			parts = append(parts, f.Language)
 		}
 		parts = append(parts, humanize.FileSize(f.Size))
+	default:
+		var total int64
+		for _, f := range g.Files {
+			total += f.Size
+		}
+		parts = append(parts, fmt.Sprintf("%d files", len(g.Files)), humanize.FileSize(total))
 	}
 	if !g.UpdatedAt.IsZero() {
 		parts = append(parts, "updated "+humanize.ShortAge(g.UpdatedAt, m.now()))
@@ -78,29 +83,14 @@ func (m model) renderPreviewPane(width, height int) string {
 		lines = append(lines, stylePaneSubtitle.Render(subPlain))
 	}
 
-	if len(g.Files) > 1 {
-		tabLine := renderFileTabs(g.Files, m.activeFileIdx, width)
-		lines = append(lines, tabLine)
-	}
-
-	if f, hasFile := m.activeFile(); hasFile && f.Truncated {
-		banner := styleWarning.Render(
-			truncateToWidth(
-				"! Truncated (> 1 MB); press o to open in browser",
-				width,
-			),
-		)
-		lines = append(lines, banner)
-	}
-
 	if detailErr, hasErr := m.detailErr[g.ID]; hasErr {
 		lines = append(lines, strings.Split(renderPaneError(detailErr.Error(), width), "\n")...)
 	} else if m.detailLoading[g.ID] && !m.hasCachedDetail(g.ID) {
 		lines = append(lines, styleEmptyState.Render("Loading file content..."))
 	} else {
-		codeLines := m.previewCodeLines()
+		codeLines := m.previewCodeLines(width)
 		if len(codeLines) == 0 {
-			lines = append(lines, styleEmptyState.Render("(empty file)"))
+			lines = append(lines, styleEmptyState.Render("(empty gist)"))
 		} else {
 			bodyH := max(1, height-len(lines))
 			off := min(m.previewOffset, max(0, len(codeLines)-bodyH))
@@ -130,47 +120,44 @@ func (m model) hasCachedDetail(id string) bool {
 	return ok
 }
 
-func (m model) previewCodeLines() []string {
-	f, ok := m.activeFile()
+const truncatedBanner = "! Truncated (> 1 MB); press o to open in browser"
+
+// previewCodeLines stacks every file of the focused gist in one scrollable
+// body: a single file renders bare, several files each get a section rule.
+func (m model) previewCodeLines(width int) []string {
+	g, ok := m.focusedGist()
 	if !ok {
 		return nil
 	}
-	return highlightCode(f.Content, f.Filename, f.Language, m.noColor)
+	var lines []string
+	for i, f := range g.Files {
+		if len(g.Files) > 1 {
+			if i > 0 {
+				lines = append(lines, "")
+			}
+			lines = append(lines, renderSectionRule(f.Filename, width))
+		}
+		if f.Truncated {
+			lines = append(lines, styleWarning.Render(truncateToWidth(truncatedBanner, width)))
+		}
+		lines = append(lines, highlightCode(f.Content, f.Filename, f.Language, m.noColor)...)
+	}
+	return lines
 }
 
-func renderFileTabs(files []domain.GistFile, activeIdx, width int) string {
-	if len(files) <= 1 {
-		return ""
+// renderSectionRule renders a bold section name followed by a faint rule that
+// fills the pane width.
+func renderSectionRule(name string, width int) string {
+	label := truncateToWidth(name, max(1, width))
+	fill := width - lipgloss.Width(label) - 1
+	if fill < 1 {
+		return styleSection.Render(label)
 	}
-	if activeIdx < 0 || activeIdx >= len(files) {
-		activeIdx = 0
-	}
-
-	var parts []string
-	col := 0
-	for i, f := range files {
-		label := fmt.Sprintf("[%s]", f.Filename)
-		if i == activeIdx {
-			label = styleTabActive.Render(label)
-		} else {
-			label = styleTabInactive.Render(label)
-		}
-		visW := lipgloss.Width(stripANSI(label))
-		if col > 0 {
-			col++
-		}
-		if col+visW > width && len(parts) > 0 {
-			break
-		}
-		parts = append(parts, label)
-		col += visW
-	}
-	line := strings.Join(parts, " ")
-	const tabHint = "tab switch"
-	if col+2+lipgloss.Width(tabHint) <= width {
-		line += "  " + renderHint("tab", "switch")
-	}
-	return truncateToWidth(line, width)
+	return styleSection.Render(
+		label,
+	) + " " + styleSeparator.Render(
+		strings.Repeat(paneRuleGlyph, fill),
+	)
 }
 
 func truncateCodeLine(line string, width int) string {

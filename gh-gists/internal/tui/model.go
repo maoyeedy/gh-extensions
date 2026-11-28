@@ -29,11 +29,9 @@ type model struct {
 	listCursor    int
 	listOffset    int
 	activePane    pane
-	fullscreen    bool
 	detailCache   map[string]domain.GistRow
 	detailLoading map[string]bool
 	detailErr     map[string]error
-	activeFileIdx int
 	previewOffset int
 	selected      map[string]struct{}
 
@@ -93,6 +91,10 @@ func (m model) editCmd(id, filename string) *exec.Cmd {
 	if m.opts.EditCommand != nil {
 		return m.opts.EditCommand(id, filename)
 	}
+	if filename == "" {
+		// gh prompts "Edit which file?" for a multi-file gist.
+		return exec.Command("gh", "gist", "edit", id)
+	}
 	return exec.Command("gh", "gist", "edit", id, "--filename="+filename)
 }
 
@@ -107,18 +109,6 @@ func (m model) focusedGist() (domain.GistRow, bool) {
 	return summary, true
 }
 
-func (m model) activeFile() (domain.GistFile, bool) {
-	g, ok := m.focusedGist()
-	if !ok || len(g.Files) == 0 {
-		return domain.GistFile{}, false
-	}
-	idx := m.activeFileIdx
-	if idx < 0 || idx >= len(g.Files) {
-		idx = 0
-	}
-	return g.Files[idx], true
-}
-
 func (m *model) applyFilter() {
 	prevID := ""
 	if g, ok := m.focusedGist(); ok {
@@ -128,7 +118,6 @@ func (m *model) applyFilter() {
 	if len(m.filtered) == 0 {
 		m.listCursor = 0
 		m.listOffset = 0
-		m.activeFileIdx = 0
 		m.previewOffset = 0
 		return
 	}
@@ -142,7 +131,6 @@ func (m *model) applyFilter() {
 		}
 	}
 	m.listCursor = max(min(m.listCursor, len(m.filtered)-1), 0)
-	m.activeFileIdx = 0
 	m.previewOffset = 0
 	m.ensureListCursorVisible()
 }
@@ -175,14 +163,7 @@ func (m model) previewBodyHeight() int {
 		return 10
 	}
 	// header(1) + footer(1) + title(1) + rule(1) + subtitle(1)
-	h := m.height - 5
-	if g, ok := m.focusedGist(); ok && len(g.Files) > 1 {
-		h--
-	}
-	if f, ok := m.activeFile(); ok && f.Truncated {
-		h--
-	}
-	return max(1, h)
+	return max(1, m.height-5)
 }
 
 func (m *model) ensureListCursorVisible() {

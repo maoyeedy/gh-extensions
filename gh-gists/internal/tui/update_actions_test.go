@@ -109,7 +109,7 @@ func TestActionsCopyOpenEditAndDelete(t *testing.T) {
 	})
 
 	t.Run(
-		"e builds gh gist edit command for active file and invalidates on exit",
+		"e on a multi-file gist lets gh prompt for the file and invalidates on exit",
 		func(t *testing.T) {
 			t.Parallel()
 
@@ -122,17 +122,15 @@ func TestActionsCopyOpenEditAndDelete(t *testing.T) {
 					return exec.Command("true")
 				}
 			})
-			// Switch to right pane and second file tab (beta.md).
 			m = updateWithMsg(t, m, keyMsg("right"))
-			m = updateWithMsg(t, m, keyMsg("tab"))
 
 			next, cmd := m.Update(keyMsg("e"))
 			m = next.(model)
 			if cmd == nil {
 				t.Fatalf("expected ExecProcess cmd from e")
 			}
-			if gotID != "g1" || gotFile != "beta.md" {
-				t.Fatalf("edit args = (%q, %q), want (g1, beta.md)", gotID, gotFile)
+			if gotID != "g1" || gotFile != "" {
+				t.Fatalf("edit args = (%q, %q), want (g1, \"\")", gotID, gotFile)
 			}
 
 			// Simulate editor finishing successfully.
@@ -266,6 +264,12 @@ func TestDefaultEditCmdUsesFilenameFlag(t *testing.T) {
 			id:       "g1",
 			filename: "beta.md",
 			wantArgs: []string{"gh", "gist", "edit", "g1", "--filename=beta.md"},
+		},
+		{
+			name:     "no filename lets gh prompt",
+			id:       "g1",
+			filename: "",
+			wantArgs: []string{"gh", "gist", "edit", "g1"},
 		},
 		{
 			name:     "leading-dash filename",

@@ -79,11 +79,15 @@ func (m model) triggerEdit() (tea.Model, tea.Cmd) {
 	if !ok {
 		return m, nil
 	}
-	file, hasFile := m.activeFile()
-	if !hasFile || file.Filename == "" {
+	if len(g.Files) == 0 {
 		return m, nil
 	}
-	cmd := m.editCmd(g.ID, file.Filename)
+	// One file: edit it directly. Several: let gh prompt for which one.
+	filename := ""
+	if len(g.Files) == 1 {
+		filename = g.Files[0].Filename
+	}
+	cmd := m.editCmd(g.ID, filename)
 	gistID := g.ID
 	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
 		return editDoneMsg{gistID: gistID, err: err}

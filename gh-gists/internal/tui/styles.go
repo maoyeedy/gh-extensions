@@ -16,8 +16,7 @@ var (
 	styleRowPublic          = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
 	styleRowSecret          = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 
-	styleTabActive   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
-	styleTabInactive = lipgloss.NewStyle().Faint(true)
+	styleSection = lipgloss.NewStyle().Bold(true)
 
 	styleSearchPrompt = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	styleEmptyState   = lipgloss.NewStyle().Faint(true)

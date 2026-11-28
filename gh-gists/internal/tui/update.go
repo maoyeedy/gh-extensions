@@ -51,12 +51,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		delete(m.detailErr, msg.id)
 		m.detailCache[msg.id] = msg.gist
-		if g, ok := m.focusedGist(); ok && g.ID == msg.id {
-			if m.activeFileIdx >= len(msg.gist.Files) {
-				m.activeFileIdx = 0
-				m.previewOffset = 0
-			}
-		}
 		return m, nil
 
 	case openBrowserDoneMsg:

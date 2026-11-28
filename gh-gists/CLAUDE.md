@@ -19,4 +19,4 @@
 ## Agent References
 
 - `docs/agents/api.md` -- REST pagination, `app` orchestration, and extension-local checklist.
-- `docs/agents/tui.md` -- chroma 16-color highlighting, multi-file tabs, `gh gist edit` handling, and deltas from `../docs/tui-conventions.md`.
+- `docs/agents/tui.md` -- chroma 16-color highlighting, stacked multi-file preview, `gh gist edit` handling, and deltas from `../docs/tui-conventions.md`.

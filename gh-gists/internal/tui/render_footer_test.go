@@ -14,7 +14,6 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 	tests := []struct {
 		name         string
 		active       pane
-		fullscreen   bool
 		searchActive bool
 		selected     map[string]struct{}
 		width        int
@@ -24,7 +23,7 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 			name:   "list default 100 cols",
 			active: paneList,
 			width:  100,
-			want:   "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit  o open                   ? help  ctrl+q quit",
+			want:   "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit                           ? help  ctrl+q quit",
 		},
 		{
 			name:     "list with selection 100 cols",
@@ -37,14 +36,7 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 			name:   "right pane 100 cols",
 			active: paneDetail,
 			width:  100,
-			want:   "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit  o open                   ? help  ctrl+q quit",
-		},
-		{
-			name:       "fullscreen 100 cols",
-			active:     paneDetail,
-			fullscreen: true,
-			width:      100,
-			want:       "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit  o open                   ? help  ctrl+q quit",
+			want:   "/ search  ctrl+y copy  ctrl+d delete  f filter  e edit                           ? help  ctrl+q quit",
 		},
 		{
 			name:         "search active 39 cols",
@@ -61,7 +53,6 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 
 			got := stripANSI(renderFooter(
 				tc.active,
-				tc.fullscreen,
 				tc.searchActive,
 				tc.selected,
 				"",
@@ -74,8 +65,9 @@ func TestRenderFooterLockedLayouts(t *testing.T) {
 				t.Fatalf("footer mismatch:\ngot:  %q (len=%d)\nwant: %q (len=%d)",
 					got, len(got), tc.want, len(tc.want))
 			}
-			if !tc.searchActive && strings.Contains(got, "enter") {
-				t.Fatalf("footer must never hint enter outside search: %q", got)
+			if !tc.searchActive &&
+				(strings.Contains(got, "enter") || strings.Contains(got, "o open")) {
+				t.Fatalf("footer must never hint enter or o open outside search: %q", got)
 			}
 			if strings.Contains(got, "ctrl+r") {
 				t.Fatalf("footer must never hint ctrl+r: %q", got)
@@ -90,7 +82,6 @@ func TestRenderFooterNarrowDropsRightOfLeftZone(t *testing.T) {
 	got := stripANSI(renderFooter(
 		paneDetail,
 		false,
-		false,
 		nil,
 		"",
 		false,
@@ -104,7 +95,7 @@ func TestRenderFooterNarrowDropsRightOfLeftZone(t *testing.T) {
 	if strings.Contains(got, "esc back") {
 		t.Fatalf("footer must never hint esc back, got %q", got)
 	}
-	if strings.Contains(got, "o open") {
+	if strings.Contains(got, "e edit") {
 		t.Fatalf("expected rightmost left-zone hints dropped at 50 cols, got %q", got)
 	}
 	if !strings.Contains(got, "/ search") {

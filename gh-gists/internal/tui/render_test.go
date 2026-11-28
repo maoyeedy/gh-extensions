@@ -13,7 +13,7 @@ import (
 func TestRenderBreakpointsAndStates(t *testing.T) {
 	t.Parallel()
 
-	t.Run("80x24 two-pane split with multi-file tabs and noColor code", func(t *testing.T) {
+	t.Run("80x24 two-pane split stacks every file of a multi-file gist", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleGistService(), 80, 24)
@@ -21,8 +21,12 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		if !strings.Contains(view, "Gists (3)") {
 			t.Fatalf("expected gist count in left pane:\n%s", view)
 		}
-		if !strings.Contains(view, "[alpha.go] [beta.md]  tab switch") {
-			t.Fatalf("expected multi-file tab strip with tab switch hint:\n%s", view)
+		if !strings.Contains(view, "alpha.go "+paneRuleGlyph) ||
+			!strings.Contains(view, "beta.md "+paneRuleGlyph) {
+			t.Fatalf("expected a section rule per file:\n%s", view)
+		}
+		if strings.Contains(view, "tab switch") || strings.Contains(view, "[alpha.go]") {
+			t.Fatalf("preview must not render tabs or a tab hint:\n%s", view)
 		}
 		if !strings.Contains(view, `println("hi")`) {
 			t.Fatalf("expected code content in preview:\n%s", view)
@@ -32,14 +36,14 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		}
 	})
 
-	t.Run("single-file gist omits tab strip and truncated gist shows banner", func(t *testing.T) {
+	t.Run("single-file gist renders bare and truncated gist shows banner", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleGistService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("down"))
 		view := stripANSI(m.renderContent())
-		if strings.Contains(view, "[huge.txt]") {
-			t.Fatalf("single-file gist must not render tab strip:\n%s", view)
+		if strings.Contains(view, "huge.txt "+paneRuleGlyph) {
+			t.Fatalf("single-file gist must not render a section rule:\n%s", view)
 		}
 		if !strings.Contains(view, "Truncated (> 1 MB)") ||
 			!strings.Contains(view, "press o to open in browser") {
@@ -61,7 +65,7 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 
 		m = updateWithMsg(t, m, keyMsg("right"))
 		previewView := stripANSI(m.renderContent())
-		if !strings.Contains(previewView, "[alpha.go] [beta.md]") {
+		if !strings.Contains(previewView, "beta.md "+paneRuleGlyph) {
 			t.Fatalf("60x24 right pane missing preview:\n%s", previewView)
 		}
 	})
@@ -82,13 +86,13 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		}
 	})
 
-	t.Run("help overlay renders Global and Gists & Files", func(t *testing.T) {
+	t.Run("help overlay renders Global and Gist", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleGistService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("?"))
 		helpView := stripANSI(m.renderContent())
-		if !strings.Contains(helpView, "Global") || !strings.Contains(helpView, "Gists & Files") {
+		if !strings.Contains(helpView, "Global") || !strings.Contains(helpView, "Gist") {
 			t.Fatalf("expected help groups in overlay:\n%s", helpView)
 		}
 		if !strings.Contains(helpView, "ctrl+r") {
@@ -297,8 +301,8 @@ func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 		!strings.Contains(multiLines[2], "updated 2h ago") {
 		t.Fatalf("multi-file metadata = %q, want file count and updated age", multiLines[2])
 	}
-	if multiLines[3] != "[alpha.go] [beta.md]  tab switch" {
-		t.Fatalf("multi-file tabs = %q, want tabs with hint on line 3", multiLines[3])
+	if !strings.HasPrefix(multiLines[3], "alpha.go "+paneRuleGlyph) {
+		t.Fatalf("multi-file line 3 = %q, want first file section rule", multiLines[3])
 	}
 
 	// Verify visibility filter renders filter chip in header and filters rows.
