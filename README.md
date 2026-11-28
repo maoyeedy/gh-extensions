@@ -2,7 +2,7 @@
 
 My `gh` TUI extensions for viewing my gists, repos and starred repos, with a quick delete when something has to go.
 
-![Two-pane terminal UI: list on the left, preview on the right](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot.png)
+![Two-pane terminal UI: list on the left, preview on the right](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png)
 
 ## Extensions
 
