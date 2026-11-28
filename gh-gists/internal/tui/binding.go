@@ -1,6 +1,10 @@
 package tui
 
-import tea "charm.land/bubbletea/v2"
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+)
 
 type binding struct {
 	keys    []string
@@ -32,10 +36,5 @@ func matches(msg tea.KeyPressMsg, b binding) bool {
 		return false
 	}
 	s := msg.String()
-	for _, k := range b.keys {
-		if s == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(b.keys, s)
 }

@@ -4,6 +4,7 @@ import (
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/search"
 )

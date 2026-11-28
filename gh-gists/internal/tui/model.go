@@ -140,10 +140,7 @@ func (m *model) applyFilter() {
 			}
 		}
 	}
-	m.listCursor = min(m.listCursor, len(m.filtered)-1)
-	if m.listCursor < 0 {
-		m.listCursor = 0
-	}
+	m.listCursor = max(min(m.listCursor, len(m.filtered)-1), 0)
 	m.activeFileIdx = 0
 	m.previewOffset = 0
 	m.ensureListCursorVisible()

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
 )
@@ -202,7 +203,7 @@ func executeBatch(cmd tea.Cmd) []tea.Msg {
 
 func largeSvc(n int) *fakeService {
 	repos := make([]domain.Repository, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		repos[i] = domain.Repository{
 			ID:            fmt.Sprintf("R_%d", i),
 			NameWithOwner: fmt.Sprintf("owner/repo-%02d", i),

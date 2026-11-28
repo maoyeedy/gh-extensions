@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	lipgloss "charm.land/lipgloss/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -220,7 +221,7 @@ func TestRepoNameSplitStyling(t *testing.T) {
 	// Check that owner and slash have faint wrapping: the faint code should
 	// appear before "owner" in the stripped output.
 	faintPrefix := "\x1b[2m"
-	for _, line := range strings.Split(rendered, "\n") {
+	for line := range strings.SplitSeq(rendered, "\n") {
 		plainLine := stripANSI(line)
 		if !strings.Contains(plainLine, "/") {
 			continue

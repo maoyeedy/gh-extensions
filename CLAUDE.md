@@ -22,7 +22,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 ## Commands and workflow
 
 - Run `just --list` for all tasks; run `just hooks` once per clone to enable `.githooks/pre-commit`.
-- Format Go imports with `just fmt` (`go tool goimports -w .`) after Go edits.
+- Format Go files with `just fmt` (`golangci-lint fmt`) after Go edits.
 - Run `just lint && just check && just hooks-check` as the final verification gate before committing.
 - Tag releases as `gh-<name>/vX.Y.Z` (or run the Release workflow manually) to cross-compile and publish assets to `maoyeedy/gh-<name>` via `RELEASE_TOKEN`.
 - Note: `gh extension install .` on Windows prints a cosmetic "no executable" warning that does not affect dispatch.
@@ -41,4 +41,3 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 - `charm.land/lipgloss/v2` -> `/charmbracelet/lipgloss`
 - `golang.org/x/sync` -> `errgroup` for concurrent bulk ops
 - `github.com/charmbracelet/colorprofile` -> TUI color detection (`NoTTY`)
-- `golang.org/x/tools/cmd/goimports` -> import formatting (`just lint` gate)

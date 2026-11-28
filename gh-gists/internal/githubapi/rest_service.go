@@ -194,7 +194,7 @@ func parseNextLink(header string) string {
 	if header == "" {
 		return ""
 	}
-	for _, part := range strings.Split(header, ",") {
+	for part := range strings.SplitSeq(header, ",") {
 		sections := strings.Split(strings.TrimSpace(part), ";")
 		if len(sections) < 2 {
 			continue

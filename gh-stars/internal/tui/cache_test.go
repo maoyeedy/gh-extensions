@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
 )
@@ -265,16 +266,14 @@ func (c *countingRepoService) ListStarredRepositories(
 func TestUnlistedBackgroundPreloadZeroDuplicateCalls(t *testing.T) {
 	t.Parallel()
 	raw := &countingRepoService{
-		fakeService: fakeService{
-			lists: []domain.StarList{
-				{ID: "UL_1", Name: "Go", RepoCount: 1},
-				{ID: "UL_2", Name: "Rust", RepoCount: 1},
-			},
-			starred: []domain.Repository{
-				{ID: "R_1", NameWithOwner: "owner/go-repo", StarredAt: "2024-05-01T00:00:00Z"},
-				{ID: "R_2", NameWithOwner: "owner/rust-repo", StarredAt: "2024-05-02T00:00:00Z"},
-				{ID: "R_3", NameWithOwner: "owner/unlisted-a", StarredAt: "2024-05-03T00:00:00Z"},
-			},
+		lists: []domain.StarList{
+			{ID: "UL_1", Name: "Go", RepoCount: 1},
+			{ID: "UL_2", Name: "Rust", RepoCount: 1},
+		},
+		starred: []domain.Repository{
+			{ID: "R_1", NameWithOwner: "owner/go-repo", StarredAt: "2024-05-01T00:00:00Z"},
+			{ID: "R_2", NameWithOwner: "owner/rust-repo", StarredAt: "2024-05-02T00:00:00Z"},
+			{ID: "R_3", NameWithOwner: "owner/unlisted-a", StarredAt: "2024-05-03T00:00:00Z"},
 		},
 		reposByList: map[string][]domain.Repository{
 			"UL_1": {{ID: "R_1", NameWithOwner: "owner/go-repo"}},

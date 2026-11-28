@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -15,13 +16,11 @@ func isTransientGraphQLError(err error) bool {
 	if err == nil {
 		return false
 	}
-	var httpErr *api.HTTPError
-	if errors.As(err, &httpErr) {
-		return httpErr.StatusCode == 429 || httpErr.StatusCode >= 500 ||
-			(httpErr.StatusCode == 403 && retryAfterDelay(err) > 0)
+	if httpErr, ok := errors.AsType[*api.HTTPError](err); ok {
+		return httpErr.StatusCode == http.StatusTooManyRequests || httpErr.StatusCode >= 500 ||
+			(httpErr.StatusCode == http.StatusForbidden && retryAfterDelay(err) > 0)
 	}
-	var gqlErr *api.GraphQLError
-	if errors.As(err, &gqlErr) {
+	if gqlErr, ok := errors.AsType[*api.GraphQLError](err); ok {
 		for _, item := range gqlErr.Errors {
 			lower := strings.ToLower(item.Message)
 			if strings.Contains(lower, "rate limit") {

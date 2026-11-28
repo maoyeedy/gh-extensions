@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
 )
 

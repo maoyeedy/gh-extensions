@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
 )
@@ -64,10 +65,7 @@ func (mo *modal) updateBulkFailure(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 		}
 		return mo, nil
 	case "down", "j":
-		maxOffset := len(mo.bulkFailure.failedNWOs) - mo.bulkFailureVisible()
-		if maxOffset < 0 {
-			maxOffset = 0
-		}
+		maxOffset := max(len(mo.bulkFailure.failedNWOs)-mo.bulkFailureVisible(), 0)
 		if mo.bulkFailure.offset < maxOffset {
 			mo.bulkFailure.offset++
 		}
@@ -95,10 +93,7 @@ func (mo *modal) viewBulkFailure() string {
 	if failure.offset < 0 {
 		failure.offset = 0
 	}
-	maxOffset := len(failure.failedNWOs) - mo.bulkFailureVisible()
-	if maxOffset < 0 {
-		maxOffset = 0
-	}
+	maxOffset := max(len(failure.failedNWOs)-mo.bulkFailureVisible(), 0)
 	if failure.offset > maxOffset {
 		failure.offset = maxOffset
 	}
@@ -114,10 +109,7 @@ func (mo *modal) viewBulkFailure() string {
 	}
 	lines := []string{styleError.Render(header), stylePaneSubtitle.Render("Failed repositories:")}
 	start := failure.offset
-	end := start + mo.bulkFailureVisible()
-	if end > len(failure.failedNWOs) {
-		end = len(failure.failedNWOs)
-	}
+	end := min(start+mo.bulkFailureVisible(), len(failure.failedNWOs))
 	const nwoPrefixW = 2 // "  "
 	nwoW := mo.width - nwoPrefixW
 	for _, nwo := range failure.failedNWOs[start:end] {

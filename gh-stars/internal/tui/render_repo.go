@@ -130,10 +130,7 @@ func (m model) renderRepoPane(w, h int) string {
 		bar := prefix + qDisplay
 		if countStr != "" {
 			barW := lipgloss.Width(bar)
-			gap := w - barW - countW
-			if gap < 1 {
-				gap = 1
-			}
+			gap := max(w-barW-countW, 1)
 			bar = bar + strings.Repeat(" ", gap) + countStr
 		}
 		out = append(out, padRight(bar, w))
@@ -236,10 +233,9 @@ func (m model) renderRepoPane(w, h int) string {
 		if layout.showStars {
 			countRaw := formatStars(row.StargazerCount)
 			// Right-align count within (repoStarWidth - 2) then append " " + glyph.
-			countFieldW := repoStarWidth - 2 // space + glyph
-			if countFieldW < 1 {
-				countFieldW = 1
-			}
+			countFieldW := max(
+				// space + glyph
+				repoStarWidth-2, 1)
 			paddedCount := padLeft(countRaw, countFieldW)
 			starsStr = styleRepoStars.Render(paddedCount+" "+starGlyph) + "  "
 		}

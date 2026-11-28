@@ -72,7 +72,7 @@ func padRight(s string, width int) string {
 
 func maxLineWidth(s string) int {
 	maxW := 0
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		if w := lipgloss.Width(line); w > maxW {
 			maxW = w
 		}

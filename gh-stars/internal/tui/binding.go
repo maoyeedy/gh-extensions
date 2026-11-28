@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -46,10 +48,5 @@ func matches(msg tea.KeyPressMsg, b binding) bool {
 		return false
 	}
 	s := msg.String()
-	for _, k := range b.keys {
-		if s == k {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(b.keys, s)
 }

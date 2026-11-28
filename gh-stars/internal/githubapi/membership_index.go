@@ -6,8 +6,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"golang.org/x/sync/errgroup"
+
+	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
 type repositoryMembership struct {
@@ -37,7 +38,6 @@ func LoadMembershipIndex(
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.SetLimit(5)
 	for _, list := range lists {
-		list := list
 		group.Go(func() error {
 			if err := groupCtx.Err(); err != nil {
 				return err

@@ -10,9 +10,9 @@ goexe := `go env GOEXE`
 default:
     just --list
 
-# format imports over every Go file
+# format all Go files (gofumpt, goimports, golines)
 fmt:
-    go tool goimports -w .
+    golangci-lint fmt
 
 # run tests for all packages or a target pattern
 test target='./...':

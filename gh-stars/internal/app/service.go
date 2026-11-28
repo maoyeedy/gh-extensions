@@ -7,9 +7,10 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
-	"golang.org/x/sync/errgroup"
 )
 
 type StarListService struct {
@@ -64,7 +65,6 @@ func (s *StarListService) BulkUpdateRepositoryLists(
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.SetLimit(5)
 	for _, nwo := range nwos {
-		nwo := nwo
 		group.Go(func() error {
 			repoID, memberships, err := index.RepositoryMemberships(groupCtx, s.svc, nwo)
 			if err == nil {

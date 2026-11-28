@@ -12,9 +12,7 @@ import (
 func TestRefreshCallsInvalidate(t *testing.T) {
 	t.Parallel()
 	svc := &fakeInvalidatableService{
-		fakeService: fakeService{
-			lists: []domain.StarList{{ID: "UL_1", Name: "Go Tools"}},
-		},
+		lists: []domain.StarList{{ID: "UL_1", Name: "Go Tools"}},
 	}
 	m := newTestModel(svc)
 	m = updateWithMsg(m, listsLoadedMsg{lists: svc.lists})

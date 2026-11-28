@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	lipgloss "charm.land/lipgloss/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 

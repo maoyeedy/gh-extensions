@@ -2,6 +2,7 @@ package githubapi
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/cli/go-gh/v2/pkg/api"
@@ -16,12 +17,11 @@ func normalizeError(err error) error {
 		return nil
 	}
 
-	var httpErr *api.HTTPError
-	if errors.As(err, &httpErr) {
+	if httpErr, ok := errors.AsType[*api.HTTPError](err); ok {
 		switch httpErr.StatusCode {
-		case 401:
+		case http.StatusUnauthorized:
 			return &domain.AuthError{Err: err}
-		case 403:
+		case http.StatusForbidden:
 			delay := retryAfterDelay(err)
 			if delay > 0 || strings.Contains(strings.ToLower(httpErr.Message), "rate limit") {
 				return &domain.RateLimitError{
@@ -30,9 +30,9 @@ func normalizeError(err error) error {
 				}
 			}
 			return &domain.AuthError{Err: err}
-		case 404:
+		case http.StatusNotFound:
 			return &domain.NotFoundError{Resource: "gist"}
-		case 429:
+		case http.StatusTooManyRequests:
 			return &domain.RateLimitError{
 				Err:        err,
 				RetryAfter: retryAfterDelay(err),

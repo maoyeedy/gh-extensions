@@ -67,7 +67,7 @@ func (m model) renderLayout() string {
 	leftLines := strings.Split(leftPane, "\n")
 	rightLines := strings.Split(rightPane, "\n")
 
-	for i := 0; i < contentH; i++ {
+	for i := range contentH {
 		l := ""
 		r := ""
 		if i < len(leftLines) {

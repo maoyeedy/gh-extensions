@@ -23,9 +23,7 @@ func TestSearchNoModalOnSlash(t *testing.T) {
 func TestMutationModalStaysOpenWhileSubmitting(t *testing.T) {
 	t.Parallel()
 	svc := &recordingFakeService{
-		fakeService: fakeService{
-			lists: []domain.StarList{{ID: "UL_1", Name: "existing", RepoCount: 2}},
-		},
+		lists: []domain.StarList{{ID: "UL_1", Name: "existing", RepoCount: 2}},
 	}
 	m := newLoadedModel(t, svc)
 	m.activePane = paneList

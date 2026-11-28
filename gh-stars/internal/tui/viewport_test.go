@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -131,7 +132,7 @@ func TestViewportListPanePgDn(t *testing.T) {
 	t.Parallel()
 	n := 20
 	lists := make([]domain.StarList, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		lists[i] = domain.StarList{
 			ID:   fmt.Sprintf("UL_%d", i),
 			Name: fmt.Sprintf("list-%02d", i),

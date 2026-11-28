@@ -2,10 +2,12 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	lipgloss "charm.land/lipgloss/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/humanize"
 )
 
@@ -81,10 +83,7 @@ func (mo *modal) viewHelp() string {
 		maxVisible = clampInt(mo.height-8, 3, 20)
 	}
 	start := mo.scrollOffset
-	end := start + maxVisible
-	if end > len(lines) {
-		end = len(lines)
-	}
+	end := min(start+maxVisible, len(lines))
 	return strings.Join(lines[start:end], "\n")
 }
 
@@ -187,7 +186,7 @@ func (mo *modal) viewListDetail(now time.Time) string {
 
 	countStr := "-"
 	if l.RepoCount >= 0 {
-		countStr = fmt.Sprintf("%d", l.RepoCount)
+		countStr = strconv.Itoa(l.RepoCount)
 	}
 	lines = append(lines, stylePaneSubtitle.Render("Repos:")+" "+countStr)
 	lines = append(lines, "")

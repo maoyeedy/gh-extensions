@@ -2,9 +2,11 @@ package githubapi
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/cli/go-gh/v2/pkg/api"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -16,11 +18,10 @@ func normalizeError(err error) error {
 		return nil
 	}
 
-	var httpErr *api.HTTPError
-	if errors.As(err, &httpErr) {
+	if httpErr, ok := errors.AsType[*api.HTTPError](err); ok {
 		switch httpErr.StatusCode {
-		case 401, 403:
-			if httpErr.StatusCode == 403 {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			if httpErr.StatusCode == http.StatusForbidden {
 				if delay := retryAfterDelay(err); delay > 0 {
 					return &domain.RateLimitError{
 						Err:        err,
@@ -29,9 +30,9 @@ func normalizeError(err error) error {
 				}
 			}
 			return &domain.AuthError{Err: err}
-		case 404:
+		case http.StatusNotFound:
 			return &domain.NotFoundError{Resource: "GitHub resource"}
-		case 429:
+		case http.StatusTooManyRequests:
 			return &domain.RateLimitError{
 				Err:        err,
 				RetryAfter: retryAfterDelay(err),
@@ -39,8 +40,7 @@ func normalizeError(err error) error {
 		}
 	}
 
-	var gqlErr *api.GraphQLError
-	if errors.As(err, &gqlErr) {
+	if gqlErr, ok := errors.AsType[*api.GraphQLError](err); ok {
 		for _, item := range gqlErr.Errors {
 			lower := strings.ToLower(item.Message)
 			if strings.Contains(lower, "unauthorized") ||

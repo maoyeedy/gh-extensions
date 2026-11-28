@@ -37,7 +37,7 @@ func (e *NotFoundError) Error() string {
 	if e.ID != "" {
 		return fmt.Sprintf("%s %q not found", e.Resource, e.ID)
 	}
-	return fmt.Sprintf("%s not found", e.Resource)
+	return e.Resource + " not found"
 }
 
 func (e *NotFoundError) Unwrap() error {

@@ -24,10 +24,7 @@ func (m model) renderHeader() string {
 	sepW := lipgloss.Width(sep)
 
 	// Available budget after app name + separator.
-	budget := m.width - appW - sepW
-	if budget < 0 {
-		budget = 0
-	}
+	budget := max(m.width-appW-sepW, 0)
 
 	listName := m.focusedList.Name
 	listNameW := lipgloss.Width(listName)

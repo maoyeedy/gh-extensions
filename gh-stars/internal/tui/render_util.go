@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	lipgloss "charm.land/lipgloss/v2"
@@ -58,7 +59,7 @@ func formatStars(n int) string {
 		d := (n % 1_000) / 100
 		return fmt.Sprintf("%d.%dk", k, d)
 	default:
-		return fmt.Sprintf("%d", n)
+		return strconv.Itoa(n)
 	}
 }
 

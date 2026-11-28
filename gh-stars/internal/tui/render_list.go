@@ -2,10 +2,12 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	lipgloss "charm.land/lipgloss/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -88,10 +90,7 @@ func (m model) renderListPane(w, h int) string {
 		bar := prefix + qDisplay
 		if countStr != "" {
 			barW := lipgloss.Width(bar)
-			gap := w - barW - countW
-			if gap < 1 {
-				gap = 1
-			}
+			gap := max(w-barW-countW, 1)
 			bar = bar + strings.Repeat(" ", gap) + countStr
 		}
 		out = append(out, padRight(bar, w))
@@ -146,10 +145,7 @@ func (m model) renderListPane(w, h int) string {
 		countW := lipgloss.Width(countRaw)
 
 		// Available for name: total - cursor - spacer(1) - count.
-		maxNameW := w - cursorWidth - 1 - countW
-		if maxNameW < 1 {
-			maxNameW = 1
-		}
+		maxNameW := max(w-cursorWidth-1-countW, 1)
 
 		name := row.Name
 		nameW := lipgloss.Width(name)
@@ -175,10 +171,7 @@ func (m model) renderListPane(w, h int) string {
 
 		rendered := cursor + name
 		rowW := lipgloss.Width(rendered)
-		space := w - rowW - countW
-		if space < 1 {
-			space = 1
-		}
+		space := max(w-rowW-countW, 1)
 		out = append(out, rendered+strings.Repeat(" ", space)+countStyled)
 	}
 	for len(out) < totalH {
@@ -218,7 +211,7 @@ func paneTitle(label string, count int, countShown bool, w int, focused bool, ch
 func listToRow(list domain.StarList) domain.ListRow {
 	countStr := "-"
 	if list.RepoCount >= 0 {
-		countStr = fmt.Sprintf("%d", list.RepoCount)
+		countStr = strconv.Itoa(list.RepoCount)
 	}
 	return domain.ListRow{
 		RepoCountStr: countStr,

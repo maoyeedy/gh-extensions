@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	lipgloss "charm.land/lipgloss/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -69,7 +70,7 @@ func TestPaneTitlesShowCounts(t *testing.T) {
 			"list": m.renderListPane(width, 3),
 			"repo": m.renderRepoPane(width, 3),
 		} {
-			firstLine := strings.Split(rendered, "\n")[0]
+			firstLine, _, _ := strings.Cut(rendered, "\n")
 			if got := lipgloss.Width(firstLine); got > width {
 				t.Fatalf("%s title width = %d, want <= %d; line %q", name, got, width, firstLine)
 			}
@@ -89,7 +90,7 @@ func TestUnlistedCountDisplayAndDetailModal(t *testing.T) {
 	}
 
 	unlistedLine := func(rendered string) string {
-		for _, line := range strings.Split(stripANSI(rendered), "\n") {
+		for line := range strings.SplitSeq(stripANSI(rendered), "\n") {
 			if strings.Contains(line, "Unlisted") {
 				return line
 			}

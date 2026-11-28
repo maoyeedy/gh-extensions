@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -15,10 +16,9 @@ func isTransientRESTError(err error) bool {
 	if err == nil {
 		return false
 	}
-	var httpErr *api.HTTPError
-	if errors.As(err, &httpErr) {
-		return httpErr.StatusCode == 429 || httpErr.StatusCode >= 500 ||
-			(httpErr.StatusCode == 403 && (retryAfterDelay(err) > 0 ||
+	if httpErr, ok := errors.AsType[*api.HTTPError](err); ok {
+		return httpErr.StatusCode == http.StatusTooManyRequests || httpErr.StatusCode >= 500 ||
+			(httpErr.StatusCode == http.StatusForbidden && (retryAfterDelay(err) > 0 ||
 				strings.Contains(strings.ToLower(httpErr.Message), "rate limit")))
 	}
 	lower := strings.ToLower(err.Error())

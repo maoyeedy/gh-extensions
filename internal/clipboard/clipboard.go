@@ -1,7 +1,7 @@
 package clipboard
 
 import (
-	"fmt"
+	"errors"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -30,7 +30,7 @@ func CopyToClipboard(text string) error {
 			}
 		}
 		if cmd == nil {
-			return fmt.Errorf("no clipboard tool found (install wl-copy, xclip, or xsel)")
+			return errors.New("no clipboard tool found (install wl-copy, xclip, or xsel)")
 		}
 	}
 	cmd.Stdin = strings.NewReader(text)

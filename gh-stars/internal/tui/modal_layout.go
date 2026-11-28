@@ -43,7 +43,7 @@ func (m model) renderModalBox() string {
 // maxLineWidth returns the display width of the widest line in s.
 func maxLineWidth(s string) int {
 	maxW := 0
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		if w := lipgloss.Width(line); w > maxW {
 			maxW = w
 		}

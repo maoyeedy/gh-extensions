@@ -28,10 +28,7 @@ func calcPaneGeometry(totalWidth int) paneGeometry {
 	)
 
 	leftW := listPaneWidth
-	rightW := totalWidth - listPaneWidth - sepW
-	if rightW < 10 {
-		rightW = 10
-	}
+	rightW := max(totalWidth-listPaneWidth-sepW, 10)
 	return paneGeometry{
 		leftWidth:    leftW,
 		detailWidth:  rightW,

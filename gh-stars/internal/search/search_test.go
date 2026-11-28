@@ -105,7 +105,6 @@ func TestFilterRepositories(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			got := FilterRepositories(tt.repos, tt.query)
@@ -164,7 +163,6 @@ func TestFilterStarLists(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			got := FilterStarLists(tt.lists, tt.query)
@@ -242,7 +240,6 @@ func TestRepositorySearchScore(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var editPrev, editCurr []int
@@ -321,7 +318,6 @@ func TestBoundedEditDistance(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var editPrev, editCurr []int
@@ -351,7 +347,6 @@ func TestSingularToken(t *testing.T) {
 	}
 
 	for input, want := range cases {
-		input, want := input, want
 		t.Run(input, func(t *testing.T) {
 			t.Parallel()
 			if got := singularToken(input); got != want {
@@ -377,7 +372,6 @@ func TestEquivalentToken(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		c := c
 		t.Run(c.a+"_"+c.b, func(t *testing.T) {
 			t.Parallel()
 			if got := equivalentToken(c.a, c.b); got != c.want {
@@ -402,7 +396,6 @@ func TestTokens(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		c := c
 		t.Run(c.input, func(t *testing.T) {
 			t.Parallel()
 			got := Tokens(c.input)
@@ -429,7 +422,6 @@ func TestIsSubsequence(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		c := c
 		t.Run(c.needle+"_in_"+c.haystack, func(t *testing.T) {
 			t.Parallel()
 			if got := isSubsequence(c.needle, c.haystack); got != c.want {
@@ -455,7 +447,6 @@ func TestWalkTokens(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		c := c
 		t.Run(c.input, func(t *testing.T) {
 			t.Parallel()
 			var got []string
@@ -513,7 +504,6 @@ func TestMaxDistance(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		c := c
 		t.Run(c.term, func(t *testing.T) {
 			t.Parallel()
 			if got := maxDistance(c.term); got != c.want {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cli/go-gh/v2/pkg/api"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 

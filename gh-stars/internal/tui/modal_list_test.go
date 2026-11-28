@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -13,9 +14,7 @@ import (
 func TestDeleteListModalConfirmYesNo(t *testing.T) {
 	t.Parallel()
 	svc := &recordingFakeService{
-		fakeService: fakeService{
-			lists: []domain.StarList{{ID: "UL_1", Name: "mylist", RepoCount: 3}},
-		},
+		lists: []domain.StarList{{ID: "UL_1", Name: "mylist", RepoCount: 3}},
 	}
 	m := newLoadedModel(t, svc)
 	m.activePane = paneList

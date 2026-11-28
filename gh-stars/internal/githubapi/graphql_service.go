@@ -245,11 +245,10 @@ func (s *graphQLService) GetRepositoryMemberships(
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.SetLimit(5)
 	for _, list := range lists {
-		list := list
 		group.Go(func() error {
 			var repos []domain.Repository
 			var err error
-			for attempt := 0; attempt < 3; attempt++ {
+			for attempt := range 3 {
 				repos, err = s.ListRepositories(groupCtx, list.ID)
 				if err == nil || !isTransientGraphQLError(err) {
 					break

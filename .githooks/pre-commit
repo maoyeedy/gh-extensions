@@ -127,7 +127,7 @@ if (( ${#non_ascii[@]} > 0 )); then
   status=1
 fi
 
-# goimports: rewrite staged Go files, do not stage the result.
+# golangci-lint fmt: rewrite unformatted staged Go files, do not stage the result.
 go_files=()
 needs_vet=false
 needs_lint=false
@@ -145,14 +145,20 @@ for path in "${files[@]}"; do
 done
 
 if (( ${#go_files[@]} > 0 )); then
-  rc=0
-  changed=$(go tool goimports -l -w -- "${go_files[@]}") || rc=$?
-  if (( rc != 0 )); then
-    printf 'goimports: failed to run; ensure `go` is installed and go.mod pins goimports\n' >&2
+  if ! command -v golangci-lint >/dev/null 2>&1; then
+    printf 'golangci-lint: not found; install it: https://golangci-lint.run/welcome/install/\n' >&2
     status=1
-  elif [[ -n $changed ]]; then
-    printf 'goimports: rewrote files; review and git add them\n%s\n' "$changed" >&2
-    status=1
+  else
+    rc=0
+    diff_out=$(golangci-lint fmt --diff -- "${go_files[@]}") || rc=$?
+    if (( rc != 0 )); then
+      printf 'golangci-lint fmt: failed to run\n' >&2
+      status=1
+    elif [[ -n $diff_out ]]; then
+      golangci-lint fmt -- "${go_files[@]}"
+      printf 'golangci-lint fmt: rewrote files; review and git add them\n' >&2
+      status=1
+    fi
   fi
 fi
 

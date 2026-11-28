@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
@@ -181,6 +182,6 @@ func canMutate(list domain.StarList) bool {
 
 func (m model) announceListMutationBlocked(list domain.StarList) (model, tea.Cmd) {
 	// A refusal the user cannot act on stays a plain toast.
-	cmd := m.setStatus(fmt.Sprintf("%s is a virtual list and cannot be deleted.", list.Name), false)
+	cmd := m.setStatus(list.Name+" is a virtual list and cannot be deleted.", false)
 	return m, cmd
 }

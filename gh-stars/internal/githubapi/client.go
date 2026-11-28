@@ -11,6 +11,7 @@ import (
 
 	"github.com/cli/go-gh/v2/pkg/api"
 	"github.com/cli/go-gh/v2/pkg/auth"
+
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 

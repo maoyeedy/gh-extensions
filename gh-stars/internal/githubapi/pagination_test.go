@@ -18,8 +18,6 @@ type pagerCall struct {
 	first  int
 }
 
-func ptrStr(s string) *string { return &s }
-
 func TestPager(t *testing.T) {
 	t.Parallel()
 
@@ -51,7 +49,7 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 				{nodes: []string{"c"}, pi: pageInfo{HasNextPage: false}},
 			},
@@ -67,7 +65,7 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b", "c", "d"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 				{nodes: []string{"e", "f", "g", "h"}, pi: pageInfo{HasNextPage: false}},
 			},
@@ -84,7 +82,7 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b", "c"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 			},
 			want: []string{"a", "b", "c"},
@@ -99,11 +97,11 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b", "c"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 				{
 					nodes: []string{"d", "e"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c2")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c2")},
 				},
 			},
 			want: []string{"a", "b", "c", "d", "e"},
@@ -119,7 +117,7 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b", "c", "d"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 			},
 			want: []string{"a", "b"},
@@ -133,7 +131,7 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 				{err: boom},
 			},
@@ -156,7 +154,7 @@ func TestPager(t *testing.T) {
 			pages: []pagerPage{
 				{
 					nodes: []string{"a", "b"},
-					pi:    pageInfo{HasNextPage: true, EndCursor: ptrStr("c1")},
+					pi:    pageInfo{HasNextPage: true, EndCursor: new("c1")},
 				},
 			},
 			wantErr: context.Canceled,
