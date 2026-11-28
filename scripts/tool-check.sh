@@ -59,7 +59,12 @@ if [[ -n $required && -n $have_go && $have_go != "$required" ]]; then
     "$have_go" "$required" >&2
 fi
 
+# Patch-level gaps are ignored: the go directive is a language version, stdlib
+# API only changes at minor boundaries, and CI runs the same prebuilt binary.
 build_go=${build_go#go}
-if [[ -n $build_go && -n $required && $build_go != "$required" ]] && version_lt "$build_go" "$required"; then
-  printf 'note: golangci-lint was built with go%s, older than go.mod %s\n' "$build_go" "$required" >&2
+build_minor=${build_go%.*}
+required_minor=${required%.*}
+if [[ -n $build_go && -n $required ]] && version_lt "$build_minor" "$required_minor"; then
+  printf 'note: golangci-lint was built with go%s, older than go.mod %s; install a build made with a newer Go\n' \
+    "$build_go" "$required" >&2
 fi
