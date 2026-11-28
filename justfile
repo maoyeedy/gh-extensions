@@ -1,5 +1,5 @@
 # gh-extensions tasks. `just --list` is the menu.
-# Recipes are one-liners or [script] blocks; use `all | gh-gists | gh-stars` for `build`.
+# Recipes are one-liners or [script] blocks; use `all | gh-<name>` for `build`.
 
 [windows]
 set shell := ["pwsh", "-NoLogo", "-NoProfile", "-CommandWithArgs"]
@@ -22,35 +22,67 @@ test target='./...':
 vet:
     go vet ./...
 
-# build one or all extension binaries (all | gh-gists | gh-stars)
+# build one or all extension binaries (all | gh-<name>)
 [script]
 build ext='all':
     goexe="{{ goexe }}"
-    case "{{ ext }}" in
-      all)
-        go build -o "./gh-gists/gh-gists${goexe}" ./gh-gists
-        go build -o "./gh-stars/gh-stars${goexe}" ./gh-stars
+    ext="{{ ext }}"
+    if [ "$ext" = "all" ]; then
+      built=0
+      for d in ./gh-*; do
+        [ -f "$d/main.go" ] || continue
+        name="${d#./}"
+        go build -o "./${name}/${name}${goexe}" "./${name}"
+        built=$((built + 1))
+      done
+      if [ "$built" -eq 0 ]; then
+        echo "error: no extensions found matching ./gh-*/main.go" >&2
+        exit 1
+      fi
+      exit 0
+    fi
+    case "$ext" in
+      gh-*)
+        case "$ext" in
+          */*) valid=false ;;
+          *) [ -f "./${ext}/main.go" ] && valid=true || valid=false ;;
+        esac
         ;;
-      gh-gists|gh-stars)
-        go build -o "./{{ ext }}/{{ ext }}${goexe}" "./{{ ext }}"
-        ;;
-      *)
-        echo "error: unknown extension '{{ ext }}' (valid: all, gh-gists, gh-stars)" >&2
-        exit 2
-        ;;
+      *) valid=false ;;
     esac
+    if [ "$valid" != "true" ]; then
+      valid_list=""
+      for d in ./gh-*; do
+        [ -f "$d/main.go" ] || continue
+        valid_list="${valid_list:+${valid_list}, }${d#./}"
+      done
+      echo "error: unknown extension '${ext}' (valid: all, ${valid_list:-none})" >&2
+      exit 2
+    fi
+    go build -o "./${ext}/${ext}${goexe}" "./${ext}"
 
-# build and re-register a local extension (gh-gists | gh-stars)
+# build and re-register a local extension (gh-<name>)
 [script]
 install ext:
     ext="{{ ext }}"
     case "$ext" in
-      gh-gists|gh-stars) ;;
-      *)
-        echo "error: unknown extension '$ext' (valid: gh-gists, gh-stars)" >&2
-        exit 2
+      gh-*)
+        case "$ext" in
+          */*) valid=false ;;
+          *) [ -f "./${ext}/main.go" ] && valid=true || valid=false ;;
+        esac
         ;;
+      *) valid=false ;;
     esac
+    if [ "$valid" != "true" ]; then
+      valid_list=""
+      for d in ./gh-*; do
+        [ -f "$d/main.go" ] || continue
+        valid_list="${valid_list:+${valid_list}, }${d#./}"
+      done
+      echo "error: unknown extension '${ext}' (valid: ${valid_list:-none})" >&2
+      exit 2
+    fi
     just build "$ext"
     short="${ext#gh-}"
     gh extension remove "$short" 2>/dev/null || true

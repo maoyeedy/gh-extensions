@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches:
+      - master
     paths-ignore:
       - '**.md'
       - '.claude/**'
@@ -36,6 +38,4 @@ jobs:
         run: go vet ./...
 
       - name: Build
-        run: |
-          go build -o /dev/null ./gh-gists
-          go build -o /dev/null ./gh-stars
+        run: go build ./...

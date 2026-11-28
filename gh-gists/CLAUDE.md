@@ -27,5 +27,4 @@
 ## Agent References
 
 - `docs/agents/api.md` -- `internal/domain`, `internal/githubapi`, `internal/app` workflows, pitfalls, and review checklist.
-- `docs/agents/tui.md` -- `internal/tui` layout, chroma highlighting, multi-file tabs, modals, and extension-local deltas from `../TUI-CONVENTIONS.md`.
-- `docs/agents/testing.md` -- test rules, fake/fixture contracts, and verification workflow.
+- `docs/agents/tui.md` -- `internal/tui` layout, chroma highlighting, multi-file tabs, modals, and extension-local deltas from `../docs/tui-conventions.md`.

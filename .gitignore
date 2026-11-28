@@ -31,7 +31,4 @@ go.work.sum
 # Local build outputs
 /bin/
 /dist/
-/gh-gists/gh-gists
-/gh-gists/gh-gists.exe
-/gh-stars/gh-stars
-/gh-stars/gh-stars.exe
+/gh-*/gh-*

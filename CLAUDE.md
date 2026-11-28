@@ -12,7 +12,8 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 ## Architecture and layout
 
 - Keep shared code under `internal/` at repo root (currently `internal/clipboard`); keep each extension self-contained under `gh-<name>/`.
-- Read `TUI-CONVENTIONS.md` before changing any key, hint, wording, status, modal, layout, or style in any extension's `internal/tui`.
+- Read `docs/tui-conventions.md` before changing any key, hint, wording, status, modal, layout, or style in any extension's `internal/tui`.
+- Read `docs/testing.md` before writing, pruning, or reviewing tests.
 - Delegate authentication exclusively to `gh`; never store or forward tokens.
 - Keep all tracked files strictly ASCII with a single trailing newline because `.githooks/pre-commit` rejects non-ASCII bytes.
 
@@ -26,9 +27,9 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 
 ## Cross-extension TUI changes
 
-1. Read `TUI-CONVENTIONS.md`, both `internal/tui/keys.go` files, and both `docs/agents/tui.md` files before deciding a shared rule.
+1. Read `docs/tui-conventions.md`, both `internal/tui/keys.go` files, and both `docs/agents/tui.md` files before deciding a shared rule.
 2. Load the `tui-design` skill before changing layout, interaction, or accessibility rules.
-3. Update `TUI-CONVENTIONS.md` first as the contract, noting any extension-local exceptions.
+3. Update `docs/tui-conventions.md` first as the contract, noting any extension-local exceptions.
 4. Implement across both extensions, diff the shared surface, and run `just lint && just check && just hooks-check`.
 
 ## Context7 library IDs
