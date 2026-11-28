@@ -48,8 +48,4 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 - **Large files (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the full gist in your browser.
 - **Editing (`e`):** Launches your configured `gh` editor (`$EDITOR` or `gh config get editor`).
 - **Deletions (`ctrl+d`):** Calls `DELETE /gists/{id}` directly after confirmation and cannot be undone.
-- **Scope and source:** My daily-driver tool (read, edit via `gh`, and delete only), shared as-is. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
-
-## License
-
-MIT
+- **Scope and source:** My daily-driver tool (read, edit via `gh`, and delete only), shared as-is under the MIT license. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).

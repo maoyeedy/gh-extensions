@@ -46,8 +46,4 @@ Set `NO_COLOR=1` to disable terminal colors.
 
 - **Requirements:** Requires `gh` authenticated with Star Lists enabled.
 - **Deletions (`ctrl+d`):** Deleting a list or removing repos from a list takes effect immediately after confirmation.
-- **Scope and source:** My daily-driver tool (read and delete/remove only), shared as-is. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
-
-## License
-
-MIT
+- **Scope and source:** My daily-driver tool (read and delete/remove only), shared as-is under the MIT license. Source and issues live at [maoyeedy/gh-extensions](https://github.com/maoyeedy/gh-extensions).
