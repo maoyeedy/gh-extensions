@@ -9,6 +9,9 @@ set -eu
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$here/.."
 
+# Lossless recompress keeps images under the pre-commit 500 kB limit.
+command -v oxipng >/dev/null || { echo "readme-shots: oxipng not on PATH" >&2; exit 1; }
+
 selected=$("$here/_ext-validate.sh" "${@:-all}")
 
 for ext in $selected; do
@@ -19,9 +22,6 @@ for ext in $selected; do
   mkdir -p "$ext/assets"
   mv "$tmp/$name-120x32.png" "$ext/assets/screenshot.png"
   rm -rf "$tmp"
-  # Lossless recompress keeps images under the pre-commit 500 kB limit.
-  if command -v oxipng >/dev/null; then
-    oxipng -q -o 4 --strip safe "$ext/assets/screenshot.png"
-  fi
+  oxipng -q -o 4 --strip safe "$ext/assets/screenshot.png"
   echo "$ext/assets/screenshot.png"
 done
