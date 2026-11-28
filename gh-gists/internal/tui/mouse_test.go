@@ -1,0 +1,125 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/wheel"
+)
+
+// wheelService has 40 gists, each with a file far taller than the pane.
+func wheelService() *fakeTUIService {
+	svc := &fakeTUIService{}
+	for i := range 40 {
+		svc.gists = append(svc.gists, domain.GistRow{
+			ID:              fmt.Sprintf("g%02d", i),
+			Description:     fmt.Sprintf("gist %02d", i),
+			Public:          true,
+			FileCount:       1,
+			PrimaryFilename: "notes.txt",
+			Files: []domain.GistFile{
+				{Filename: "notes.txt", Language: "Text", Content: longText(100)},
+			},
+		})
+	}
+	return svc
+}
+
+func wheelMsg(button tea.MouseButton, x int) tea.MouseWheelMsg {
+	return tea.MouseWheelMsg{X: x, Y: 10, Button: button}
+}
+
+// At 100x24 the list pane spans columns 0-33 and the preview starts at 37;
+// the list shows 20 rows and the preview body 19.
+func TestWheelScrollsPaneUnderPointerByOSStep(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name       string
+		lines      int
+		events     []tea.MouseWheelMsg
+		openHelp   bool
+		wantCursor int
+		wantListOf int
+		wantPrevOf int
+	}{
+		{
+			"preview under pointer scrolls by OS lines, focus stays on list", 6,
+			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 60)},
+			false, 0, 0, 6,
+		},
+		{
+			"wheel up scrolls the preview back",
+			6,
+			[]tea.MouseWheelMsg{
+				wheelMsg(tea.MouseWheelDown, 60),
+				wheelMsg(tea.MouseWheelDown, 60),
+				wheelMsg(tea.MouseWheelUp, 60),
+			},
+			false,
+			0,
+			0,
+			6,
+		},
+		{
+			"list under pointer scrolls the viewport and drags the cursor into view", 6,
+			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 5)},
+			false, 6, 6, 0,
+		},
+		{
+			"page setting scrolls one screen minus a line", wheel.Page,
+			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 60)},
+			false, 0, 0, 18,
+		},
+		{
+			"open modal swallows the wheel", 6,
+			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 60), wheelMsg(tea.MouseWheelDown, 5)},
+			true, 0, 0, 0,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := newLoadedModel(
+				t,
+				wheelService(),
+				100,
+				24,
+				func(o *Options) { o.WheelLines = tc.lines },
+			)
+			if tc.openHelp {
+				m = updateWithMsg(t, m, keyMsg("?"))
+			}
+			for _, ev := range tc.events {
+				m = updateWithMsg(t, m, ev)
+			}
+			if m.activePane != paneList {
+				t.Fatalf("activePane = %v, want paneList", m.activePane)
+			}
+			if m.listCursor != tc.wantCursor || m.listOffset != tc.wantListOf ||
+				m.previewOffset != tc.wantPrevOf {
+				t.Fatalf(
+					"cursor/listOffset/previewOffset = %d/%d/%d, want %d/%d/%d",
+					m.listCursor,
+					m.listOffset,
+					m.previewOffset,
+					tc.wantCursor,
+					tc.wantListOf,
+					tc.wantPrevOf,
+				)
+			}
+		})
+	}
+}
+
+func longText(n int) string {
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, "line %d\n", i)
+	}
+	return b.String()
+}

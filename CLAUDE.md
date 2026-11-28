@@ -14,7 +14,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 
 ## Architecture and layout
 
-- Keep shared code under `internal/` at repo root (currently `internal/clipboard`); keep each extension self-contained under `gh-<name>/`.
+- Keep shared code under `internal/` at repo root (currently `internal/clipboard` and `internal/wheel`); keep each extension self-contained under `gh-<name>/`.
 - Read `docs/architecture.md` before changing `domain`, `githubapi`, or `app` packages.
 - Read `docs/tui-conventions.md` before changing any key, hint, wording, status, modal, layout, or style in any extension's `internal/tui`.
 - Read `docs/testing.md` before writing, pruning, or reviewing tests.
@@ -26,6 +26,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists` and `gh-stars
 
 - Run `just --list` for all tasks; run `just hooks` once per clone to enable `.githooks/pre-commit` and `.githooks/commit-msg`.
 - Run `just lint && just check && just hooks-check` as the final verification gate before committing.
+- After changing an extension, run `just install gh-<name>` yourself so the user can test the working tree right away; never ask them to build or install.
 - Keep the golangci-lint pin in `.golangci-lint-version` (CI reads it, `just lint` enforces local parity via `just tool-check`); bump local and CI together.
 - Write Conventional Commits: the type set is enforced by `.githooks/commit-msg`; the scope is freeform, preferring `gists`, `stars`, `repos`, `shared`, `docs`, `ci`, `deps`, or `just`.
 - Tag releases as `gh-<name>/vX.Y.Z` (or run the Release workflow manually) to cross-compile and publish assets to `maoyeedy/gh-<name>` via `RELEASE_TOKEN`.

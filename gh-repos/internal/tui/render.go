@@ -16,6 +16,10 @@ func (m model) View() tea.View {
 	content := m.renderContent()
 	v := tea.NewView(content)
 	v.AltScreen = true
+	// Cell-motion mode is the smallest mode that reports the wheel; it lets the
+	// wheel honour the OS lines-per-notch and the pane under the pointer.
+	// shift+drag still selects text in the terminal.
+	v.MouseMode = tea.MouseModeCellMotion
 	return v
 }
 
