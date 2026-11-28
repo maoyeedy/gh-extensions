@@ -2,7 +2,7 @@
 
 A full-screen terminal UI for browsing and previewing your GitHub repositories.
 
-![gh repos screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-repos/assets/screenshot.png)
+![gh repos screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/test/vhs-go-readme/gh-repos/assets/screenshot.png)
 
 ## Install
 
