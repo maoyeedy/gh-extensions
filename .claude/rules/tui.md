@@ -6,7 +6,7 @@ paths:
 
 # TUI rules
 
-- Read `docs/tui-conventions.md` before changing keys, hints, wording, status, modals, layout, or styles, and load the `tui-design` skill before changing layout, interaction, or accessibility rules.
-- Wire every new key binding across `keys.go` (`tuikit.NewBinding`), `input.go` (`handleKey`), `helpGroups()` for the `?` overlay, footer hints only if primary, and key-dispatch tests.
-- Build modals with a title, subject-naming body, `key action` hint pairs (`esc` last), and `tuikit.RenderModalBox`; invalidate stale data via `svc.(interface{ Invalidate() })` and never call GitHub APIs from `tui`.
-- Place shared chrome, glyphs, bindings, width/ANSI helpers, and semantic styles in root `internal/tuikit` and formatting in `internal/humanize`; keep syntax highlighting in `internal/highlight` (16-color SGR with default foreground and per-line `\x1b[0m` reset, never `terminal256`).
+- Read `docs/tui/README.md` for product shape, Bubble Tea v2 lifecycle, and testing contracts before modifying `internal/tui` or `internal/tuikit`.
+- Set `AltScreen` and `MouseMode` declaratively on `tea.View`; never add `defer p.RestoreTerminal()`, never call `os.Exit` from `Update`, and never print to stdout/stderr while `Program.Run()` owns the screen.
+- Never block `Update` or `View` on I/O, never call GitHub APIs from `tui`, and invalidate stale data via `svc.(interface{ Invalidate() })`.
+- Place shared chrome, glyphs, bindings, width/ANSI helpers, and semantic styles in root `internal/tuikit`, formatting in `internal/humanize`, and 16-color syntax highlighting in `internal/highlight`.

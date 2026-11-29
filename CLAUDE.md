@@ -5,7 +5,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 ## Product
 
 - Treat every extension as a viewer first: a fast two-pane scanner (list on left, detail on right) for your own gists, repos, or starred repos, sized for hundreds of rows. Delete and remove are conveniences on what you are looking at, not cleanup or bulk-pruning tools; do not pitch or design them as such.
-- Keep scope to reading plus cheap mutations because `gh` and github.com already own creation and dangerous flows; follow the mutation tiers in `docs/tui-conventions.md` > Product shape.
+- Keep scope to reading plus cheap mutations because `gh` and github.com already own creation and dangerous flows; follow the mutation tiers in `docs/tui/README.md` > Product shape.
 - Never add a delete, archive, transfer, visibility change or other repo-level destructive action to any extension; reach github.com with `enter`/`o` or `ctrl+y` instead.
 - Never add in-TUI forms or text inputs that write data (titles, descriptions, topics, files); delegate content edits to `gh` (as `e` does with `gh gist edit`) or github.com.
 - Keep extension-specific keys and panes local to the extension whose data needs them (filter/edit in `gh-gists`, sort/filter in `gh-repos`, sort/details/virtual lists in `gh-stars`); align grammar rather than mirroring features.
@@ -33,10 +33,9 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 
 ## Cross-extension TUI changes
 
-1. Read `docs/tui-conventions.md`, every `gh-*/internal/tui/keys.go`, and every `gh-*/CLAUDE.md` before deciding a shared rule.
-2. Load the `tui-design` skill before changing layout, interaction, or accessibility rules.
-3. Update `docs/tui-conventions.md` first as the contract, noting any extension-local exceptions.
-4. Implement across all extensions, diff the shared surface, and run `just lint && just check && just hooks-check`.
+1. Read `docs/tui/README.md`, the relevant `docs/tui/*.md` topic doc, every `gh-*/internal/tui/keys.go`, and every `gh-*/CLAUDE.md` before deciding a shared rule.
+2. Update the relevant `docs/tui/*.md` doc first as the contract, noting any extension-local exceptions.
+3. Implement across all extensions, diff the shared surface, and run `just lint && just check && just hooks-check`.
 
 ## Context7 library IDs
 

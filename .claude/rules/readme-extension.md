@@ -12,7 +12,7 @@ Audience: someone deciding whether to install the extension and learning to use 
 - Title block: one sentence saying it is a full-screen terminal UI and what it does, then the `assets/screenshot.png` image (absolute `raw.githubusercontent.com/maoyeedy/gh-extensions/master/...` URL).
 - `## Install`: the `gh extension install maoyeedy/gh-<name>` block plus one line naming `gh extension upgrade <name>` and `gh extension remove <name>`.
 - `## Usage`: the `gh <name>` block, that it needs an interactive terminal and takes no arguments, and any env var it honours (`NO_COLOR`).
-- `## Keybindings`: match every row against `internal/tui/keys.go` and `docs/tui-conventions.md`, ordered as navigation, panes/views, search/selection, actions, and global keys.
+- `## Keybindings`: match every row against `internal/tui/keys.go` and `docs/tui/interaction.md`, ordered as navigation, panes/views, search/selection, actions, and global keys.
 - `## Notes`: a `**Requirements:**` bullet first, then only things a user would otherwise trip over: API limits and their workaround, external programs launched, actions that cannot be undone.
 
 Do not write:
