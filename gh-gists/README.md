@@ -2,7 +2,7 @@
 
 A full-screen terminal UI for browsing, previewing, editing and deleting your GitHub gists.
 
-![gh gists screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/test/vhs-go-readme/gh-gists/assets/screenshot.png)
+![gh gists screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png)
 
 ## Install
 

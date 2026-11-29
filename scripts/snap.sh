@@ -7,8 +7,16 @@
 # Default --out is a fresh temp dir, printed at the end. Uses the installed
 # extension and your real account, so run `just install gh-<name>` first.
 # --keys types K after the first load (e.g. f to filter to public rows).
-# Needs vhs and ttyd on PATH (scoop install vhs ttyd).
+# Needs ttyd, plus resvg when the patched vhs-go is installed; falls back to
+# upstream vhs otherwise.
 set -eu
+
+# Prefer the patched fork: its SVG path keeps exact colours and text attributes.
+svg=0
+if command -v vhs-go >/dev/null 2>&1; then
+  svg=1
+  command -v resvg >/dev/null || { echo "snap: resvg not on PATH (needed for vhs-go)" >&2; exit 1; }
+fi
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ext=$("$here/_ext-validate.sh" "$1")
@@ -46,8 +54,15 @@ for size in "${sizes[@]}"; do
   rows=${size#*x}
   base="$name-$size"
   # VHS rejects absolute Windows paths in Output/Screenshot, so run in $out.
+  svg_line=""
+  shot_line="Screenshot $base.png"
+  if [ "$svg" -eq 1 ]; then
+    svg_line="Output $base.svg"
+    shot_line=""
+  fi
   cat >"$out/$base.tape" <<EOF
 Output $base.txt
+$svg_line
 Set Shell "bash"
 Set FontSize $font
 Set Columns $cols
@@ -61,10 +76,17 @@ Enter
 Wait+Screen@30s /$ready/
 $([ -n "$keys" ] && printf 'Type "%s"\nSleep 3s\nWait+Screen@30s /%s/\n' "$keys" "$ready")
 Sleep 2s
-Screenshot $base.png
+$shot_line
 Sleep 1s
 EOF
-  (cd "$out" && vhs "$base.tape" >/dev/null)
+  if [ "$svg" -eq 1 ]; then
+    (cd "$out" && vhs-go --svg-static --svg-no-cursor "$base.tape" >/dev/null)
+    # resvg renders the single final frame at the capture's natural size.
+    resvg "$out/$base.svg" "$out/$base.png" 2>/dev/null
+    rm -f "$out/$base.svg"
+  else
+    (cd "$out" && vhs "$base.tape" >/dev/null)
+  fi
   rm -f "$out/$base.tape"
   # VHS can exit before the screenshot is written; fail loudly instead.
   [ -s "$out/$base.png" ] || { echo "snap: no $base.png in $out" >&2; exit 1; }

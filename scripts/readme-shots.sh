@@ -12,10 +12,11 @@ cd "$here/.."
 command -v oxipng >/dev/null || { echo "readme-shots: oxipng not on PATH" >&2; exit 1; }
 command -v magick >/dev/null || { echo "readme-shots: magick not on PATH" >&2; exit 1; }
 
-# VHS rasterises text with subpixel antialiasing at whatever size it renders,
-# so a 1x capture has coloured fringing on every glyph edge. Capture at 2x and
-# resample down ourselves: averaging the subpixel channels turns the fringes
-# into clean greyscale antialiasing and keeps the file small.
+# Upstream VHS rasterises text with subpixel antialiasing, so its 1x capture
+# has coloured fringing on every glyph edge. Capture at 2x and resample down
+# ourselves: averaging the subpixel channels turns the fringes into clean
+# greyscale antialiasing and keeps the file small. The patched vhs-go SVG path
+# (used when installed) renders real glyphs and has no fringing to average.
 capture_font=32
 
 # GitHub caps README images at the ~890 px column, so a file is only as crisp
