@@ -11,3 +11,4 @@ paths:
 - Make fakes mirror production contracts, not just interfaces; protect recorded call slices with `sync.Mutex` when called from `errgroup` goroutines (`go test -race` requires cgo, which this toolchain lacks).
 - Inject clocks, timers, and `Sleep` seams through constructors rather than sleeping in tests or swapping package globals in `TestMain`.
 - Keep test files split by theme alongside source files (under 800 lines).
+- When auditing or pruning a test suite, use the `test-prune` skill if installed.
