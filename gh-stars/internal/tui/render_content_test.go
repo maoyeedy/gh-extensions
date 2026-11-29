@@ -8,6 +8,7 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // TestHelpModalRendersAllBindings drives the help view from keys.helpGroups
@@ -29,7 +30,7 @@ func TestHelpModalRendersAllBindings(t *testing.T) {
 		}
 	}
 	for _, group := range keys.helpGroups() {
-		for _, binding := range group.bindings {
+		for _, binding := range group.Bindings {
 			help := binding.Help()
 			if help.Desc == "" {
 				t.Errorf("binding %q has an empty help description", help.Key)
@@ -230,7 +231,7 @@ func TestNarrowLayoutRendersOnlyActivePane(t *testing.T) {
 	if strings.Contains(repoView, "Lists (") {
 		t.Fatalf("repo-only narrow view should not render list pane; got:\n%s", repoView)
 	}
-	if strings.Contains(repoView, paneSeparatorGlyph) {
+	if strings.Contains(repoView, tuikit.PaneSeparatorGlyph) {
 		t.Fatalf("single-pane narrow view should not render separator; got:\n%s", repoView)
 	}
 
@@ -291,7 +292,7 @@ func TestTwoPaneSeparatorDrawsLine(t *testing.T) {
 
 	frame := stripANSI(m.renderContent())
 	contentH := m.height - 2
-	if got := strings.Count(frame, paneSeparatorGlyph); got != contentH {
+	if got := strings.Count(frame, tuikit.PaneSeparatorGlyph); got != contentH {
 		t.Fatalf("separator glyph count = %d, want %d (one per content row); frame:\n%s",
 			got, contentH, frame)
 	}

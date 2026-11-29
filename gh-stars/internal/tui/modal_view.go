@@ -8,7 +8,8 @@ import (
 
 	lipgloss "charm.land/lipgloss/v2"
 
-	"github.com/maoyeedy/gh-extensions/gh-stars/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // Modal hint lines follow the footer's grammar: "key action" pairs joined by
@@ -73,7 +74,7 @@ func (mo *modal) viewHelp() string {
 	if helpW <= 0 {
 		helpW = 60
 	}
-	lines := renderHelpLines(helpW)
+	lines := tuikit.RenderHelpLines(keys.helpGroups(), helpW)
 	if mo.scrollOffset >= len(lines) {
 		mo.scrollOffset = max(0, len(lines)-1)
 	}
@@ -101,10 +102,10 @@ func (mo *modal) viewRepoDetail(now time.Time) string {
 	url := r.URL
 	desc := r.Description
 	if mo.width > 0 {
-		nwo = truncateToWidth(nwo, mo.width)
-		url = truncateToWidth(url, mo.width)
+		nwo = tuikit.TruncateToWidth(nwo, mo.width)
+		url = tuikit.TruncateToWidth(url, mo.width)
 		if desc != "" {
-			desc = truncateToWidth(desc, mo.width)
+			desc = tuikit.TruncateToWidth(desc, mo.width)
 		}
 	}
 
@@ -113,7 +114,7 @@ func (mo *modal) viewRepoDetail(now time.Time) string {
 	lines = append(lines, "")
 
 	starsStr := styleRepoStars.Render(
-		fmt.Sprintf("%s %s", formatStars(r.StargazerCount), starGlyph),
+		fmt.Sprintf("%s %s", humanize.FormatStars(r.StargazerCount), starGlyph),
 	)
 	langStr := ""
 	if r.Language != "" {
@@ -147,14 +148,14 @@ func (mo *modal) viewRepoDetail(now time.Time) string {
 
 	lines = append(
 		lines,
-		stylePaneSubtitle.Render("Pushed:")+" "+humanize.ShortAge(r.PushedAt, now),
+		stylePaneSubtitle.Render("Pushed:")+" "+humanize.ShortAgeRFC3339(r.PushedAt, now),
 	)
 
 	starredVal := r.StarredAt
 	if starredVal == "" {
 		starredVal = styleEmptyState.Render("-")
 	} else {
-		starredVal = humanize.ShortAge(r.StarredAt, now)
+		starredVal = humanize.ShortAgeRFC3339(r.StarredAt, now)
 	}
 	lines = append(lines, stylePaneSubtitle.Render("Starred:")+" "+starredVal)
 
@@ -169,10 +170,10 @@ func (mo *modal) viewListDetail(now time.Time) string {
 	url := l.URL
 	desc := l.Description
 	if mo.width > 0 {
-		name = truncateToWidth(name, mo.width)
-		url = truncateToWidth(url, mo.width)
+		name = tuikit.TruncateToWidth(name, mo.width)
+		url = tuikit.TruncateToWidth(url, mo.width)
 		if desc != "" {
-			desc = truncateToWidth(desc, mo.width)
+			desc = tuikit.TruncateToWidth(desc, mo.width)
 		}
 	}
 
@@ -203,7 +204,7 @@ func (mo *modal) viewListDetail(now time.Time) string {
 	if lastAddedVal == "" {
 		lastAddedVal = styleEmptyState.Render("-")
 	} else {
-		lastAddedVal = humanize.ShortAge(l.LastAddedAt, now)
+		lastAddedVal = humanize.ShortAgeRFC3339(l.LastAddedAt, now)
 	}
 	lines = append(lines, stylePaneSubtitle.Render("Last added:")+" "+lastAddedVal)
 

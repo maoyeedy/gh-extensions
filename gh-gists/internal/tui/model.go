@@ -10,6 +10,7 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/githubapi"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 type pane int
@@ -77,7 +78,7 @@ func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(m.spinnerStart(), m.loadGistsCmd())
+	return tea.Batch(tuikit.SpinnerStart(m.spinnerTag), m.loadGistsCmd())
 }
 
 func (m model) now() time.Time {
@@ -193,22 +194,13 @@ func (m model) anySpinnerActive() bool {
 
 func (m *model) restartSpinner() tea.Cmd {
 	m.spinnerTag++
-	return m.spinnerStart()
-}
-
-// toastDuration is the single source of toast timing: success clears after 2s,
-// failure after 4s, whether one action failed or a bulk action partly failed.
-func toastDuration(isErr bool) time.Duration {
-	if isErr {
-		return 4 * time.Second
-	}
-	return 2 * time.Second
+	return tuikit.SpinnerStart(m.spinnerTag)
 }
 
 func (m *model) setStatus(msg string, isErr bool) tea.Cmd {
 	m.statusMsg = msg
 	m.statusIsErr = isErr
-	duration := toastDuration(isErr)
+	duration := tuikit.ToastDuration(isErr)
 	m.statusExpiry = m.now().Add(duration)
 	m.statusSeq++
 	seq := m.statusSeq

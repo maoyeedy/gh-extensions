@@ -7,6 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lipgloss "charm.land/lipgloss/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // TestModalTooSmallNotice pins the terminal floor: below 40x20 the whole
@@ -46,7 +48,7 @@ func TestModalBoxFixedToContent(t *testing.T) {
 
 	m.width, m.height = 120, 30
 	box := stripANSI(m.renderModalBox())
-	if w := maxLineWidth(box); w >= 80 {
+	if w := tuikit.MaxLineWidth(box); w >= 80 {
 		t.Errorf("box width = %d, want content-capped (< 80); box:\n%s", w, box)
 	}
 	if h := lipgloss.Height(box); h > 30 {
@@ -64,7 +66,7 @@ func TestModalFitsFloorWidth(t *testing.T) {
 
 	m.width, m.height = 40, 20
 	box := stripANSI(m.renderModalBox())
-	if w := maxLineWidth(box); w > 40 {
+	if w := tuikit.MaxLineWidth(box); w > 40 {
 		t.Errorf("box width %d exceeds the 40-column terminal; box:\n%s", w, box)
 	}
 	if h := lipgloss.Height(box); h > 20 {

@@ -2,15 +2,13 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
-
-const paneSeparatorGlyph = "\u2502"
 
 func (m model) View() tea.View {
 	content := m.renderContent()
@@ -24,20 +22,17 @@ func (m model) View() tea.View {
 }
 
 func (m model) renderContent() string {
-	if m.width > 0 && m.height > 0 && (m.width < minTermWidth || m.height < minTermHeight) {
-		notice := styleEmptyState.Render(
-			fmt.Sprintf("terminal too small (needs %dx%d)", minTermWidth, minTermHeight),
-		)
-		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, notice)
+	if notice, small := tuikit.TooSmallView(m.width, m.height); small {
+		return notice
 	}
 	if m.modal != nil {
-		return lipgloss.Place(
-			m.width,
-			m.height,
-			lipgloss.Center,
-			lipgloss.Center,
-			m.renderModalBox(),
-		)
+		mo := m.modal
+		mo.height = m.height
+		box := tuikit.RenderModalBox(m.width, func(innerW int) string {
+			mo.width = innerW
+			return mo.view()
+		})
+		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box)
 	}
 	return m.renderLayout()
 }
@@ -60,21 +55,7 @@ func (m model) renderLayout() string {
 	} else {
 		leftPane := m.renderListPane(g.leftWidth, contentH)
 		rightPane := m.renderPreviewPane(g.detailWidth, contentH)
-		separator := " " + styleSeparator.Render(paneSeparatorGlyph) + " "
-		leftLines := strings.Split(leftPane, "\n")
-		rightLines := strings.Split(rightPane, "\n")
-		rows := make([]string, contentH)
-		for i := range contentH {
-			var l, r string
-			if i < len(leftLines) {
-				l = leftLines[i]
-			}
-			if i < len(rightLines) {
-				r = rightLines[i]
-			}
-			rows[i] = padRight(l, g.leftWidth) + separator + r
-		}
-		body = strings.Join(rows, "\n")
+		body = tuikit.JoinPanes(leftPane, rightPane, g.leftWidth, contentH)
 	}
 
 	return m.renderHeader() + "\n" + body + "\n" + m.renderFooterView()
@@ -88,5 +69,5 @@ func (m model) renderHeader() string {
 	if !m.searchActive && m.searchQuery != "" {
 		left += "  " + stylePaneSubtitle.Render(fmt.Sprintf("search: %q", m.searchQuery))
 	}
-	return truncateToWidth(left, m.width)
+	return tuikit.TruncateToWidth(left, m.width)
 }

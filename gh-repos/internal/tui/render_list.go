@@ -7,13 +7,10 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/app"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
-const (
-	paneRuleGlyph   = "\u2500"
-	focusGlyph      = "\u25b8"
-	minListVisWidth = 34
-)
+const minListVisWidth = 34
 
 func (m model) renderListPane(width, height int) string {
 	var lines []string
@@ -21,39 +18,42 @@ func (m model) renderListPane(width, height int) string {
 	titleText := fmt.Sprintf("Repos (%d)", len(m.filtered))
 	var baseTitle string
 	if m.activePane == paneList {
-		baseTitle = stylePaneTitleFocused.Render(focusGlyph + " " + titleText)
+		baseTitle = stylePaneTitleFocused.Render(tuikit.FocusGlyph + " " + titleText)
 	} else {
 		baseTitle = stylePaneTitleDim.Render("  " + titleText)
 	}
 	chip := m.listTitleChip()
 	spin := ""
 	if m.loading {
-		spin = " " + stylePaneSubtitle.Render(spinnerFrames[m.spinnerFrame])
+		spin = " " + stylePaneSubtitle.Render(tuikit.SpinnerFrames[m.spinnerFrame])
 	}
 	title := baseTitle + spin
 	if chip != "" {
 		withChip := baseTitle + " " + chip + spin
-		if lipgloss.Width(stripANSI(withChip)) <= width {
+		if lipgloss.Width(tuikit.StripANSI(withChip)) <= width {
 			title = withChip
 		}
 	}
-	if lipgloss.Width(stripANSI(title)) > width && width > 0 {
+	if lipgloss.Width(tuikit.StripANSI(title)) > width && width > 0 {
 		title = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(title)
 	}
 	lines = append(lines, title)
 
 	if m.searchActive {
 		prompt := styleSearchPrompt.Render("/ ") + m.searchQuery + "_"
-		lines = append(lines, truncateToWidth(prompt, width))
+		lines = append(lines, tuikit.TruncateToWidth(prompt, width))
 	} else {
-		lines = append(lines, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, width))))
+		lines = append(
+			lines,
+			styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, width))),
+		)
 	}
 
 	bodyH := max(1, height-len(lines))
 
 	switch {
 	case m.err != nil:
-		lines = append(lines, strings.Split(renderPaneError(m.err.Error(), width), "\n")...)
+		lines = append(lines, strings.Split(tuikit.RenderPaneError(m.err.Error(), width), "\n")...)
 	case m.loading && len(m.repos) == 0:
 		lines = append(lines, styleEmptyState.Render("Loading repos..."))
 	case len(m.filtered) == 0:
@@ -64,7 +64,7 @@ func (m model) renderListPane(width, height int) string {
 		case m.filterMode != app.FilterAll:
 			msg = fmt.Sprintf("No %s repos.", m.filterMode.Label())
 		}
-		lines = append(lines, styleEmptyState.Render(truncateToWidth(msg, width)))
+		lines = append(lines, styleEmptyState.Render(tuikit.TruncateToWidth(msg, width)))
 	default:
 		start := m.listOffset
 		end := min(len(m.filtered), m.listOffset+bodyH)
@@ -116,9 +116,9 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 		return styleRowName.Render(text)
 	}
 
-	prefixW := lipgloss.Width(stripANSI(prefix))
+	prefixW := lipgloss.Width(tuikit.StripANSI(prefix))
 	if !showVis {
-		title := truncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
+		title := tuikit.TruncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
 		return prefix + renderTitle(title)
 	}
 
@@ -131,15 +131,15 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 		rightCore = styleRowPrivate.Render(paddedVis)
 	}
 
-	rightW := lipgloss.Width(stripANSI(rightCore))
+	rightW := lipgloss.Width(tuikit.StripANSI(rightCore))
 	nameBudget := width - prefixW - rightW - 1
 	if nameBudget < 8 {
 		// Drop visibility cleanly on very narrow widths so names stay readable.
-		title := truncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
+		title := tuikit.TruncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
 		return prefix + renderTitle(title)
 	}
 
-	title := truncateToWidth(r.DisplayTitle(), nameBudget)
-	gap := max(1, width-prefixW-lipgloss.Width(stripANSI(title))-rightW)
+	title := tuikit.TruncateToWidth(r.DisplayTitle(), nameBudget)
+	gap := max(1, width-prefixW-lipgloss.Width(tuikit.StripANSI(title))-rightW)
 	return prefix + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
 }

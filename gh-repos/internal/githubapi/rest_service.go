@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/ghapi"
 )
 
 const maxReadmePreviewBytes = 1 << 20
@@ -100,7 +101,7 @@ func (s *restService) ListRepos(ctx context.Context) ([]domain.RepoRow, error) {
 			if resp != nil && resp.Body != nil {
 				_ = resp.Body.Close()
 			}
-			return nil, normalizeError(err)
+			return nil, ghapi.NormalizeError(err, "repository")
 		}
 
 		page, linkHeader, readErr := decodeRepoListResponse(resp)
@@ -110,7 +111,7 @@ func (s *restService) ListRepos(ctx context.Context) ([]domain.RepoRow, error) {
 		for _, item := range page {
 			all = append(all, toDomainRepo(item))
 		}
-		nextPath = parseNextLink(linkHeader)
+		nextPath = ghapi.ParseNextLink(linkHeader)
 	}
 
 	return all, nil
@@ -189,7 +190,7 @@ func (s *restService) fetchReadme(
 		if isHTTPNotFound(err) {
 			return "", "", 0, false, nil
 		}
-		return "", "", 0, false, normalizeError(err)
+		return "", "", 0, false, ghapi.NormalizeError(err, "repository")
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -197,10 +198,10 @@ func (s *restService) fetchReadme(
 		return "", "", 0, false, nil
 	}
 	if resp.StatusCode >= 400 {
-		return "", "", 0, false, normalizeError(&api.HTTPError{
+		return "", "", 0, false, ghapi.NormalizeError(&api.HTTPError{
 			StatusCode: resp.StatusCode,
 			Headers:    resp.Header,
-		})
+		}, "repository")
 	}
 
 	var raw restReadme
@@ -246,7 +247,7 @@ func (s *restService) fetchRootContents(
 		if isHTTPNotFound(err) {
 			return nil, nil
 		}
-		return nil, normalizeError(err)
+		return nil, ghapi.NormalizeError(err, "repository")
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -254,10 +255,10 @@ func (s *restService) fetchRootContents(
 		return nil, nil
 	}
 	if resp.StatusCode >= 400 {
-		return nil, normalizeError(&api.HTTPError{
+		return nil, ghapi.NormalizeError(&api.HTTPError{
 			StatusCode: resp.StatusCode,
 			Headers:    resp.Header,
-		})
+		}, "repository")
 	}
 
 	var raw []restContentEntry
@@ -306,10 +307,10 @@ func decodeRepoListResponse(resp *http.Response) ([]restRepo, string, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 400 {
-		return nil, "", normalizeError(&api.HTTPError{
+		return nil, "", ghapi.NormalizeError(&api.HTTPError{
 			StatusCode: resp.StatusCode,
 			Headers:    resp.Header,
-		})
+		}, "repository")
 	}
 
 	var items []restRepo
@@ -371,27 +372,4 @@ func toDomainRepo(item restRepo) domain.RepoRow {
 		UpdatedAt:       item.UpdatedAt,
 		PushedAt:        item.PushedAt,
 	}
-}
-
-func parseNextLink(header string) string {
-	if header == "" {
-		return ""
-	}
-	for part := range strings.SplitSeq(header, ",") {
-		sections := strings.Split(strings.TrimSpace(part), ";")
-		if len(sections) < 2 {
-			continue
-		}
-		rawURL := strings.TrimSpace(sections[0])
-		if !strings.HasPrefix(rawURL, "<") || !strings.HasSuffix(rawURL, ">") {
-			continue
-		}
-		for _, param := range sections[1:] {
-			trimmed := strings.TrimSpace(param)
-			if trimmed == `rel="next"` || trimmed == `rel='next'` || trimmed == "rel=next" {
-				return rawURL[1 : len(rawURL)-1]
-			}
-		}
-	}
-	return ""
 }

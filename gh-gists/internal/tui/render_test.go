@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func TestRenderBreakpointsAndStates(t *testing.T) {
@@ -21,8 +22,8 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		if !strings.Contains(view, "Gists (3)") {
 			t.Fatalf("expected gist count in left pane:\n%s", view)
 		}
-		if !strings.Contains(view, "alpha.go "+paneRuleGlyph) ||
-			!strings.Contains(view, "beta.md "+paneRuleGlyph) {
+		if !strings.Contains(view, "alpha.go "+tuikit.PaneRuleGlyph) ||
+			!strings.Contains(view, "beta.md "+tuikit.PaneRuleGlyph) {
 			t.Fatalf("expected a section rule per file:\n%s", view)
 		}
 		if strings.Contains(view, "tab switch") || strings.Contains(view, "[alpha.go]") {
@@ -31,7 +32,7 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		if !strings.Contains(view, `println("hi")`) {
 			t.Fatalf("expected code content in preview:\n%s", view)
 		}
-		if !strings.Contains(view, paneSeparatorGlyph) {
+		if !strings.Contains(view, tuikit.PaneSeparatorGlyph) {
 			t.Fatalf("expected vertical separator in 80x24 two-pane layout")
 		}
 	})
@@ -42,7 +43,7 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 		m := newLoadedModel(t, sampleGistService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("down"))
 		view := stripANSI(m.renderContent())
-		if strings.Contains(view, "huge.txt "+paneRuleGlyph) {
+		if strings.Contains(view, "huge.txt "+tuikit.PaneRuleGlyph) {
 			t.Fatalf("single-file gist must not render a section rule:\n%s", view)
 		}
 		if !strings.Contains(view, "Truncated (> 1 MB)") ||
@@ -56,7 +57,7 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 
 		m := newLoadedModel(t, sampleGistService(), 60, 24)
 		listView := stripANSI(m.renderContent())
-		if strings.Contains(listView, paneSeparatorGlyph) {
+		if strings.Contains(listView, tuikit.PaneSeparatorGlyph) {
 			t.Fatalf("60x24 should use single-pane layout without separator")
 		}
 		if !strings.Contains(listView, "Gists (3)") {
@@ -65,7 +66,7 @@ func TestRenderBreakpointsAndStates(t *testing.T) {
 
 		m = updateWithMsg(t, m, keyMsg("right"))
 		previewView := stripANSI(m.renderContent())
-		if !strings.Contains(previewView, "beta.md "+paneRuleGlyph) {
+		if !strings.Contains(previewView, "beta.md "+tuikit.PaneRuleGlyph) {
 			t.Fatalf("60x24 right pane missing preview:\n%s", previewView)
 		}
 	})
@@ -190,63 +191,6 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 	}
 }
 
-func TestHighlightCodeANSI16Color(t *testing.T) {
-	t.Parallel()
-
-	t.Run("noColor disables escapes", func(t *testing.T) {
-		t.Parallel()
-
-		lines := highlightCode("package main\nfunc main() {}\n", "main.go", "Go", true)
-		for _, line := range lines {
-			if strings.Contains(line, "\x1b[") {
-				t.Fatalf("noColor=true emitted ANSI: %q", line)
-			}
-		}
-	})
-
-	t.Run("Go and Markdown use only 16-color SGR and reset per line", func(t *testing.T) {
-		t.Parallel()
-
-		goSrc := "/* line1\nline2 */\npackage main\nvar s = \"hi\"\n"
-		goLines := highlightCode(goSrc, "main.go", "Go", false)
-		if len(goLines) != 4 {
-			t.Fatalf("got %d lines, want 4: %#v", len(goLines), goLines)
-		}
-		for i, line := range goLines {
-			if strings.Contains(line, "38;5;") || strings.Contains(line, "38;2;") {
-				t.Fatalf("line %d used non-16-color SGR: %q", i, line)
-			}
-			opens := strings.Count(line, "\x1b[") - strings.Count(line, "\x1b[0m")
-			closes := strings.Count(line, "\x1b[0m")
-			if opens != closes {
-				t.Fatalf(
-					"line %d has unbalanced ANSI escapes (opens=%d closes=%d): %q",
-					i,
-					opens,
-					closes,
-					line,
-				)
-			}
-		}
-
-		plainLines := highlightCode("plain text\n", "notes.txt", "Text", false)
-		if len(plainLines) != 1 || plainLines[0] != "plain text" {
-			t.Fatalf("plain text should stay uncolored, got %#v", plainLines)
-		}
-
-		mdLines := highlightCode("# Heading\n\nplain body\n", "README.md", "Markdown", false)
-		if len(mdLines) != 3 {
-			t.Fatalf("got %d markdown lines, want 3", len(mdLines))
-		}
-		if !strings.Contains(mdLines[0], "\x1b[1;34m") {
-			t.Fatalf("expected bold blue heading SGR in markdown, got %q", mdLines[0])
-		}
-		if strings.Contains(mdLines[2], "\x1b[") {
-			t.Fatalf("expected plain markdown paragraph uncolored, got %q", mdLines[2])
-		}
-	})
-}
-
 func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 	t.Parallel()
 
@@ -278,7 +222,7 @@ func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 	if !strings.HasPrefix(linesNoDesc[0], "notes.md (public)") {
 		t.Fatalf("unfocused preview title = %q, want flush-left", linesNoDesc[0])
 	}
-	if !strings.HasPrefix(linesNoDesc[1], paneRuleGlyph) {
+	if !strings.HasPrefix(linesNoDesc[1], tuikit.PaneRuleGlyph) {
 		t.Fatalf("line 1 = %q, want horizontal rule", linesNoDesc[1])
 	}
 	if strings.Contains(linesNoDesc[2], "notes.md") {
@@ -294,14 +238,14 @@ func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 	// Verify multi-file / updated gist renders updated age in right-pane metadata.
 	mMulti := newLoadedModel(t, sampleGistService(), 100, 24)
 	multiLines := strings.Split(stripANSI(mMulti.renderPreviewPane(60, 10)), "\n")
-	if !strings.HasPrefix(multiLines[1], paneRuleGlyph) {
+	if !strings.HasPrefix(multiLines[1], tuikit.PaneRuleGlyph) {
 		t.Fatalf("multi-file line 1 = %q, want horizontal rule", multiLines[1])
 	}
 	if !strings.Contains(multiLines[2], "2 files") ||
 		!strings.Contains(multiLines[2], "updated 2h ago") {
 		t.Fatalf("multi-file metadata = %q, want file count and updated age", multiLines[2])
 	}
-	if !strings.HasPrefix(multiLines[3], "alpha.go "+paneRuleGlyph) {
+	if !strings.HasPrefix(multiLines[3], "alpha.go "+tuikit.PaneRuleGlyph) {
 		t.Fatalf("multi-file line 3 = %q, want first file section rule", multiLines[3])
 	}
 

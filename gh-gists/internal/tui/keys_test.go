@@ -1,6 +1,10 @@
 package tui
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+)
 
 func TestKeysAndHelpGroups(t *testing.T) {
 	t.Parallel()
@@ -8,7 +12,7 @@ func TestKeysAndHelpGroups(t *testing.T) {
 	tests := []struct {
 		name string
 		key  string
-		bind binding
+		bind tuikit.Binding
 		want bool
 	}{
 		{name: "up arrow", key: "up", bind: keys.Up, want: true},
@@ -41,14 +45,14 @@ func TestKeysAndHelpGroups(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := matches(keyMsg(tc.key), tc.bind); got != tc.want {
-				t.Fatalf("matches(%q) = %v, want %v", tc.key, got, tc.want)
+			if got := tuikit.Matches(keyMsg(tc.key), tc.bind); got != tc.want {
+				t.Fatalf("Matches(%q) = %v, want %v", tc.key, got, tc.want)
 			}
 		})
 	}
 
 	groups := keys.helpGroups()
-	if len(groups) != 2 || groups[0].title != "Global" || groups[1].title != "Gist" {
+	if len(groups) != 2 || groups[0].Title != "Global" || groups[1].Title != "Gist" {
 		t.Fatalf("unexpected help groups: %+v", groups)
 	}
 	navHelpKeys := map[string]struct{}{
@@ -56,9 +60,9 @@ func TestKeysAndHelpGroups(t *testing.T) {
 		"pgup": {}, "pgdn": {}, "home": {}, "end": {},
 	}
 	for _, g := range groups {
-		for _, b := range g.bindings {
-			if _, ok := navHelpKeys[b.helpKey]; ok {
-				t.Fatalf("navigation binding %q should be omitted from help overlay", b.helpKey)
+		for _, b := range g.Bindings {
+			if _, ok := navHelpKeys[b.Help().Key]; ok {
+				t.Fatalf("navigation binding %q should be omitted from help overlay", b.Help().Key)
 			}
 		}
 	}

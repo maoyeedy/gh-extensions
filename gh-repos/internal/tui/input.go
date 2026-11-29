@@ -4,10 +4,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/app"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if matches(msg, keys.Quit) {
+	if tuikit.Matches(msg, keys.Quit) {
 		return m, tea.Quit
 	}
 
@@ -20,53 +21,53 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 
 	switch {
-	case matches(msg, keys.Help):
+	case tuikit.Matches(msg, keys.Help):
 		m.modal = newHelpModal()
 		return m, nil
-	case matches(msg, keys.Refresh):
+	case tuikit.Matches(msg, keys.Refresh):
 		return m.triggerRefresh()
-	case matches(msg, keys.Search):
+	case tuikit.Matches(msg, keys.Search):
 		m.searchActive = true
 		m.activePane = paneList
 		return m, nil
-	case matches(msg, keys.Back):
+	case tuikit.Matches(msg, keys.Back):
 		return m.handleEscape()
-	case matches(msg, keys.Left):
+	case tuikit.Matches(msg, keys.Left):
 		m.activePane = paneList
 		return m, nil
-	case matches(msg, keys.Right):
+	case tuikit.Matches(msg, keys.Right):
 		m.activePane = paneDetail
 		return m, m.ensureFocusedDetailCmd()
-	case matches(msg, keys.Open):
+	case tuikit.Matches(msg, keys.Open):
 		return m.triggerOpenBrowser()
-	case matches(msg, keys.Sort):
+	case tuikit.Matches(msg, keys.Sort):
 		m.sortKey = m.sortKey.Next()
 		m.applyFilterAndSort()
 		return m, m.ensureFocusedDetailCmd()
-	case matches(msg, keys.Filter):
+	case tuikit.Matches(msg, keys.Filter):
 		m.filterMode = m.filterMode.Next()
 		m.applyFilterAndSort()
 		return m, m.ensureFocusedDetailCmd()
-	case matches(msg, keys.Up):
+	case tuikit.Matches(msg, keys.Up):
 		return m.moveVertical(-1)
-	case matches(msg, keys.Down):
+	case tuikit.Matches(msg, keys.Down):
 		return m.moveVertical(1)
-	case matches(msg, keys.PgUp):
+	case tuikit.Matches(msg, keys.PgUp):
 		return m.movePage(-1)
-	case matches(msg, keys.PgDn):
+	case tuikit.Matches(msg, keys.PgDn):
 		return m.movePage(1)
-	case matches(msg, keys.Home):
+	case tuikit.Matches(msg, keys.Home):
 		return m.moveEdge(true)
-	case matches(msg, keys.End):
+	case tuikit.Matches(msg, keys.End):
 		return m.moveEdge(false)
-	case matches(msg, keys.CopyURL):
+	case tuikit.Matches(msg, keys.CopyURL):
 		return m.triggerCopyURL()
 	}
 	return m, nil
 }
 
 func (m model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if matches(msg, keys.Help) || matches(msg, keys.Back) {
+	if tuikit.Matches(msg, keys.Help) || tuikit.Matches(msg, keys.Back) {
 		m.modal = nil
 	}
 	return m, nil
@@ -74,7 +75,7 @@ func (m model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
-	case matches(msg, keys.Back):
+	case tuikit.Matches(msg, keys.Back):
 		m.searchActive = false
 		m.searchQuery = ""
 		m.applyFilterAndSort()
@@ -82,9 +83,9 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case msg.String() == "enter":
 		m.searchActive = false
 		return m, nil
-	case matches(msg, keys.Up):
+	case tuikit.Matches(msg, keys.Up):
 		return m.moveList(-1)
-	case matches(msg, keys.Down):
+	case tuikit.Matches(msg, keys.Down):
 		return m.moveList(1)
 	case msg.String() == "backspace":
 		if len(m.searchQuery) > 0 {

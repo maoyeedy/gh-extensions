@@ -1,70 +1,66 @@
 package tui
 
-// helpGroup is a named group of key bindings for the full help view.
-type helpGroup struct {
-	title    string
-	bindings []binding
-}
+import "github.com/maoyeedy/gh-extensions/internal/tuikit"
 
 type keyMap struct {
-	Up      binding
-	Down    binding
-	PgUp    binding
-	PgDn    binding
-	Home    binding
-	End     binding
-	Enter   binding
-	Back    binding
-	Left    binding
-	Right   binding
-	Quit    binding
-	Sort    binding
-	Refresh binding
-	Help    binding
+	Up      tuikit.Binding
+	Down    tuikit.Binding
+	PgUp    tuikit.Binding
+	PgDn    tuikit.Binding
+	Home    tuikit.Binding
+	End     tuikit.Binding
+	Enter   tuikit.Binding
+	Back    tuikit.Binding
+	Left    tuikit.Binding
+	Right   tuikit.Binding
+	Quit    tuikit.Binding
+	Sort    tuikit.Binding
+	Refresh tuikit.Binding
+	Help    tuikit.Binding
 
-	CopyURL binding
-	Delete  binding
-	Preview binding
-	Search  binding
-	Select  binding
+	CopyURL tuikit.Binding
+	Delete  tuikit.Binding
+	Preview tuikit.Binding
+	Search  tuikit.Binding
+	Select  tuikit.Binding
 }
 
 var keys = keyMap{
-	Up:      newBinding([]string{"up", "k"}, "up/k", "up", "move up"),
-	Down:    newBinding([]string{"down", "j"}, "down/j", "down", "move down"),
-	PgUp:    newBinding([]string{"pgup"}, "pgup", "pgup", "page up"),
-	PgDn:    newBinding([]string{"pgdown"}, "pgdn", "pgdn", "page down"),
-	Home:    newBinding([]string{"home"}, "home", "top", "top"),
-	End:     newBinding([]string{"end"}, "end", "bottom", "bottom"),
-	Enter:   newBinding([]string{"enter"}, "enter", "open", "open repos / browser"),
-	Back:    newBinding([]string{"esc"}, "esc", "back", "clear / back"),
-	Left:    newBinding([]string{"left"}, "left", "lists", "focus lists"),
-	Right:   newBinding([]string{"right"}, "right", "repos", "focus repos"),
-	Quit:    newBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
-	Sort:    newBinding([]string{"s"}, "s", "sort", "cycle sort"),
-	Refresh: newBinding([]string{"ctrl+r"}, "ctrl+r", "refresh", "refresh"),
-	Help:    newBinding([]string{"?"}, "?", "help", "toggle help"),
+	Up:      tuikit.NewBinding([]string{"up", "k"}, "up/k", "up", "move up"),
+	Down:    tuikit.NewBinding([]string{"down", "j"}, "down/j", "down", "move down"),
+	PgUp:    tuikit.NewBinding([]string{"pgup"}, "pgup", "pgup", "page up"),
+	PgDn:    tuikit.NewBinding([]string{"pgdown"}, "pgdn", "pgdn", "page down"),
+	Home:    tuikit.NewBinding([]string{"home"}, "home", "top", "top"),
+	End:     tuikit.NewBinding([]string{"end"}, "end", "bottom", "bottom"),
+	Enter:   tuikit.NewBinding([]string{"enter"}, "enter", "open", "open repos / browser"),
+	Back:    tuikit.NewBinding([]string{"esc"}, "esc", "back", "clear / back"),
+	Left:    tuikit.NewBinding([]string{"left"}, "left", "lists", "focus lists"),
+	Right:   tuikit.NewBinding([]string{"right"}, "right", "repos", "focus repos"),
+	Quit:    tuikit.NewBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
+	Sort:    tuikit.NewBinding([]string{"s"}, "s", "sort", "cycle sort"),
+	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "refresh", "refresh"),
+	Help:    tuikit.NewBinding([]string{"?"}, "?", "help", "toggle help"),
 
-	CopyURL: newBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy url"),
-	Delete:  newBinding([]string{"ctrl+d"}, "ctrl+d", "delete", "delete list / remove repo"),
-	Preview: newBinding([]string{"p"}, "p", "details", "details"),
-	Search:  newBinding([]string{"/"}, "/", "search", "search"),
-	Select:  newBinding([]string{"space"}, "space", "select", "select repo (bulk)"),
+	CopyURL: tuikit.NewBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy url"),
+	Delete:  tuikit.NewBinding([]string{"ctrl+d"}, "ctrl+d", "delete", "delete list / remove repo"),
+	Preview: tuikit.NewBinding([]string{"p"}, "p", "details", "details"),
+	Search:  tuikit.NewBinding([]string{"/"}, "/", "search", "search"),
+	Select:  tuikit.NewBinding([]string{"space"}, "space", "select", "select repo (bulk)"),
 }
 
 // helpGroups returns the action binding groups for the ? help overlay,
 // omitting navigation keys to keep the overlay scannable.
-func (k keyMap) helpGroups() []helpGroup {
-	return []helpGroup{
+func (k keyMap) helpGroups() []tuikit.HelpGroup {
+	return []tuikit.HelpGroup{
 		{
-			title: "Global",
-			bindings: []binding{
+			Title: "Global",
+			Bindings: []tuikit.Binding{
 				k.Search, k.Sort, k.Preview, k.CopyURL, k.Refresh, k.Help, k.Quit,
 			},
 		},
 		{
-			title: "Lists & Repos",
-			bindings: []binding{
+			Title: "Lists & Repos",
+			Bindings: []tuikit.Binding{
 				k.Enter, k.Select, k.Delete, k.Back,
 			},
 		},

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/ghapi"
 )
 
 // RetryService wraps a Service and adds retry logic for transient errors on
@@ -15,18 +16,21 @@ type RetryService struct {
 	maxAttempts int
 	baseDelay   time.Duration
 	// sleep is injectable so tests can drive backoff without real waits;
-	// production uses sleepWithContext.
+	// production uses ghapi.SleepWithContext.
 	sleep func(ctx context.Context, d time.Duration) error
 }
 
 // NewRetryService returns a RetryService that retries read methods up to
 // maxAttempts times with exponential backoff starting at baseDelay.
 func NewRetryService(inner Service, maxAttempts int, baseDelay time.Duration) *RetryService {
+	if maxAttempts < 1 {
+		maxAttempts = 1
+	}
 	return &RetryService{
 		inner:       inner,
 		maxAttempts: maxAttempts,
 		baseDelay:   baseDelay,
-		sleep:       sleepWithContext,
+		sleep:       ghapi.SleepWithContext,
 	}
 }
 
@@ -40,32 +44,12 @@ func retryCall[T any](
 	s *RetryService,
 	fn func() (T, error),
 ) (T, error) {
-	var zero T
-	var lastErr error
-	for attempt := 0; attempt < s.maxAttempts; attempt++ {
-		if err := ctx.Err(); err != nil {
-			return zero, err
-		}
-		val, err := fn()
-		if err == nil {
-			return val, nil
-		}
-		lastErr = err
-		if !isTransientGraphQLError(err) {
-			return zero, err
-		}
-		if attempt == s.maxAttempts-1 {
-			break
-		}
-		delay := retryAfterDelay(err)
-		if delay == 0 {
-			delay = backoffWithJitter(s.baseDelay, attempt)
-		}
-		if err := s.sleep(ctx, delay); err != nil {
-			return zero, err
-		}
-	}
-	return zero, lastErr
+	return ghapi.Do(ctx, ghapi.RetryConfig{
+		MaxAttempts: s.maxAttempts,
+		BaseDelay:   s.baseDelay,
+		IsTransient: ghapi.IsTransientGraphQLError,
+		Sleep:       s.sleep,
+	}, fn)
 }
 
 func (s *RetryService) ListStarLists(

@@ -9,7 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
+
+func stripANSI(s string) string { return tuikit.StripANSI(s) }
 
 type fakeTUIService struct {
 	mu          sync.Mutex
@@ -180,7 +183,7 @@ func drainLoadCmds(t *testing.T, m model, cmd tea.Cmd) model {
 	t.Helper()
 	for _, msg := range executeBatch(cmd) {
 		switch msg.(type) {
-		case spinnerTickMsg, statusExpiredMsg:
+		case tuikit.SpinnerTickMsg, statusExpiredMsg:
 			continue
 		}
 		next, nextCmd := m.Update(msg)

@@ -1,14 +1,18 @@
 package tui
 
-import lipgloss "charm.land/lipgloss/v2"
+import (
+	lipgloss "charm.land/lipgloss/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+)
 
 var (
-	styleAppTitle         = lipgloss.NewStyle().Faint(true)
-	stylePaneTitle        = lipgloss.NewStyle().Bold(true)
-	stylePaneTitleFocused = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
-	stylePaneTitleDim     = lipgloss.NewStyle().Faint(true)
-	stylePaneSubtitle     = lipgloss.NewStyle().Faint(true)
-	styleSeparator        = lipgloss.NewStyle().Faint(true)
+	styleAppTitle         = tuikit.StyleAppTitle
+	stylePaneTitle        = tuikit.StylePaneTitle
+	stylePaneTitleFocused = tuikit.StylePaneTitleFocused
+	stylePaneTitleDim     = tuikit.StylePaneTitleDim
+	stylePaneSubtitle     = tuikit.StylePaneSubtitle
+	styleSeparator        = tuikit.StyleSeparator
 
 	styleRowName            = lipgloss.NewStyle()
 	styleRowNameFocused     = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
@@ -16,22 +20,14 @@ var (
 	styleRowPublic          = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
 	styleRowSecret          = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 
-	styleSection = lipgloss.NewStyle().Bold(true)
+	styleSearchPrompt = tuikit.StyleSearchPrompt
+	styleEmptyState   = tuikit.StyleEmptyState
 
-	styleSearchPrompt = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
-	styleEmptyState   = lipgloss.NewStyle().Faint(true)
+	styleModalTitle = tuikit.StyleModalTitle
 
-	styleFooterKey  = lipgloss.NewStyle().Bold(true)
-	styleFooterText = lipgloss.NewStyle().Faint(true)
+	styleWarning = tuikit.StyleWarning
+	styleChecked = tuikit.StyleChecked
 
-	styleModalBorder = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(1, 2)
-	styleModalTitle  = lipgloss.NewStyle().Bold(true)
-
-	styleError   = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
-	styleSuccess = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
-	styleWarning = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
-	styleChecked = lipgloss.NewStyle().Bold(true)
-
-	styleCursorActive   = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
-	styleCursorInactive = lipgloss.NewStyle().Faint(true)
+	styleCursorActive   = tuikit.StyleCursorActive
+	styleCursorInactive = tuikit.StyleCursorInactive
 )

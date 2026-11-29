@@ -3,6 +3,8 @@ package tui
 import (
 	"strings"
 	"testing"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // spinnerTestModel returns a loaded model whose focused list has a repo
@@ -50,7 +52,7 @@ func TestSpinnerFrameAdvance(t *testing.T) {
 			t.Parallel()
 			mm := m
 			for i := 0; i < tt.ticks; i++ {
-				mm = updateWithMsg(mm, spinnerTickMsg{tag: mm.spinnerTag})
+				mm = updateWithMsg(mm, tuikit.SpinnerTickMsg{Tag: mm.spinnerTag})
 			}
 			rendered := repoPane(mm, 80, 20)
 			if !strings.Contains(rendered, "loading "+tt.want) {
@@ -69,7 +71,7 @@ func TestSpinnerStaleTickRejected(t *testing.T) {
 	t.Parallel()
 	m := spinnerTestModel(t)
 
-	m = updateWithMsg(m, spinnerTickMsg{tag: m.spinnerTag + 1})
+	m = updateWithMsg(m, tuikit.SpinnerTickMsg{Tag: m.spinnerTag + 1})
 	if m.spinnerFrame != 0 {
 		t.Errorf("spinnerFrame = %d, want 0 after a stale tick", m.spinnerFrame)
 	}

@@ -5,10 +5,11 @@ import (
 	"time"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/ghapi"
 )
 
 // RetryService wraps a Service and adds retry logic for transient errors on
-// read-only methods. Mutation methods pass through without retry.
+// read-only methods.
 type RetryService struct {
 	inner       Service
 	maxAttempts int
@@ -24,7 +25,7 @@ func NewRetryService(inner Service, maxAttempts int, baseDelay time.Duration) *R
 		inner:       inner,
 		maxAttempts: maxAttempts,
 		baseDelay:   baseDelay,
-		sleep:       sleepWithContext,
+		sleep:       ghapi.SleepWithContext,
 	}
 }
 
@@ -33,32 +34,12 @@ func retryCall[T any](
 	s *RetryService,
 	fn func() (T, error),
 ) (T, error) {
-	var zero T
-	var lastErr error
-	for attempt := 0; attempt < s.maxAttempts; attempt++ {
-		if err := ctx.Err(); err != nil {
-			return zero, err
-		}
-		val, err := fn()
-		if err == nil {
-			return val, nil
-		}
-		lastErr = err
-		if !isTransientRESTError(err) {
-			return zero, err
-		}
-		if attempt == s.maxAttempts-1 {
-			break
-		}
-		delay := retryAfterDelay(err)
-		if delay == 0 {
-			delay = backoffWithJitter(s.baseDelay, attempt)
-		}
-		if err := s.sleep(ctx, delay); err != nil {
-			return zero, err
-		}
-	}
-	return zero, lastErr
+	return ghapi.Do(ctx, ghapi.RetryConfig{
+		MaxAttempts: s.maxAttempts,
+		BaseDelay:   s.baseDelay,
+		IsTransient: ghapi.IsTransientRESTError,
+		Sleep:       s.sleep,
+	}, fn)
 }
 
 func (s *RetryService) ListRepos(ctx context.Context) ([]domain.RepoRow, error) {

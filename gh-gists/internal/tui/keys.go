@@ -1,67 +1,64 @@
 package tui
 
-type helpGroup struct {
-	title    string
-	bindings []binding
-}
+import "github.com/maoyeedy/gh-extensions/internal/tuikit"
 
 type keyMap struct {
-	Up      binding
-	Down    binding
-	Left    binding
-	Right   binding
-	PgUp    binding
-	PgDn    binding
-	Home    binding
-	End     binding
-	Back    binding
-	Search  binding
-	Select  binding
-	Filter  binding
-	Edit    binding
-	Open    binding
-	CopyURL binding
-	Delete  binding
-	Refresh binding
-	Help    binding
-	Quit    binding
+	Up      tuikit.Binding
+	Down    tuikit.Binding
+	Left    tuikit.Binding
+	Right   tuikit.Binding
+	PgUp    tuikit.Binding
+	PgDn    tuikit.Binding
+	Home    tuikit.Binding
+	End     tuikit.Binding
+	Back    tuikit.Binding
+	Search  tuikit.Binding
+	Select  tuikit.Binding
+	Filter  tuikit.Binding
+	Edit    tuikit.Binding
+	Open    tuikit.Binding
+	CopyURL tuikit.Binding
+	Delete  tuikit.Binding
+	Refresh tuikit.Binding
+	Help    tuikit.Binding
+	Quit    tuikit.Binding
 }
 
 var keys = keyMap{
-	Up:      newBinding([]string{"up", "k"}, "up/k", "up", "move up"),
-	Down:    newBinding([]string{"down", "j"}, "down/j", "down", "move down"),
-	Left:    newBinding([]string{"left"}, "left", "list", "focus list"),
-	Right:   newBinding([]string{"right"}, "right", "preview", "focus preview"),
-	PgUp:    newBinding([]string{"pgup"}, "pgup", "pgup", "page up"),
-	PgDn:    newBinding([]string{"pgdown"}, "pgdn", "pgdn", "page down"),
-	Home:    newBinding([]string{"home"}, "home", "top", "top"),
-	End:     newBinding([]string{"end"}, "end", "bottom", "bottom"),
-	Back:    newBinding([]string{"esc"}, "esc", "back", "back / clear"),
-	Search:  newBinding([]string{"/"}, "/", "search", "search gists"),
-	Select:  newBinding([]string{"space"}, "space", "select", "select gist (bulk)"),
-	Filter:  newBinding([]string{"f"}, "f", "filter", "cycle filter"),
-	Edit:    newBinding([]string{"e"}, "e", "edit", "edit gist in gh"),
-	Open:    newBinding([]string{"enter", "o"}, "enter/o", "open", "open in browser"),
-	CopyURL: newBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy gist url"),
-	Delete:  newBinding([]string{"ctrl+d"}, "ctrl+d", "delete", "delete gist(s)"),
-	Refresh: newBinding([]string{"ctrl+r"}, "ctrl+r", "", "refresh gists"),
-	Help:    newBinding([]string{"?"}, "?", "help", "toggle help"),
-	Quit:    newBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
+	Up:      tuikit.NewBinding([]string{"up", "k"}, "up/k", "up", "move up"),
+	Down:    tuikit.NewBinding([]string{"down", "j"}, "down/j", "down", "move down"),
+	Left:    tuikit.NewBinding([]string{"left"}, "left", "list", "focus list"),
+	Right:   tuikit.NewBinding([]string{"right"}, "right", "preview", "focus preview"),
+	PgUp:    tuikit.NewBinding([]string{"pgup"}, "pgup", "pgup", "page up"),
+	PgDn:    tuikit.NewBinding([]string{"pgdown"}, "pgdn", "pgdn", "page down"),
+	Home:    tuikit.NewBinding([]string{"home"}, "home", "top", "top"),
+	End:     tuikit.NewBinding([]string{"end"}, "end", "bottom", "bottom"),
+	Back:    tuikit.NewBinding([]string{"esc"}, "esc", "back", "back / clear"),
+	Search:  tuikit.NewBinding([]string{"/"}, "/", "search", "search gists"),
+	Select:  tuikit.NewBinding([]string{"space"}, "space", "select", "select gist (bulk)"),
+	Filter:  tuikit.NewBinding([]string{"f"}, "f", "filter", "cycle filter"),
+	Edit:    tuikit.NewBinding([]string{"e"}, "e", "edit", "edit gist in gh"),
+	Open:    tuikit.NewBinding([]string{"enter", "o"}, "enter/o", "open", "open in browser"),
+	CopyURL: tuikit.NewBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy gist url"),
+	Delete:  tuikit.NewBinding([]string{"ctrl+d"}, "ctrl+d", "delete", "delete gist(s)"),
+	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "", "refresh gists"),
+	Help:    tuikit.NewBinding([]string{"?"}, "?", "help", "toggle help"),
+	Quit:    tuikit.NewBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
 }
 
 // helpGroups returns the action binding groups for the ? help overlay,
 // omitting navigation keys to keep the overlay scannable.
-func (k keyMap) helpGroups() []helpGroup {
-	return []helpGroup{
+func (k keyMap) helpGroups() []tuikit.HelpGroup {
+	return []tuikit.HelpGroup{
 		{
-			title: "Global",
-			bindings: []binding{
+			Title: "Global",
+			Bindings: []tuikit.Binding{
 				k.Search, k.Filter, k.Refresh, k.Help, k.Quit,
 			},
 		},
 		{
-			title: "Gist",
-			bindings: []binding{
+			Title: "Gist",
+			Bindings: []tuikit.Binding{
 				k.Open, k.CopyURL, k.Edit, k.Select, k.Delete, k.Back,
 			},
 		},

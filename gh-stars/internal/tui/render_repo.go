@@ -8,6 +8,8 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 const (
@@ -133,9 +135,9 @@ func (m model) renderRepoPane(w, h int) string {
 			gap := max(w-barW-countW, 1)
 			bar = bar + strings.Repeat(" ", gap) + countStr
 		}
-		out = append(out, padRight(bar, w))
+		out = append(out, tuikit.PadRight(bar, w))
 	} else {
-		out = append(out, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, w))))
+		out = append(out, styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, w))))
 	}
 	h--
 	if h <= 0 {
@@ -155,14 +157,14 @@ func (m model) renderRepoPane(w, h int) string {
 	if m.focusedList != nil {
 		entry := m.repoPaneCacheEntry()
 		if entry != nil && entry.state == repoCacheError {
-			out = append(out, strings.Split(renderPaneError(entry.err.Error(), w), "\n")...)
+			out = append(out, strings.Split(tuikit.RenderPaneError(entry.err.Error(), w), "\n")...)
 			for len(out) < totalH {
 				out = append(out, "")
 			}
 			return strings.Join(out, "\n")
 		}
 		if entry == nil || entry.state == repoCacheLoading {
-			out = append(out, "loading "+spinnerFrames[m.spinnerFrame])
+			out = append(out, "loading "+tuikit.SpinnerFrames[m.spinnerFrame])
 			for len(out) < totalH {
 				out = append(out, "")
 			}
@@ -236,12 +238,12 @@ func (m model) renderRepoPane(w, h int) string {
 		// -- Stars field --
 		var starsStr string
 		if layout.showStars {
-			countRaw := formatStars(row.StargazerCount)
+			countRaw := humanize.FormatStars(row.StargazerCount)
 			// Right-align count within (repoStarWidth - 2) then append " " + glyph.
 			countFieldW := max(
 				// space + glyph
 				repoStarWidth-2, 1)
-			paddedCount := padLeft(countRaw, countFieldW)
+			paddedCount := tuikit.PadLeft(countRaw, countFieldW)
 			starsStr = starStyle(row.StargazerCount).Render(paddedCount+" "+starGlyph) + "  "
 		}
 
@@ -250,7 +252,7 @@ func (m model) renderRepoPane(w, h int) string {
 		if layout.showLang {
 			lang := row.Language
 			if lang == "" {
-				langStr = "  " + stylePaneSubtitle.Render(padLeft("-", langWidth))
+				langStr = "  " + stylePaneSubtitle.Render(tuikit.PadLeft("-", langWidth))
 			} else {
 				lw := lipgloss.Width(lang)
 				if lw > langWidth {
@@ -261,7 +263,7 @@ func (m model) renderRepoPane(w, h int) string {
 					}
 					lang = string(runes) + "..."
 				}
-				langStr = "  " + styleRepoLanguage.Render(padLeft(lang, langWidth))
+				langStr = "  " + styleRepoLanguage.Render(tuikit.PadLeft(lang, langWidth))
 			}
 		}
 
@@ -288,7 +290,7 @@ func (m model) renderRepoPane(w, h int) string {
 			badgesRaw = ""
 		}
 
-		nameRaw = truncateToWidth(nameRaw, nameMaxW)
+		nameRaw = tuikit.TruncateToWidth(nameRaw, nameMaxW)
 
 		owner, repo, hasSep := strings.Cut(nameRaw, "/")
 		var nameStr string
@@ -328,7 +330,7 @@ func (m model) renderRepoPane(w, h int) string {
 		}
 
 		// -- Pad name to fill available width so lang sits at consistent column --
-		nameFilled := padRight(nameStr+badgesStr, layout.nameAvail)
+		nameFilled := tuikit.PadRight(nameStr+badgesStr, layout.nameAvail)
 
 		// -- Assemble row (lang at end, right-aligned) --
 		row := cursorStr + markerStr + starsStr + nameFilled + langStr

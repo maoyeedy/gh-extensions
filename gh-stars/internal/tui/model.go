@@ -8,6 +8,7 @@ import (
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 type pane int
@@ -95,7 +96,7 @@ func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 func (m *model) setStatus(msg string, isErr bool) tea.Cmd {
 	m.statusMsg = msg
 	m.statusIsErr = isErr
-	d := toastDuration(isErr)
+	d := tuikit.ToastDuration(isErr)
 	m.statusExpiry = m.now().Add(d)
 	m.statusSeq++
 	seq := m.statusSeq
@@ -105,5 +106,5 @@ func (m *model) setStatus(msg string, isErr bool) tea.Cmd {
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(loadListsCmd(m.ctx, m.svc), m.spinnerStart())
+	return tea.Batch(loadListsCmd(m.ctx, m.svc), tuikit.SpinnerStart(m.spinnerTag))
 }

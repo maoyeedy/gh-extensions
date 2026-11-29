@@ -2,6 +2,8 @@ package tui
 
 import (
 	lipgloss "charm.land/lipgloss/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // Semantic color roles: cyan is reserved for interactive focus (the cursor
@@ -9,13 +11,12 @@ import (
 // context, faint = chrome and metadata); color only ever means something
 // (yellow stars, green success, red error).
 var (
-	// Header / pane chrome
-	styleAppTitle         = lipgloss.NewStyle().Faint(true)
-	stylePaneTitle        = lipgloss.NewStyle().Bold(true)
-	stylePaneTitleFocused = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
-	stylePaneTitleDim     = lipgloss.NewStyle().Faint(true)
-	stylePaneSubtitle     = lipgloss.NewStyle().Faint(true)
-	styleSeparator        = lipgloss.NewStyle().Faint(true)
+	styleAppTitle         = tuikit.StyleAppTitle
+	stylePaneTitle        = tuikit.StylePaneTitle
+	stylePaneTitleFocused = tuikit.StylePaneTitleFocused
+	stylePaneTitleDim     = tuikit.StylePaneTitleDim
+	stylePaneSubtitle     = tuikit.StylePaneSubtitle
+	styleSeparator        = tuikit.StyleSeparator
 
 	// Repo rows. The cursor row spends exactly two signals (the ">" marker
 	// plus the cyan focus accent); weight stays reserved for titles and
@@ -29,29 +30,14 @@ var (
 	styleRepoURL         = lipgloss.NewStyle().Faint(true)
 	styleRepoBadge       = lipgloss.NewStyle().Faint(true)
 
-	// Search
-	styleSearchPrompt = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
+	styleSearchPrompt = tuikit.StyleSearchPrompt
+	styleEmptyState   = tuikit.StyleEmptyState
 
-	// Empty / loading states
-	styleEmptyState = lipgloss.NewStyle().Faint(true)
+	styleModalTitle = tuikit.StyleModalTitle
 
-	// Footer
-	styleFooterKey  = lipgloss.NewStyle().Bold(true)
-	styleFooterText = lipgloss.NewStyle().Faint(true)
+	styleError   = tuikit.StyleError
+	styleChecked = tuikit.StyleChecked
 
-	// Modals
-	styleModalBorder = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(1, 2)
-	styleModalTitle  = lipgloss.NewStyle().Bold(true)
-
-	// Status
-	styleError   = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
-	styleSuccess = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
-	// The checked marker carries selection state alone: bold, no color, so
-	// yellow keeps meaning star counts.
-	styleChecked = lipgloss.NewStyle().Bold(true)
-
-	// Cursor rows: the ">" marker plus the cyan accent -- no bold, which is
-	// reserved for titles and the breadcrumb's live context.
-	styleCursorActive   = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
-	styleCursorInactive = lipgloss.NewStyle().Faint(true)
+	styleCursorActive   = tuikit.StyleCursorActive
+	styleCursorInactive = tuikit.StyleCursorInactive
 )

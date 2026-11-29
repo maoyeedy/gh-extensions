@@ -11,7 +11,10 @@ import (
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
+
+func stripANSI(s string) string { return tuikit.StripANSI(s) }
 
 // noTick replaces tea.Tick so draining a command never waits on a real timer.
 // Expiry messages are delivered explicitly by the tests that need them.

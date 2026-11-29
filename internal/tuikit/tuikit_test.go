@@ -1,0 +1,92 @@
+package tuikit
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func TestTruncateToWidth(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		s    string
+		maxW int
+		want string
+	}{
+		{"zero width", "hello", 0, ""},
+		{"fits", "hello", 5, "hello"},
+		{"tiny dots", "hello", 2, ".."},
+		{"ellipsis", "hello world", 8, "hello..."},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := TruncateToWidth(tc.s, tc.maxW); got != tc.want {
+				t.Fatalf("TruncateToWidth(%q, %d) = %q, want %q", tc.s, tc.maxW, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestStripANSI(t *testing.T) {
+	t.Parallel()
+
+	styled := StyleError.Render("boom") + " ok"
+	if got := StripANSI(styled); got != "boom ok" {
+		t.Fatalf("StripANSI() = %q, want %q", got, "boom ok")
+	}
+}
+
+func TestFitSplitFooter(t *testing.T) {
+	t.Parallel()
+
+	left := []string{RenderHint("a", "first"), RenderHint("b", "second"), RenderHint("c", "third")}
+	right := []string{RenderHint("?", "help"), RenderHint("ctrl+q", "quit")}
+
+	wide := StripANSI(FitSplitFooter(left, right, 80))
+	if !strings.HasPrefix(wide, "a first  b second  c third") ||
+		!strings.HasSuffix(wide, "? help  ctrl+q quit") {
+		t.Fatalf("wide footer mismatch: %q", wide)
+	}
+
+	tight := StripANSI(FitSplitFooter(left, right, 10))
+	if len(tight) > 10 || !strings.HasSuffix(tight, "...") {
+		t.Fatalf("tight footer should truncate right hints to width 10, got %q", tight)
+	}
+}
+
+func TestRenderModalBoxCapsWidth(t *testing.T) {
+	t.Parallel()
+
+	var seenWidths []int
+	box := StripANSI(RenderModalBox(40, func(innerW int) string {
+		seenWidths = append(seenWidths, innerW)
+		return fmt.Sprintf("w=%d:%s", innerW, strings.Repeat("x", 50))
+	}))
+	if len(seenWidths) != 2 || seenWidths[0] != 0 || seenWidths[1] != 26 {
+		t.Fatalf("seenWidths = %v, want [0 26]", seenWidths)
+	}
+	if !strings.Contains(box, "w=26:") {
+		t.Fatalf("expected second-pass render at clamped inner width, got:\n%s", box)
+	}
+}
+
+func TestJoinPanesAndTooSmallView(t *testing.T) {
+	t.Parallel()
+
+	joined := StripANSI(JoinPanes("L1\nL2", "R1", 4, 2))
+	want := "L1   " + PaneSeparatorGlyph + " R1\nL2   " + PaneSeparatorGlyph + " "
+	if joined != want {
+		t.Fatalf("JoinPanes() = %q, want %q", joined, want)
+	}
+
+	if _, small := TooSmallView(0, 0); small {
+		t.Fatal("zero dimensions should not trigger TooSmallView")
+	}
+	notice, small := TooSmallView(MinTermWidth-1, MinTermHeight)
+	if !small || !strings.Contains(StripANSI(notice), "terminal too small") {
+		t.Fatalf("expected small notice, got small=%v %q", small, notice)
+	}
+}

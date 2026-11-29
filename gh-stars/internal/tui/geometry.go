@@ -1,5 +1,7 @@
 package tui
 
+import "github.com/maoyeedy/gh-extensions/internal/tuikit"
+
 // paneGeometry holds the computed column widths and separator positions for
 // the current terminal width.
 type paneGeometry struct {
@@ -13,27 +15,15 @@ type paneGeometry struct {
 // listPaneWidth is the product spec for the fixed list pane width, in columns.
 const listPaneWidth = 24
 
-// Hard minimum terminal floor. Below it every layout is clipped mid-word, so
-// the TUI renders an honest notice instead of a broken frame.
-const (
-	minTermWidth  = 40
-	minTermHeight = 20
-)
-
 // calcPaneGeometry returns the two-column pane geometry for the given terminal width.
 func calcPaneGeometry(totalWidth int) paneGeometry {
-	const (
-		sepW                = 3
-		singlePaneThreshold = 72
-	)
-
 	leftW := listPaneWidth
-	rightW := max(totalWidth-listPaneWidth-sepW, 10)
+	rightW := max(totalWidth-listPaneWidth-tuikit.SepWidth, 10)
 	return paneGeometry{
 		leftWidth:    leftW,
 		detailWidth:  rightW,
 		sep1Col:      leftW + 1,
-		detailStartX: leftW + sepW,
-		singlePane:   totalWidth < singlePaneThreshold,
+		detailStartX: leftW + tuikit.SepWidth,
+		singlePane:   totalWidth < tuikit.SinglePaneThreshold,
 	}
 }

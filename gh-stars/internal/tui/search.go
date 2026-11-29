@@ -7,12 +7,13 @@ import (
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/search"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	activeList := m.activePane == paneList
 	switch {
-	case matches(msg, keys.Back):
+	case tuikit.Matches(msg, keys.Back):
 		if activeList {
 			m.listSearchActive = false
 			m.listSearchQuery = ""
@@ -26,7 +27,7 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		m = m.rebuildDisplayed()
 		return m, nil
-	case matches(msg, keys.Enter):
+	case tuikit.Matches(msg, keys.Enter):
 		if activeList {
 			m.listSearchActive = false
 		} else {
@@ -47,9 +48,9 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	// Pass navigation keys to handleKey so arrows/PgDn still work.
-	if matches(msg, keys.Up) || matches(msg, keys.Down) ||
-		matches(msg, keys.PgUp) || matches(msg, keys.PgDn) ||
-		matches(msg, keys.Home) || matches(msg, keys.End) {
+	if tuikit.Matches(msg, keys.Up) || tuikit.Matches(msg, keys.Down) ||
+		tuikit.Matches(msg, keys.PgUp) || tuikit.Matches(msg, keys.PgDn) ||
+		tuikit.Matches(msg, keys.Home) || tuikit.Matches(msg, keys.End) {
 		return m.handleKey(msg)
 	}
 	if msg.Text != "" {

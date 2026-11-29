@@ -9,11 +9,7 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
-)
-
-const (
-	paneRuleGlyph = "\u2500"
-	focusGlyph    = "\u25b8"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) renderListPane(w, h int) string {
@@ -88,9 +84,9 @@ func (m model) renderListPane(w, h int) string {
 			gap := max(w-barW-countW, 1)
 			bar = bar + strings.Repeat(" ", gap) + countStr
 		}
-		out = append(out, padRight(bar, w))
+		out = append(out, tuikit.PadRight(bar, w))
 	} else {
-		out = append(out, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, w))))
+		out = append(out, styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, w))))
 	}
 	h--
 	if h <= 0 {
@@ -100,7 +96,7 @@ func (m model) renderListPane(w, h int) string {
 	// A failed lists load is reported in place, keeping the frame (header,
 	// footer, repo pane) alive and offering the refresh recovery key.
 	if m.err != nil {
-		out = append(out, strings.Split(renderPaneError(m.err.Error(), w), "\n")...)
+		out = append(out, strings.Split(tuikit.RenderPaneError(m.err.Error(), w), "\n")...)
 		for len(out) < totalH {
 			out = append(out, "")
 		}
@@ -108,7 +104,7 @@ func (m model) renderListPane(w, h int) string {
 	}
 
 	if m.listsLoading && m.focusedList == nil {
-		out = append(out, "loading "+spinnerFrames[m.spinnerFrame])
+		out = append(out, "loading "+tuikit.SpinnerFrames[m.spinnerFrame])
 		for len(out) < totalH {
 			out = append(out, "")
 		}
@@ -201,21 +197,23 @@ func paneTitle(label string, count int, countShown bool, w int, focused bool, ch
 	}
 	var rendered string
 	if focused {
-		rendered = stylePaneTitleFocused.Render(truncateToWidth(focusGlyph+" "+title, w))
+		rendered = stylePaneTitleFocused.Render(
+			tuikit.TruncateToWidth(tuikit.FocusGlyph+" "+title, w),
+		)
 	} else {
-		rendered = stylePaneTitleDim.Render(truncateToWidth("  "+title, w))
+		rendered = stylePaneTitleDim.Render(tuikit.TruncateToWidth("  "+title, w))
 	}
 	if chip == "" {
-		return padRight(rendered, w)
+		return tuikit.PadRight(rendered, w)
 	}
 	chipRendered := stylePaneSubtitle.Render(chip)
 	chipW := lipgloss.Width(chip)
-	if lipgloss.Width(stripANSI(rendered))+1+chipW > w {
-		return padRight(rendered, w)
+	if lipgloss.Width(tuikit.StripANSI(rendered))+1+chipW > w {
+		return tuikit.PadRight(rendered, w)
 	}
 	// Pad the title to w-chipW so the chip sits at the right edge with at
 	// least one column of gap (guaranteed by the fit check above).
-	return padRight(rendered, w-chipW) + chipRendered
+	return tuikit.PadRight(rendered, w-chipW) + chipRendered
 }
 
 // listToRow converts a domain.StarList to a domain.ListRow for rendering.

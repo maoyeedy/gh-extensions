@@ -21,3 +21,24 @@ func TestNormalizeMapsOSValueToStep(t *testing.T) {
 		})
 	}
 }
+
+func TestStep(t *testing.T) {
+	cases := []struct {
+		name       string
+		wheelLines int
+		bodyHeight int
+		want       int
+	}{
+		{"fixed lines", 3, 20, 3},
+		{"page scroll", Page, 20, 19},
+		{"page scroll tiny pane clamped", Page, 1, 1},
+		{"zero wheel lines clamped", 0, 20, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Step(tc.wheelLines, tc.bodyHeight); got != tc.want {
+				t.Fatalf("Step(%d, %d) = %d, want %d", tc.wheelLines, tc.bodyHeight, got, tc.want)
+			}
+		})
+	}
+}

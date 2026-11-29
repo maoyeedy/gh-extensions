@@ -4,6 +4,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -51,20 +53,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.statusIsErr = false
 		return m, nil
 
-	case spinnerTickMsg:
-		if msg.tag != m.spinnerTag {
+	case tuikit.SpinnerTickMsg:
+		if msg.Tag != m.spinnerTag {
 			// A tick from a superseded chain: ignore it.
 			return m, nil
 		}
-		m.spinnerFrame = (m.spinnerFrame + 1) % len(spinnerFrames)
+		m.spinnerFrame = (m.spinnerFrame + 1) % len(tuikit.SpinnerFrames)
 		m.spinnerTag++
 		if !m.anyPending() {
 			// Nothing in flight: let the chain die.
 			return m, nil
 		}
 		tag := m.spinnerTag
-		return m, m.tick(spinnerFPS, func(time.Time) tea.Msg {
-			return spinnerTickMsg{tag: tag}
+		return m, m.tick(tuikit.SpinnerFPS, func(time.Time) tea.Msg {
+			return tuikit.SpinnerTickMsg{Tag: tag}
 		})
 
 	case tea.KeyPressMsg:
@@ -76,7 +78,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.modal.submitErr = ""
 				m.modal.bulkFailure = nil
 				m.mutationPending = true
-				return m, tea.Batch(cmd, m.spinnerStart())
+				return m, tea.Batch(cmd, tuikit.SpinnerStart(m.spinnerTag))
 			}
 			m.modal = updated
 			return m, cmd

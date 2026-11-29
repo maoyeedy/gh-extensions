@@ -4,6 +4,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -14,14 +16,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.ensureListCursorVisible()
 		return m, nil
 
-	case spinnerTickMsg:
-		if msg.tag != m.spinnerTag || !m.anySpinnerActive() {
+	case tuikit.SpinnerTickMsg:
+		if msg.Tag != m.spinnerTag || !m.anySpinnerActive() {
 			return m, nil
 		}
-		m.spinnerFrame = (m.spinnerFrame + 1) % len(spinnerFrames)
+		m.spinnerFrame = (m.spinnerFrame + 1) % len(tuikit.SpinnerFrames)
 		tag := m.spinnerTag
-		return m, m.opts.Tick(spinnerFPS, func(time.Time) tea.Msg {
-			return spinnerTickMsg{tag: tag}
+		return m, m.opts.Tick(tuikit.SpinnerFPS, func(time.Time) tea.Msg {
+			return tuikit.SpinnerTickMsg{Tag: tag}
 		})
 
 	case statusExpiredMsg:

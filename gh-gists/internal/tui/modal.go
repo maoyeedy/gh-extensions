@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"strings"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 type modalKind int
@@ -40,8 +42,8 @@ func (mo *modal) view() string {
 	switch mo.kind {
 	case modalHelp:
 		title := styleModalTitle.Render("Keybindings")
-		lines := renderHelpLines(mo.width)
-		footer := renderHint("?", "close") + "  " + renderHint("esc", "close")
+		lines := tuikit.RenderHelpLines(keys.helpGroups(), mo.width)
+		footer := tuikit.RenderHint("?", "close") + "  " + tuikit.RenderHint("esc", "close")
 		return title + "\n\n" + strings.Join(lines, "\n") + "\n\n" + footer
 	case modalConfirmDelete:
 		title := styleModalTitle.Render("Confirm Delete")
@@ -63,12 +65,12 @@ func (mo *modal) view() string {
 			)
 		}
 		if mo.width > 0 {
-			prompt = truncateToWidth(prompt, mo.width)
+			prompt = tuikit.TruncateToWidth(prompt, mo.width)
 		}
-		footer := renderHint(
+		footer := tuikit.RenderHint(
 			"y",
 			"confirm",
-		) + "  " + renderHint(
+		) + "  " + tuikit.RenderHint(
 			"n/esc",
 			"cancel",
 		)

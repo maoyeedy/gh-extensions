@@ -2,6 +2,8 @@ package tui
 
 import (
 	lipgloss "charm.land/lipgloss/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // renderHeader renders the breadcrumb line: the static app name is quiet
@@ -13,7 +15,7 @@ func (m model) renderHeader() string {
 	}
 	if lipgloss.Width(appName) > m.width {
 		// The breadcrumb cannot start; the app name alone fills the row.
-		return styleAppTitle.Render(truncateToWidth(appName, m.width))
+		return styleAppTitle.Render(tuikit.TruncateToWidth(appName, m.width))
 	}
 	if m.focusedList == nil {
 		return styleAppTitle.Render(appName)
@@ -35,7 +37,7 @@ func (m model) renderHeader() string {
 	}
 
 	// Truncate list name to budget.
-	truncated := truncateToWidth(listName, budget)
+	truncated := tuikit.TruncateToWidth(listName, budget)
 	return styleAppTitle.Render(appName) +
 		sep +
 		stylePaneTitle.Render(truncated)

@@ -6,66 +6,67 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
-	case matches(msg, keys.Quit):
+	case tuikit.Matches(msg, keys.Quit):
 		return m, tea.Quit
 
-	case matches(msg, keys.Back):
+	case tuikit.Matches(msg, keys.Back):
 		return m.handleBack()
 
-	case matches(msg, keys.Left):
+	case tuikit.Matches(msg, keys.Left):
 		if m.activePane == paneDetail {
 			m.activePane = paneList
 		}
 		return m, nil
 
-	case matches(msg, keys.Right):
+	case tuikit.Matches(msg, keys.Right):
 		if m.activePane == paneList && m.focusedList != nil {
 			return m.activateRepoPane()
 		}
 		return m, nil
 
-	case matches(msg, keys.Up):
+	case tuikit.Matches(msg, keys.Up):
 		return m.handleUp()
 
-	case matches(msg, keys.Down):
+	case tuikit.Matches(msg, keys.Down):
 		return m.handleDown()
 
-	case matches(msg, keys.PgUp):
+	case tuikit.Matches(msg, keys.PgUp):
 		return m.handlePageUp()
 
-	case matches(msg, keys.PgDn):
+	case tuikit.Matches(msg, keys.PgDn):
 		return m.handlePageDown()
 
-	case matches(msg, keys.Home):
+	case tuikit.Matches(msg, keys.Home):
 		return m.handleHome()
 
-	case matches(msg, keys.End):
+	case tuikit.Matches(msg, keys.End):
 		return m.handleEnd()
 
-	case matches(msg, keys.Enter):
+	case tuikit.Matches(msg, keys.Enter):
 		return m.handleEnter()
 
-	case matches(msg, keys.Sort):
+	case tuikit.Matches(msg, keys.Sort):
 		return m.cycleSort()
 
-	case matches(msg, keys.Refresh):
+	case tuikit.Matches(msg, keys.Refresh):
 		return m.handleRefresh()
 
-	case matches(msg, keys.Help):
+	case tuikit.Matches(msg, keys.Help):
 		m.modal = newHelpModal()
 		return m, nil
 
-	case matches(msg, keys.CopyURL):
+	case tuikit.Matches(msg, keys.CopyURL):
 		return m.handleCopyURL()
 
-	case matches(msg, keys.Delete):
+	case tuikit.Matches(msg, keys.Delete):
 		return m.handleDelete()
 
-	case matches(msg, keys.Preview):
+	case tuikit.Matches(msg, keys.Preview):
 		switch {
 		case m.activePane == paneList && len(m.displayedLists) > 0:
 			m.modal = newListDetailModal(m.displayedLists[m.listCursor])
@@ -74,10 +75,10 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case matches(msg, keys.Search):
+	case tuikit.Matches(msg, keys.Search):
 		return m.activateSearch()
 
-	case matches(msg, keys.Select):
+	case tuikit.Matches(msg, keys.Select):
 		return m.handleSelect()
 	}
 

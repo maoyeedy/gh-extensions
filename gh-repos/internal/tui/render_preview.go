@@ -7,7 +7,9 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
-	"github.com/maoyeedy/gh-extensions/gh-repos/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/highlight"
+	"github.com/maoyeedy/gh-extensions/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 const starGlyph = "\u2605"
@@ -18,7 +20,7 @@ func (m model) renderPreviewPane(width, height int) string {
 	r, ok := m.focusedRepo()
 	if !ok {
 		title := stylePaneTitle.Render("Preview")
-		lines = append(lines, truncateToWidth(title, width))
+		lines = append(lines, tuikit.TruncateToWidth(title, width))
 		if m.loading {
 			lines = append(lines, styleEmptyState.Render("Loading..."))
 		} else {
@@ -34,39 +36,47 @@ func (m model) renderPreviewPane(width, height int) string {
 	visSuffix := " (" + r.EffectiveVisibility() + ")"
 	spinSuffix := ""
 	if m.detailLoading[r.FullName] {
-		spinSuffix = " " + spinnerFrames[m.spinnerFrame]
+		spinSuffix = " " + tuikit.SpinnerFrames[m.spinnerFrame]
 	}
 	prefixW := 0
 	if previewFocused {
 		prefixW = 2
 	}
 	titleBudget := max(1, width-prefixW-lipgloss.Width(visSuffix)-lipgloss.Width(spinSuffix))
-	titleText := truncateToWidth(r.FullName, titleBudget)
+	titleText := tuikit.TruncateToWidth(r.FullName, titleBudget)
 	var header string
 	if previewFocused {
-		header = stylePaneTitleFocused.Render(focusGlyph + " " + titleText)
+		header = stylePaneTitleFocused.Render(tuikit.FocusGlyph + " " + titleText)
 	} else {
 		header = stylePaneTitle.Render(titleText)
 	}
 	header += stylePaneSubtitle.Render(visSuffix + spinSuffix)
-	if lipgloss.Width(stripANSI(header)) > width && width > 0 {
+	if lipgloss.Width(tuikit.StripANSI(header)) > width && width > 0 {
 		header = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(header)
 	}
 	lines = append(lines, header)
-	lines = append(lines, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, width))))
+	lines = append(
+		lines,
+		styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, width))),
+	)
 
 	lines = append(lines, m.renderRepoMetaLine(r, width))
 
 	if desc := cleanSingleLine(r.Description); desc != "" {
-		lines = append(lines, styleRowName.Render(truncateToWidth(desc, width)))
+		lines = append(lines, styleRowName.Render(tuikit.TruncateToWidth(desc, width)))
 	} else {
-		lines = append(lines, styleEmptyState.Render(truncateToWidth("(no description)", width)))
+		lines = append(
+			lines,
+			styleEmptyState.Render(tuikit.TruncateToWidth("(no description)", width)),
+		)
 	}
 
 	_, hasDetail := m.detailCache[r.FullName]
 	metaIdx := len(lines) - 2
 	if detailErr, hasErr := m.detailErr[r.FullName]; hasErr {
-		lines = append(lines, strings.Split(renderPaneError(detailErr.Error(), width), "\n")...)
+		lines = append(
+			lines,
+			strings.Split(tuikit.RenderPaneError(detailErr.Error(), width), "\n")...)
 	} else if m.detailLoading[r.FullName] && !hasDetail {
 		lines = append(lines, styleEmptyState.Render("Loading repository preview..."))
 	} else {
@@ -82,7 +92,7 @@ func (m model) renderPreviewPane(width, height int) string {
 					fmt.Sprintf("%d-%d/%d", off+1, end, len(bodyLines)))
 			}
 			for i := off; i < end; i++ {
-				lines = append(lines, truncateCodeLine(bodyLines[i], width))
+				lines = append(lines, tuikit.TruncateCodeLine(bodyLines[i], width))
 			}
 		}
 	}
@@ -98,7 +108,7 @@ func (m model) renderPreviewPane(width, height int) string {
 func (m model) renderRepoMetaLineWithPos(r domain.RepoRow, width int, pos string) string {
 	posW := lipgloss.Width(pos)
 	meta := m.renderRepoMetaLine(r, max(1, width-posW-2))
-	gap := width - lipgloss.Width(stripANSI(meta)) - posW
+	gap := width - lipgloss.Width(tuikit.StripANSI(meta)) - posW
 	if gap < 2 {
 		return m.renderRepoMetaLine(r, width)
 	}
@@ -134,7 +144,7 @@ func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
 	var out strings.Builder
 	curW := 0
 	for i, part := range parts {
-		pw := lipgloss.Width(stripANSI(part))
+		pw := lipgloss.Width(tuikit.StripANSI(part))
 		sep := ""
 		sepW := 0
 		if i > 0 {
@@ -149,7 +159,7 @@ func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
 		curW += sepW + pw
 	}
 	res := out.String()
-	if lipgloss.Width(stripANSI(res)) > width && width > 0 {
+	if lipgloss.Width(tuikit.StripANSI(res)) > width && width > 0 {
 		res = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(res)
 	}
 	return res
@@ -184,27 +194,12 @@ func (m model) previewBodyLines(width int) []string {
 	if len(lines) > 0 {
 		lines = append(lines, "")
 	}
-	lines = append(lines, renderSectionRule(name, width))
+	lines = append(lines, tuikit.RenderSectionRule(name, width))
 	if detail.ReadmeTruncated {
 		lines = append(lines, styleWarning.Render(
-			truncateToWidth("! Truncated (> 1 MB); press o to open in browser", width)))
+			tuikit.TruncateToWidth("! Truncated (> 1 MB); press o to open in browser", width)))
 	}
-	return append(lines, highlightCode(detail.ReadmeContent, name, "markdown", m.noColor)...)
-}
-
-// renderSectionRule renders a bold section name followed by a faint rule that
-// fills the pane width.
-func renderSectionRule(name string, width int) string {
-	label := truncateToWidth(name, max(1, width))
-	fill := width - lipgloss.Width(label) - 1
-	if fill < 1 {
-		return styleSection.Render(label)
-	}
-	return styleSection.Render(
-		label,
-	) + " " + styleSeparator.Render(
-		strings.Repeat(paneRuleGlyph, fill),
-	)
+	return append(lines, highlight.Code(detail.ReadmeContent, name, "markdown", m.noColor)...)
 }
 
 func renderRootTreeLines(entries []domain.RootEntry, width int) []string {
@@ -214,7 +209,7 @@ func renderRootTreeLines(entries []domain.RootEntry, width int) []string {
 	lines := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		if entry.Type == "dir" {
-			label := truncateToWidth(entry.Name+"/", max(1, width))
+			label := tuikit.TruncateToWidth(entry.Name+"/", max(1, width))
 			lines = append(lines, styleRepoDir.Render(label))
 			continue
 		}
@@ -228,10 +223,13 @@ func renderRootTreeLines(entries []domain.RootEntry, width int) []string {
 		sizeW := lipgloss.Width(sizeStr)
 		nameBudget := width - sizeW - 2
 		if nameBudget < 8 {
-			lines = append(lines, styleRowName.Render(truncateToWidth(entry.Name, max(1, width))))
+			lines = append(
+				lines,
+				styleRowName.Render(tuikit.TruncateToWidth(entry.Name, max(1, width))),
+			)
 			continue
 		}
-		name := truncateToWidth(entry.Name, nameBudget)
+		name := tuikit.TruncateToWidth(entry.Name, nameBudget)
 		gap := max(2, width-lipgloss.Width(name)-sizeW)
 		lines = append(
 			lines,
@@ -239,14 +237,4 @@ func renderRootTreeLines(entries []domain.RootEntry, width int) []string {
 		)
 	}
 	return lines
-}
-
-func truncateCodeLine(line string, width int) string {
-	if width <= 0 {
-		return ""
-	}
-	if lipgloss.Width(stripANSI(line)) <= width {
-		return line
-	}
-	return lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(line)
 }

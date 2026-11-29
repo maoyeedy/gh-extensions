@@ -13,6 +13,7 @@ import (
 	"github.com/cli/go-gh/v2/pkg/api"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/ghapi"
 )
 
 type restDoer interface {
@@ -65,7 +66,7 @@ func (s *restService) ListGists(ctx context.Context) ([]domain.GistRow, error) {
 			if resp != nil && resp.Body != nil {
 				_ = resp.Body.Close()
 			}
-			return nil, normalizeError(err)
+			return nil, ghapi.NormalizeError(err, "gist")
 		}
 
 		page, linkHeader, readErr := decodeGistListResponse(resp)
@@ -75,7 +76,7 @@ func (s *restService) ListGists(ctx context.Context) ([]domain.GistRow, error) {
 		for _, item := range page {
 			all = append(all, toDomainGist(item))
 		}
-		nextPath = parseNextLink(linkHeader)
+		nextPath = ghapi.ParseNextLink(linkHeader)
 	}
 
 	return all, nil
@@ -92,15 +93,15 @@ func (s *restService) GetGist(ctx context.Context, id string) (domain.GistRow, e
 		if resp != nil && resp.Body != nil {
 			_ = resp.Body.Close()
 		}
-		return domain.GistRow{}, normalizeError(err)
+		return domain.GistRow{}, ghapi.NormalizeError(err, "gist")
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 400 {
-		return domain.GistRow{}, normalizeError(&api.HTTPError{
+		return domain.GistRow{}, ghapi.NormalizeError(&api.HTTPError{
 			StatusCode: resp.StatusCode,
 			Headers:    resp.Header,
-		})
+		}, "gist")
 	}
 
 	var item restGist
@@ -121,16 +122,16 @@ func (s *restService) DeleteGist(ctx context.Context, id string) error {
 		if resp != nil && resp.Body != nil {
 			_ = resp.Body.Close()
 		}
-		return normalizeError(err)
+		return ghapi.NormalizeError(err, "gist")
 	}
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
 	}
 	if resp != nil && resp.StatusCode >= 400 {
-		return normalizeError(&api.HTTPError{
+		return ghapi.NormalizeError(&api.HTTPError{
 			StatusCode: resp.StatusCode,
 			Headers:    resp.Header,
-		})
+		}, "gist")
 	}
 	return nil
 }
@@ -139,10 +140,10 @@ func decodeGistListResponse(resp *http.Response) ([]restGist, string, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 400 {
-		return nil, "", normalizeError(&api.HTTPError{
+		return nil, "", ghapi.NormalizeError(&api.HTTPError{
 			StatusCode: resp.StatusCode,
 			Headers:    resp.Header,
-		})
+		}, "gist")
 	}
 
 	var items []restGist
@@ -188,27 +189,4 @@ func toDomainGist(item restGist) domain.GistRow {
 		UpdatedAt:       item.UpdatedAt,
 		HTMLURL:         item.HTMLURL,
 	}
-}
-
-func parseNextLink(header string) string {
-	if header == "" {
-		return ""
-	}
-	for part := range strings.SplitSeq(header, ",") {
-		sections := strings.Split(strings.TrimSpace(part), ";")
-		if len(sections) < 2 {
-			continue
-		}
-		rawURL := strings.TrimSpace(sections[0])
-		if !strings.HasPrefix(rawURL, "<") || !strings.HasSuffix(rawURL, ">") {
-			continue
-		}
-		for _, param := range sections[1:] {
-			trimmed := strings.TrimSpace(param)
-			if trimmed == `rel="next"` || trimmed == `rel='next'` || trimmed == "rel=next" {
-				return rawURL[1 : len(rawURL)-1]
-			}
-		}
-	}
-	return ""
 }

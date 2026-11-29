@@ -24,9 +24,9 @@ func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
 	}
 	target := m.paneAt(msg.X)
 	if target == paneList {
-		return m.wheelList(dir * m.wheelStep(m.listBodyHeight()))
+		return m.wheelList(dir * wheel.Step(m.opts.WheelLines, m.listBodyHeight()))
 	}
-	m.scrollPreview(dir * m.wheelStep(m.previewBodyHeight()))
+	m.scrollPreview(dir * wheel.Step(m.opts.WheelLines, m.previewBodyHeight()))
 	return m, nil
 }
 
@@ -41,13 +41,6 @@ func (m model) paneAt(x int) pane {
 		return paneList
 	}
 	return paneDetail
-}
-
-func (m model) wheelStep(bodyHeight int) int {
-	if m.opts.WheelLines == wheel.Page {
-		return max(1, bodyHeight-1)
-	}
-	return max(1, m.opts.WheelLines)
 }
 
 func (m model) wheelList(delta int) (tea.Model, tea.Cmd) {

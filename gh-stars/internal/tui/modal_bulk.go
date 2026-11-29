@@ -9,6 +9,7 @@ import (
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 type bulkFailureState struct {
@@ -114,7 +115,7 @@ func (mo *modal) viewBulkFailure() string {
 	nwoW := mo.width - nwoPrefixW
 	for _, nwo := range failure.failedNWOs[start:end] {
 		if nwoW > 0 {
-			nwo = truncateToWidth(nwo, nwoW)
+			nwo = tuikit.TruncateToWidth(nwo, nwoW)
 		}
 		lines = append(lines, "  "+nwo)
 	}

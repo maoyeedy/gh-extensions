@@ -8,6 +8,7 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // TestFooterTwoZoneAndWidth pins the split footer contract: shared global
@@ -175,7 +176,7 @@ func TestFooterStatusToast(t *testing.T) {
 		fixedTestNow(),
 		80,
 	)
-	if want := checkGlyph + " 2 repos removed from ai-agents."; stripANSI(footer) != want {
+	if want := tuikit.CheckGlyph + " 2 repos removed from ai-agents."; stripANSI(footer) != want {
 		t.Errorf("toast = %q, want %q", stripANSI(footer), want)
 	}
 
@@ -191,7 +192,7 @@ func TestFooterStatusToast(t *testing.T) {
 		fixedTestNow(),
 		20,
 	)
-	if want := checkGlyph + " 012345678901234..."; stripANSI(footer) != want {
+	if want := tuikit.CheckGlyph + " 012345678901234..."; stripANSI(footer) != want {
 		t.Errorf("truncated toast = %q, want %q", stripANSI(footer), want)
 	}
 }
@@ -219,7 +220,7 @@ func TestFooterErrorToast(t *testing.T) {
 	if want := "error: 2 repos removed, 1 failed (a/b)"; footer != want {
 		t.Errorf("error toast = %q, want %q", footer, want)
 	}
-	if strings.Contains(footer, checkGlyph) {
+	if strings.Contains(footer, tuikit.CheckGlyph) {
 		t.Errorf("error toast = %q, must not carry the success check mark", footer)
 	}
 }
@@ -306,12 +307,12 @@ func TestPaneTitleSortChipPlacement(t *testing.T) {
 
 	// The chip sits right of the title, padded to the pane width.
 	got := paneTitle("Repos", 8, true, 23, true, "sort: stars")
-	if want := focusGlyph + " Repos (8) sort: stars"; stripANSI(got) != want {
+	if want := tuikit.FocusGlyph + " Repos (8) sort: stars"; stripANSI(got) != want {
 		t.Errorf("title with chip = %q, want %q", stripANSI(got), want)
 	}
 	// A chip that cannot fit beside the title is dropped; the row pads on.
 	got = paneTitle("Lists", 6, true, 14, true, "sort: added")
-	if want := focusGlyph + " Lists (6)   "; stripANSI(got) != want {
+	if want := tuikit.FocusGlyph + " Lists (6)   "; stripANSI(got) != want {
 		t.Errorf("title without room for chip = %q, want %q", stripANSI(got), want)
 	}
 	// Without a chip the row still fills the pane width.
@@ -322,7 +323,7 @@ func TestPaneTitleSortChipPlacement(t *testing.T) {
 	// While the pane has no data (loading, error) the title stays bare --
 	// no count claiming an empty pane.
 	got = paneTitle("Lists", 0, false, 20, true, "")
-	if want := focusGlyph + " Lists             "; stripANSI(got) != want {
+	if want := tuikit.FocusGlyph + " Lists             "; stripANSI(got) != want {
 		t.Errorf("bare title = %q, want %q", stripANSI(got), want)
 	}
 }

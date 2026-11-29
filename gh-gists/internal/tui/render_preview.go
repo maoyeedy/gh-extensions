@@ -6,7 +6,9 @@ import (
 
 	lipgloss "charm.land/lipgloss/v2"
 
-	"github.com/maoyeedy/gh-extensions/gh-gists/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/highlight"
+	"github.com/maoyeedy/gh-extensions/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) renderPreviewPane(width, height int) string {
@@ -15,7 +17,7 @@ func (m model) renderPreviewPane(width, height int) string {
 	g, ok := m.focusedGist()
 	if !ok {
 		title := stylePaneTitle.Render("Preview")
-		lines = append(lines, truncateToWidth(title, width))
+		lines = append(lines, tuikit.TruncateToWidth(title, width))
 		if m.loading {
 			lines = append(lines, styleEmptyState.Render("Loading..."))
 		} else {
@@ -31,17 +33,17 @@ func (m model) renderPreviewPane(width, height int) string {
 	visSuffix := " (" + g.Visibility() + ")"
 	spinSuffix := ""
 	if m.detailLoading[g.ID] {
-		spinSuffix = " " + spinnerFrames[m.spinnerFrame]
+		spinSuffix = " " + tuikit.SpinnerFrames[m.spinnerFrame]
 	}
 	prefixW := 0
 	if previewFocused {
 		prefixW = 2
 	}
 	titleBudget := max(1, width-prefixW-lipgloss.Width(visSuffix)-lipgloss.Width(spinSuffix))
-	titleText := truncateToWidth(g.DisplayTitle(), titleBudget)
+	titleText := tuikit.TruncateToWidth(g.DisplayTitle(), titleBudget)
 	var header string
 	if previewFocused {
-		header = stylePaneTitleFocused.Render(focusGlyph + " " + titleText)
+		header = stylePaneTitleFocused.Render(tuikit.FocusGlyph + " " + titleText)
 	} else {
 		header = stylePaneTitle.Render(titleText)
 	}
@@ -50,7 +52,10 @@ func (m model) renderPreviewPane(width, height int) string {
 		header = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(header)
 	}
 	lines = append(lines, header)
-	lines = append(lines, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, width))))
+	lines = append(
+		lines,
+		styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, width))),
+	)
 
 	var parts []string
 	switch len(g.Files) {
@@ -78,13 +83,15 @@ func (m model) renderPreviewPane(width, height int) string {
 	subLineIdx := -1
 	subPlain := ""
 	if len(parts) > 0 {
-		subPlain = truncateToWidth(strings.Join(parts, "  "), width)
+		subPlain = tuikit.TruncateToWidth(strings.Join(parts, "  "), width)
 		subLineIdx = len(lines)
 		lines = append(lines, stylePaneSubtitle.Render(subPlain))
 	}
 
 	if detailErr, hasErr := m.detailErr[g.ID]; hasErr {
-		lines = append(lines, strings.Split(renderPaneError(detailErr.Error(), width), "\n")...)
+		lines = append(
+			lines,
+			strings.Split(tuikit.RenderPaneError(detailErr.Error(), width), "\n")...)
 	} else if m.detailLoading[g.ID] && !m.hasCachedDetail(g.ID) {
 		lines = append(lines, styleEmptyState.Render("Loading file content..."))
 	} else {
@@ -104,7 +111,7 @@ func (m model) renderPreviewPane(width, height int) string {
 				}
 			}
 			for i := off; i < end; i++ {
-				lines = append(lines, truncateCodeLine(codeLines[i], width))
+				lines = append(lines, tuikit.TruncateCodeLine(codeLines[i], width))
 			}
 		}
 	}
@@ -135,37 +142,15 @@ func (m model) previewCodeLines(width int) []string {
 			if i > 0 {
 				lines = append(lines, "")
 			}
-			lines = append(lines, renderSectionRule(f.Filename, width))
+			lines = append(lines, tuikit.RenderSectionRule(f.Filename, width))
 		}
 		if f.Truncated {
-			lines = append(lines, styleWarning.Render(truncateToWidth(truncatedBanner, width)))
+			lines = append(
+				lines,
+				styleWarning.Render(tuikit.TruncateToWidth(truncatedBanner, width)),
+			)
 		}
-		lines = append(lines, highlightCode(f.Content, f.Filename, f.Language, m.noColor)...)
+		lines = append(lines, highlight.Code(f.Content, f.Filename, f.Language, m.noColor)...)
 	}
 	return lines
-}
-
-// renderSectionRule renders a bold section name followed by a faint rule that
-// fills the pane width.
-func renderSectionRule(name string, width int) string {
-	label := truncateToWidth(name, max(1, width))
-	fill := width - lipgloss.Width(label) - 1
-	if fill < 1 {
-		return styleSection.Render(label)
-	}
-	return styleSection.Render(
-		label,
-	) + " " + styleSeparator.Render(
-		strings.Repeat(paneRuleGlyph, fill),
-	)
-}
-
-func truncateCodeLine(line string, width int) string {
-	if width <= 0 {
-		return ""
-	}
-	if lipgloss.Width(stripANSI(line)) <= width {
-		return line
-	}
-	return lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(line)
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/ghapi"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -47,7 +48,7 @@ func (s *graphQLService) ListStarLists(
 			); err != nil {
 				return nil, pageInfo{}, fmt.Errorf(
 					"GitHub GraphQL request failed: %w",
-					normalizeError(err),
+					ghapi.NormalizeError(err, "GitHub resource"),
 				)
 			}
 			pi := result.Viewer.Lists.PageInfo
@@ -90,7 +91,7 @@ func (s *graphQLService) ListRepositories(
 			); err != nil {
 				return nil, pageInfo{}, fmt.Errorf(
 					"GitHub GraphQL request failed: %w",
-					normalizeError(err),
+					ghapi.NormalizeError(err, "GitHub resource"),
 				)
 			}
 			if result.Node == nil || result.Node.Typename != "UserList" ||
@@ -166,7 +167,7 @@ func (s *graphQLService) ListStarredRepositories(
 			); err != nil {
 				return nil, pageInfo{}, fmt.Errorf(
 					"GitHub GraphQL request failed: %w",
-					normalizeError(err),
+					ghapi.NormalizeError(err, "GitHub resource"),
 				)
 			}
 
@@ -219,7 +220,10 @@ func (s *graphQLService) GetRepositoryID(
 	var result getRepositoryIDResponse
 	variables := map[string]any{"owner": owner, "name": name}
 	if err := s.client.DoWithContext(ctx, getRepositoryIDQuery, variables, &result); err != nil {
-		return "", fmt.Errorf("GitHub GraphQL request failed: %w", normalizeError(err))
+		return "", fmt.Errorf(
+			"GitHub GraphQL request failed: %w",
+			ghapi.NormalizeError(err, "GitHub resource"),
+		)
 	}
 	if result.Repository == nil || result.Repository.ID == "" {
 		return "", fmt.Errorf("repository %q not found", nameWithOwner)
@@ -246,23 +250,13 @@ func (s *graphQLService) GetRepositoryMemberships(
 	group.SetLimit(5)
 	for _, list := range lists {
 		group.Go(func() error {
-			var repos []domain.Repository
-			var err error
-			for attempt := range 3 {
-				repos, err = s.ListRepositories(groupCtx, list.ID)
-				if err == nil || !isTransientGraphQLError(err) {
-					break
-				}
-				if attempt < 2 {
-					delay := retryAfterDelay(err)
-					if delay == 0 {
-						delay = backoffWithJitter(time.Second, attempt)
-					}
-					if sleepErr := sleepWithContext(groupCtx, delay); sleepErr != nil {
-						return sleepErr
-					}
-				}
-			}
+			repos, err := ghapi.Do(groupCtx, ghapi.RetryConfig{
+				MaxAttempts: 3,
+				BaseDelay:   time.Second,
+				IsTransient: ghapi.IsTransientGraphQLError,
+			}, func() ([]domain.Repository, error) {
+				return s.ListRepositories(groupCtx, list.ID)
+			})
 			if err != nil {
 				return err
 			}
@@ -321,7 +315,10 @@ func (s *graphQLService) execMutation(
 	}
 	var result map[string]any
 	if err := s.client.DoWithContext(ctx, query, variables, &result); err != nil {
-		return fmt.Errorf("GitHub GraphQL request failed: %w", normalizeError(err))
+		return fmt.Errorf(
+			"GitHub GraphQL request failed: %w",
+			ghapi.NormalizeError(err, "GitHub resource"),
+		)
 	}
 	return nil
 }

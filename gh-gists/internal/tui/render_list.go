@@ -7,11 +7,10 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 const (
-	paneRuleGlyph      = "\u2500"
-	focusGlyph         = "\u25b8"
 	visibilityColWidth = 6
 	minListVisWidth    = 34
 )
@@ -22,7 +21,7 @@ func (m model) renderListPane(width, height int) string {
 	titleText := fmt.Sprintf("Gists (%d)", len(m.filtered))
 	var title string
 	if m.activePane == paneList {
-		title = stylePaneTitleFocused.Render(focusGlyph + " " + titleText)
+		title = stylePaneTitleFocused.Render(tuikit.FocusGlyph + " " + titleText)
 	} else {
 		title = stylePaneTitleDim.Render("  " + titleText)
 	}
@@ -30,7 +29,7 @@ func (m model) renderListPane(width, height int) string {
 		title += " " + styleChecked.Render(fmt.Sprintf("[%d selected]", len(m.selected)))
 	}
 	if m.loading || m.deleting {
-		title += " " + stylePaneSubtitle.Render(spinnerFrames[m.spinnerFrame])
+		title += " " + stylePaneSubtitle.Render(tuikit.SpinnerFrames[m.spinnerFrame])
 	}
 	if lipgloss.Width(title) > width && width > 0 {
 		title = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(title)
@@ -39,16 +38,19 @@ func (m model) renderListPane(width, height int) string {
 
 	if m.searchActive {
 		prompt := styleSearchPrompt.Render("/ ") + m.searchQuery + "_"
-		lines = append(lines, truncateToWidth(prompt, width))
+		lines = append(lines, tuikit.TruncateToWidth(prompt, width))
 	} else {
-		lines = append(lines, styleSeparator.Render(strings.Repeat(paneRuleGlyph, max(1, width))))
+		lines = append(
+			lines,
+			styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, width))),
+		)
 	}
 
 	bodyH := max(1, height-len(lines))
 
 	switch {
 	case m.err != nil:
-		lines = append(lines, strings.Split(renderPaneError(m.err.Error(), width), "\n")...)
+		lines = append(lines, strings.Split(tuikit.RenderPaneError(m.err.Error(), width), "\n")...)
 	case m.loading && len(m.gists) == 0:
 		lines = append(lines, styleEmptyState.Render("Loading gists..."))
 	case len(m.filtered) == 0:
@@ -59,7 +61,7 @@ func (m model) renderListPane(width, height int) string {
 		case m.filterMode != app.FilterAll:
 			msg = fmt.Sprintf("No %s gists.", m.filterMode.Label())
 		}
-		lines = append(lines, styleEmptyState.Render(truncateToWidth(msg, width)))
+		lines = append(lines, styleEmptyState.Render(tuikit.TruncateToWidth(msg, width)))
 	default:
 		start := m.listOffset
 		end := min(len(m.filtered), m.listOffset+bodyH)
@@ -103,9 +105,9 @@ func (m model) renderListRow(idx, width int, showVis bool) string {
 		return styleRowName.Render(text)
 	}
 
-	prefixW := lipgloss.Width(stripANSI(prefix)) + lipgloss.Width(stripANSI(check))
+	prefixW := lipgloss.Width(tuikit.StripANSI(prefix)) + lipgloss.Width(tuikit.StripANSI(check))
 	if !showVis {
-		title := truncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
+		title := tuikit.TruncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
 		return prefix + check + renderTitle(title)
 	}
 
@@ -116,15 +118,15 @@ func (m model) renderListRow(idx, width int, showVis bool) string {
 		rightCore = styleRowSecret.Render(fmt.Sprintf("%-*s", visibilityColWidth, "secret"))
 	}
 
-	rightW := lipgloss.Width(stripANSI(rightCore))
+	rightW := lipgloss.Width(tuikit.StripANSI(rightCore))
 	nameBudget := width - prefixW - rightW - 1
 	if nameBudget < 8 {
 		// Drop visibility cleanly on very narrow widths so titles stay readable.
-		title := truncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
+		title := tuikit.TruncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
 		return prefix + check + renderTitle(title)
 	}
 
-	title := truncateToWidth(g.DisplayTitle(), nameBudget)
-	gap := max(1, width-prefixW-lipgloss.Width(stripANSI(title))-rightW)
+	title := tuikit.TruncateToWidth(g.DisplayTitle(), nameBudget)
+	gap := max(1, width-prefixW-lipgloss.Width(tuikit.StripANSI(title))-rightW)
 	return prefix + check + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
 }

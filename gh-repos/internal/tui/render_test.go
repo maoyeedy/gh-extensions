@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
@@ -27,20 +28,20 @@ func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
 		if !strings.Contains(view, "cmd/") || !strings.Contains(view, "go.mod") {
 			t.Fatalf("expected root file tree in preview:\n%s", view)
 		}
-		if !strings.Contains(view, "README.md "+paneRuleGlyph) ||
+		if !strings.Contains(view, "README.md "+tuikit.PaneRuleGlyph) ||
 			!strings.Contains(view, "Usage instructions.") {
 			t.Fatalf("expected README section below the file tree:\n%s", view)
 		}
 		if strings.Contains(view, "[Files") || strings.Contains(view, "tab switch") {
 			t.Fatalf("preview must not render tabs or a tab hint:\n%s", view)
 		}
-		if !strings.Contains(view, paneSeparatorGlyph) {
+		if !strings.Contains(view, tuikit.PaneSeparatorGlyph) {
 			t.Fatalf("expected vertical separator in 100x24 layout")
 		}
 
 		// Right-pane header rows stay fixed: title, rule, meta, description, body.
 		pLines := strings.Split(stripANSI(m.renderPreviewPane(60, 12)), "\n")
-		if !strings.HasPrefix(pLines[1], paneRuleGlyph) {
+		if !strings.HasPrefix(pLines[1], tuikit.PaneRuleGlyph) {
 			t.Fatalf("right pane line 1 = %q, want horizontal rule", pLines[1])
 		}
 		if !strings.Contains(pLines[2], "pushed 2h ago") {
@@ -86,7 +87,7 @@ func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
 
 		m := newLoadedModel(t, sampleRepoService(), 60, 24)
 		listView := stripANSI(m.renderContent())
-		if strings.Contains(listView, paneSeparatorGlyph) {
+		if strings.Contains(listView, tuikit.PaneSeparatorGlyph) {
 			t.Fatalf("60x24 should use single-pane layout without separator")
 		}
 		if !strings.Contains(listView, "Repos (3)") {
@@ -180,8 +181,8 @@ func TestFooterAndStatusContract(t *testing.T) {
 				80,
 			),
 		)
-		if !strings.HasPrefix(okToast, checkGlyph+" ") {
-			t.Fatalf("success toast = %q, want prefix %q", okToast, checkGlyph+" ")
+		if !strings.HasPrefix(okToast, tuikit.CheckGlyph+" ") {
+			t.Fatalf("success toast = %q, want prefix %q", okToast, tuikit.CheckGlyph+" ")
 		}
 
 		errToast := stripANSI(
@@ -241,7 +242,7 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 	if !strings.HasPrefix(previewLines[0], "alice/alpha (public)") {
 		t.Fatalf("unfocused preview title = %q, want flush-left prefix", previewLines[0])
 	}
-	if !strings.HasPrefix(previewLines[1], paneRuleGlyph) {
+	if !strings.HasPrefix(previewLines[1], tuikit.PaneRuleGlyph) {
 		t.Fatalf("preview line 1 = %q, want horizontal rule", previewLines[1])
 	}
 	if previewLines[3] != "(no description)" {
