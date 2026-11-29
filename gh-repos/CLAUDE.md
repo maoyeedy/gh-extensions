@@ -1,22 +1,8 @@
-# gh-repos Guidelines
+# gh-repos
 
-## Extension Invariants
-
-- Follow `../docs/architecture.md` (`internal/domain` owns `RepoRow`, `RootEntry`, `RepoDetail`, and typed errors; `githubapi.Service` is the sole REST API boundary).
-- Maintain the decorator chain `cacheService -> lazyService -> RetryService -> restService`; `app.RepoService.Invalidate()` delegates to `svc.(interface{ Invalidate() })`.
-
-## Package Map
-
-| Package | Owns | Does Not Own |
-|---|---|---|
-| `main` | Entrypoint, TTY/arg guard, dependency wiring | Business logic, UI rendering |
-| `domain` | `RepoRow`, `RootEntry`, `RepoDetail`, typed errors | API calls, rendering |
-| `app` | Fetch, filter/token parsing, cache coordination | Rendering, HTTP |
-| `githubapi` | REST pagination, lazy detail fetch, cache, retry (read-only) | UI rendering |
-| `tui` | Bubble Tea v2 / Lip Gloss v2 browser, `chroma`, keys, sort, modals | API calls, CLI args |
-| `humanize` | Relative ages, file size formatting, star counts | API calls, styling |
-
-## Agent References
-
-- `docs/agents/api.md` -- REST pagination, concurrent detail fetch, `app` orchestration, and extension-local checklist.
-- `docs/agents/tui.md` -- visibility tags, sort/filter chips, stacked files + README preview, and deltas from `../docs/tui-conventions.md`.
+- `domain` owns `RepoRow`, `RootEntry`, and `RepoDetail`; `githubapi.Service` is read-only (no delete or archive endpoints), paginates `GET user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=100` via `ghapi.ParseNextLink`, and treats HTTP 404 on `/readme` and `/contents` as empty state.
+- `app.RepoService` owns `is:*` and `lang:*` filter token parsing; `f` cycles `all` -> `public` -> `private` -> `fork` -> `archived` (index 1 must stay `public` because `scripts/readme-shots.sh` sends `fss`).
+- List rows show title plus flush-right `EffectiveVisibility()` (`minListVisWidth = 34`); `fork` and `archived` badges render on the right-pane metadata line.
+- Preview is one scroll: root file tree first, then `README.md \u2500\u2500\u2500` (`tuikit.RenderSectionRule`) and `highlight.Code` output, with a `> 1 MB` truncation banner as a body line under the README rule.
+- Right-pane header keeps 4 fixed rows (title, horizontal rule, metadata with flush-right scroll pos, fixed description reserving `(no description)` when empty) so `previewBodyHeight()` matches `renderPreviewPane()` without body jump; `filter:` and `search:` chips stay in the top header so `Repos (N)` + `sort:` stays visible.
+- Star contrast tiers: `0` uses `stylePaneSubtitle`, `1-9` uses `styleRepoStars`, `>=10` uses `styleRepoStarsHigh`.
