@@ -15,7 +15,6 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 ## Architecture and layout
 
 - Keep shared zero-domain packages under `internal/` at repo root (`clipboard`, `wheel`, `humanize`, `highlight`, `gherrors`, `ghapi`, `tuikit`); keep each extension self-contained under `gh-<name>/`.
-- Follow `docs/new-extension.md` when scaffolding a new `gh-<name>` extension.
 - Delegate authentication exclusively to `gh`; never store or forward tokens.
 - Keep all tracked files strictly ASCII with a single trailing newline because `.githooks/pre-commit` rejects non-ASCII bytes.
 

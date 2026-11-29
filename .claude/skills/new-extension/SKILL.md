@@ -1,7 +1,15 @@
+---
+name: new-extension
+description: Scaffold and register a new gh-<name> extension in this monorepo. Manual, rarely run.
+disable-model-invocation: true
+argument-hint: <name>
+---
+
 # Adding a New Extension
 
-`justfile`, `.gitignore`, and `.github/workflows/ci.yml` auto-discover every `./gh-<name>/main.go` directory. Follow this flat checklist to add a new `gh-<name>` extension.
+`justfile`, `.gitignore`, and `.github/workflows/ci.yml` auto-discover every `./gh-<name>/main.go` directory. Follow this flat checklist to add a new `gh-<name>` extension; `<name>` comes from the skill argument.
 
+0. Before scaffolding, check every step below against the current repo (the newest `gh-*`, `justfile`, `.github/workflows/release.yml`, `.githooks/commit-msg`, `scripts/snap.sh`, `scripts/readme-shots.sh`). Fix this skill first where it drifted, then follow it.
 1. Pick `<name>` so `gh <name>` does not collide with a built-in `gh` command (for example `gh repos` vs `gh repo`).
 2. Scaffold `gh-<name>/` (`main.go` plus `internal/{domain,githubapi,app,tui}`) following `docs/architecture.md`, `docs/tui/README.md`, and `.claude/rules/tests.md`, reusing root `internal/{clipboard,wheel,humanize,highlight,gherrors,ghapi,tuikit}` and using `gh-gists/` or `gh-repos/` as the two-pane reference. Keep every tracked file strictly ASCII (use Go `\uXXXX` escapes for UI glyphs) with one trailing newline.
 3. Add extension docs: `gh-<name>/CLAUDE.md` (extension-specific invariants and caveats only) and `gh-<name>/README.md` (following `.claude/rules/readme-extension.md`). Generate the README image with `just readme-shots gh-<name>`, adding a ready marker in `scripts/snap.sh` and, if the extension shows private data, a public-filter key in `scripts/readme-shots.sh`.
