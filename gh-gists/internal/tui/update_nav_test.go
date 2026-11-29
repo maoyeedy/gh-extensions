@@ -119,4 +119,27 @@ func TestNavigationAndSearch(t *testing.T) {
 			t.Fatalf("ctrl+q cmd did not produce tea.QuitMsg")
 		}
 	})
+
+	t.Run("j and k type into search query while arrows navigate", func(t *testing.T) {
+		t.Parallel()
+
+		m := newLoadedModel(t, sampleGistService(), 100, 24)
+		m = updateWithMsg(t, m, keyMsg("/"))
+		m = updateWithMsg(t, m, keyMsg("down"))
+		if m.listCursor != 1 {
+			t.Fatalf("cursor after down in search = %d, want 1", m.listCursor)
+		}
+		m = updateWithMsg(t, m, keyMsg("up"))
+		if m.listCursor != 0 {
+			t.Fatalf("cursor after up in search = %d, want 0", m.listCursor)
+		}
+		m = updateWithMsg(t, m, keyMsg("j"))
+		m = updateWithMsg(t, m, keyMsg("k"))
+		if m.searchQuery != "jk" {
+			t.Fatalf("searchQuery = %q, want %q", m.searchQuery, "jk")
+		}
+		if m.listCursor != 0 {
+			t.Fatalf("cursor moved while typing j/k in search: got %d, want 0", m.listCursor)
+		}
+	})
 }

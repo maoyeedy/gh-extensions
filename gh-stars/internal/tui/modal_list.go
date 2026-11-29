@@ -26,7 +26,7 @@ func newDeleteListModal(
 		kind:  modalConfirmDelete,
 		title: "Delete List",
 		body: fmt.Sprintf(
-			"Delete %q? %s will be removed from this list.",
+			"Delete %q? %s will be removed from this list.\nThis cannot be undone.",
 			list.Name,
 			repoCountLabel(list.RepoCount),
 		),

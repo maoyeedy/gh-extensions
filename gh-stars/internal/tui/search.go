@@ -48,7 +48,7 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	// Pass navigation keys to handleKey so arrows/PgDn still work.
-	if tuikit.Matches(msg, keys.Up) || tuikit.Matches(msg, keys.Down) ||
+	if msg.Code == tea.KeyUp || msg.Code == tea.KeyDown ||
 		tuikit.Matches(msg, keys.PgUp) || tuikit.Matches(msg, keys.PgDn) ||
 		tuikit.Matches(msg, keys.Home) || tuikit.Matches(msg, keys.End) {
 		return m.handleKey(msg)

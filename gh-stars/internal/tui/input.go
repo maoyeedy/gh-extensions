@@ -101,9 +101,7 @@ func (m model) handleCopyURL() (tea.Model, tea.Cmd) {
 		target = "repo"
 	}
 	if url == "" {
-		// Refusals the user cannot act on stay plain toasts; only an action
-		// the user asked for that failed gets the red "error:" toast.
-		cmd := m.setStatus(fmt.Sprintf("No URL for this %s.", target), false)
+		cmd := m.setStatus(fmt.Sprintf("No URL for this %s.", target), true)
 		return m, cmd
 	}
 	if m.copyClipboard != nil {
@@ -132,8 +130,7 @@ func (m model) handleDelete() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if !canMutate(*m.focusedList) {
-		// A refusal the user cannot act on stays a plain toast.
-		cmd := m.setStatus("Cannot remove repos from Unlisted.", false)
+		cmd := m.setStatus("Cannot remove repos from Unlisted.", true)
 		return m, cmd
 	}
 	if len(m.selected) > 0 {
@@ -182,7 +179,6 @@ func canMutate(list domain.StarList) bool {
 }
 
 func (m model) announceListMutationBlocked(list domain.StarList) (model, tea.Cmd) {
-	// A refusal the user cannot act on stays a plain toast.
-	cmd := m.setStatus(list.Name+" is a virtual list and cannot be deleted.", false)
+	cmd := m.setStatus(list.Name+" is a virtual list and cannot be deleted.", true)
 	return m, cmd
 }

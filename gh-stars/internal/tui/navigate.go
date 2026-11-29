@@ -80,16 +80,32 @@ func (m model) handleEnd() (tea.Model, tea.Cmd) {
 }
 
 func (m model) handleBack() (tea.Model, tea.Cmd) {
-	// Clear selection first if any; second Esc then moves back to lists.
-	// Esc at root (paneList) is a safe no-op and never quits.
+	if m.activePane == paneList {
+		if len(m.selected) > 0 {
+			m.activePane = paneDetail
+			return m, nil
+		}
+		if m.listSearchQuery != "" {
+			m.listSearchQuery = ""
+			m.listCursor = 0
+			m.listOffset = 0
+			m = m.rebuildDisplayed()
+			return m, nil
+		}
+		return m, nil
+	}
+	if m.repoSearchQuery != "" {
+		m.repoSearchQuery = ""
+		m.repoCursor = 0
+		m.repoOffset = 0
+		m = m.rebuildDisplayed()
+		return m, nil
+	}
 	if len(m.selected) > 0 {
 		m.selected = nil
 		return m, nil
 	}
-	if m.activePane == paneDetail {
-		m.activePane = paneList
-		return m, nil
-	}
+	m.activePane = paneList
 	return m, nil
 }
 

@@ -70,6 +70,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		})
 
 	case tea.KeyPressMsg:
+		if tuikit.Matches(msg, keys.Quit) {
+			return m, tea.Quit
+		}
 		if m.modal != nil {
 			updated, cmd := m.modal.update(msg)
 			if updated == nil && cmd != nil {

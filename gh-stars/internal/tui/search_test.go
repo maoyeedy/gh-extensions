@@ -200,3 +200,64 @@ func TestSearchWhileFilterActiveActionKeys(t *testing.T) {
 		t.Error("expected modal to open when pressing ctrl+d with filter active")
 	}
 }
+
+func TestSearchAcceptsJKAndEscClearsCommittedQuery(t *testing.T) {
+	t.Parallel()
+
+	for _, paneCase := range []struct {
+		name string
+		pane pane
+	}{
+		{name: "list pane", pane: paneList},
+		{name: "repo pane", pane: paneDetail},
+	} {
+		t.Run(paneCase.name, func(t *testing.T) {
+			t.Parallel()
+			m := newLoadedModelWithRepos(t, threeListsSvc())
+			m.activePane = paneCase.pane
+			if paneCase.pane == paneDetail {
+				m.focusedList = &m.lists[0]
+			}
+
+			m = updateWithMsg(m, keyPress('/'))
+			m = updateWithMsg(m, specialKey(tea.KeyDown))
+			if paneCase.pane == paneList && m.listCursor != 1 {
+				t.Fatalf("listCursor after down = %d, want 1", m.listCursor)
+			}
+			if paneCase.pane == paneDetail && m.repoCursor != 1 {
+				t.Fatalf("repoCursor after down = %d, want 1", m.repoCursor)
+			}
+			m = updateWithMsg(m, specialKey(tea.KeyUp))
+
+			m = updateWithMsg(m, keyPress('j'))
+			m = updateWithMsg(m, keyPress('k'))
+
+			if paneCase.pane == paneList {
+				if m.listSearchQuery != "jk" {
+					t.Fatalf("listSearchQuery = %q, want %q", m.listSearchQuery, "jk")
+				}
+				if m.listCursor != 0 {
+					t.Fatalf("listCursor moved while typing j/k: got %d, want 0", m.listCursor)
+				}
+			} else {
+				if m.repoSearchQuery != "jk" {
+					t.Fatalf("repoSearchQuery = %q, want %q", m.repoSearchQuery, "jk")
+				}
+				if m.repoCursor != 0 {
+					t.Fatalf("repoCursor moved while typing j/k: got %d, want 0", m.repoCursor)
+				}
+			}
+
+			// Commit search with Enter, then clear committed query with Esc.
+			m = updateWithMsg(m, specialKey(tea.KeyEnter))
+			m = updateWithMsg(m, specialKey(tea.KeyEscape))
+			if m.listSearchQuery != "" || m.repoSearchQuery != "" {
+				t.Fatalf(
+					"Esc should clear committed search query, got list=%q repo=%q",
+					m.listSearchQuery,
+					m.repoSearchQuery,
+				)
+			}
+		})
+	}
+}

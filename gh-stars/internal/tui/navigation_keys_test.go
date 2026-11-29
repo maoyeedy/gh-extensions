@@ -257,6 +257,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 		listCursor int
 		wantCopied string
 		wantToast  string
+		wantIsErr  bool
 	}{
 		{
 			name:       "list pane copies list URL",
@@ -264,6 +265,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			listCursor: 1, // UL_1
 			wantCopied: "https://example.com/1",
 			wantToast:  "Copied list URL.",
+			wantIsErr:  false,
 		},
 		{
 			name:       "repo pane copies repo URL",
@@ -271,6 +273,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			listCursor: 1,
 			wantCopied: "https://github.com/owner/b-repo",
 			wantToast:  "Copied repo URL.",
+			wantIsErr:  false,
 		},
 		{
 			name:       "virtual unlisted list has no URL",
@@ -278,6 +281,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			listCursor: 0, // Unlisted
 			wantCopied: "",
 			wantToast:  "No URL for this list.",
+			wantIsErr:  true,
 		},
 	}
 	for _, tt := range tests {
@@ -300,6 +304,9 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			}
 			if m2.statusMsg != tt.wantToast {
 				t.Errorf("statusMsg = %q, want %q", m2.statusMsg, tt.wantToast)
+			}
+			if m2.statusIsErr != tt.wantIsErr {
+				t.Errorf("statusIsErr = %v, want %v", m2.statusIsErr, tt.wantIsErr)
 			}
 		})
 	}

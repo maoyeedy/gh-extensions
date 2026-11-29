@@ -106,9 +106,9 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case msg.String() == "enter":
 		m.searchActive = false
 		return m, nil
-	case tuikit.Matches(msg, keys.Up):
+	case msg.Code == tea.KeyUp:
 		return m.moveList(-1)
-	case tuikit.Matches(msg, keys.Down):
+	case msg.Code == tea.KeyDown:
 		return m.moveList(1)
 	case msg.String() == "backspace":
 		if len(m.searchQuery) > 0 {

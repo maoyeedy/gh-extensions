@@ -27,6 +27,9 @@ func TestDeleteListModalConfirmYesNo(t *testing.T) {
 	if m.modal.kind != modalConfirmDelete {
 		t.Errorf("modal.kind = %v, want modalConfirmDelete", m.modal.kind)
 	}
+	if !strings.Contains(m.modal.body, "This cannot be undone.") {
+		t.Errorf("modal.body = %q, want irreversibility notice", m.modal.body)
+	}
 
 	// Enter must NOT confirm destructive deletion.
 	mEnter := updateWithMsg(m, specialKey(tea.KeyEnter))
@@ -87,5 +90,27 @@ func TestDeleteListVirtualBlocked(t *testing.T) {
 	}
 	if !strings.Contains(m2.statusMsg, "virtual list") {
 		t.Errorf("statusMsg = %q, want virtual list notice", m2.statusMsg)
+	}
+	if !m2.statusIsErr {
+		t.Error("statusIsErr = false, want true for virtual list refusal toast")
+	}
+}
+
+func TestQuitWorksWhileModalOpen(t *testing.T) {
+	t.Parallel()
+
+	for _, key := range []rune{'q', 'c'} {
+		m := newLoadedModel(t, threeListsSvc())
+		m = updateWithMsg(m, keyPress('?'))
+		if m.modal == nil {
+			t.Fatal("expected help modal to open")
+		}
+		_, cmd := m.Update(ctrlKey(key))
+		if cmd == nil {
+			t.Fatalf("ctrl+%c while modal open should return quit cmd", key)
+		}
+		if _, ok := cmd().(tea.QuitMsg); !ok {
+			t.Fatalf("ctrl+%c while modal open did not return tea.QuitMsg", key)
+		}
 	}
 }
