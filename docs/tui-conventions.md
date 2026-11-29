@@ -2,7 +2,7 @@
 
 Applies to `gh-gists`, `gh-repos`, and `gh-stars`: the hand-rolled Bubble Tea v2 / Lip Gloss v2 browsers in this monorepo. It owns everything the extensions must render and respond to identically. Each extension's `internal/tui` and keymap are the implementation; this file is the contract.
 
-Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-facing string in either extension.
+Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-facing string in any extension.
 
 ## Product shape
 
@@ -29,7 +29,7 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 - Keep detail/preview header regions a fixed row count across items (for example, always reserve 1 description row in `gh-repos` with faint `(no description)` when empty) so body lines never jump vertically while scanning the list.
 - Preview bodies are one scroll, never tabs. Stack every section in reading order under a section rule (bold name + faint `\u2500` fill): gh-repos shows the root file tree, then the README; a multi-file gist shows each file in order (a single-file gist renders bare). The scroll position `N-M/T` sits flush-right on the metadata line and drops first. No tab strip, no `tab` key, no inline key hint inside a pane.
 - No fullscreen mode. The preview pane is wide enough to read; below 72 columns the single-pane fallback already gives it the full width.
-- Scroll offset math must use the exact row count the renderer reserves (header, pane title, search bar/rule, tab strip, banner). A guessed height drifts the cursor off-screen.
+- Scroll offset math must use the exact row count the renderer reserves (header, pane title, search bar/rule, banner). A guessed height drifts the cursor off-screen.
 
 ## Keymap
 
@@ -104,4 +104,5 @@ Read it before changing `internal/tui`, adding a key, a modal, a hint or a user-
 
 - Test state transitions and key dispatch without a terminal; assert rendered frames only for what the contract pins (hint lines, floor notice, truncation, colour balance).
 - Every pinned string and breakpoint in this file gets a test in the extension that implements it.
-- Golden widths to cover: 100, 80, 60, 40, and 39x19. Below 72 must be single-pane; 40 must not be the floor notice; 39x19 must be.- No blocking I/O in the update or render path; every fetch, clipboard write and process launch is a command.
+- Golden widths to cover: 100, 80, 60, 40, and 39x19. Below 72 must be single-pane; 40 must not be the floor notice; 39x19 must be.
+- No blocking I/O in the update or render path; every fetch, clipboard write and process launch is a command.

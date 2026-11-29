@@ -28,7 +28,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 - Run `just lint && just check && just hooks-check` as the final verification gate before committing.
 - After changing an extension, run `just install gh-<name>` yourself so the user can test the working tree right away; never ask them to build or install.
 - After a layout change, also run `just snap gh-<name>` (VHS on the real account at 160x45 and 80x24; needs `vhs` and `ttyd`) and read the last frame of each `.txt` for alignment; open the `.png` only for colour or style.
-- Regenerate README images (`gh-<name>/assets/screenshot.png`) with `just readme-shots`; it filters gists and repos to public rows, so still check each image before committing.
+- Regenerate README images (`gh-<name>/assets/screenshot.png`) with `just readme-shots`; it filters gists and repos to public rows and sorts repos by stars, so still check each image before committing.
 - Keep the golangci-lint pin in `.golangci-lint-version` (CI reads it, `just lint` enforces local parity via `just tool-check`); bump local and CI together.
 - Write Conventional Commits: the type set is enforced by `.githooks/commit-msg`; the scope is freeform, preferring `gists`, `stars`, `repos`, `shared`, `docs`, `ci`, `deps`, or `just`.
 - Tag releases as `gh-<name>/vX.Y.Z` (or run the Release workflow manually) to cross-compile and publish assets to `maoyeedy/gh-<name>` via `RELEASE_TOKEN`.

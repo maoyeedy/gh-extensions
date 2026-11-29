@@ -74,7 +74,7 @@ Sleep 1s
 Type "   gh $name"
 Enter
 Wait+Screen@30s /$ready/
-$([ -n "$keys" ] && printf 'Type "%s"\nSleep 3s\nWait+Screen@30s /%s/\n' "$keys" "$ready")
+$([ -n "$keys" ] && printf 'Type "%s"\nPageUp 5\nSleep 3s\nWait+Screen@30s /%s/\n' "$keys" "$ready")
 Sleep 2s
 $shot_line
 Sleep 1s
@@ -82,7 +82,13 @@ EOF
   if [ "$svg" -eq 1 ]; then
     (cd "$out" && vhs-go --svg-static --svg-no-cursor "$base.tape" >/dev/null)
     # resvg renders the single final frame at the capture's natural size.
-    resvg "$out/$base.svg" "$out/$base.png" 2>/dev/null
+    resvg_err=$(resvg "$out/$base.svg" "$out/$base.png" 2>&1) || {
+      printf '%s\n' "$resvg_err" >&2
+      exit 1
+    }
+    if [ -n "$resvg_err" ]; then
+      printf '%s\n' "$resvg_err" | grep -v -E 'The @keyframes rule is not supported|mstmc\.ttf' >&2 || true
+    fi
     rm -f "$out/$base.svg"
   else
     (cd "$out" && vhs "$base.tape" >/dev/null)

@@ -3,7 +3,7 @@
 #
 # Usage: readme-shots.sh [all|gh-<name>...]
 # Captures the installed extension against your real account at 120x32, so
-# gists and repos press f once to show public rows only.
+# gists presses f (public) and repos presses fss (public, sorted by stars).
 set -eu
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -33,7 +33,10 @@ selected=$("$here/_ext-validate.sh" "${@:-all}")
 for ext in $selected; do
   name=${ext#gh-}
   keys=""
-  case "$name" in gists | repos) keys=f ;; esac
+  case "$name" in
+    gists) keys=f ;;
+    repos) keys=fss ;;
+  esac
   tmp=$("$here/snap.sh" "$ext" 120x32 --font $capture_font --keys "$keys" | tail -n 1)
   mkdir -p "$ext/assets"
   shot=$ext/assets/screenshot.png
@@ -57,7 +60,7 @@ for ext in $selected; do
     -colors 256 -dither None -define png:compression-level=9 \
     "$shot"
   rm -f "$content"
-  rm -rf "$tmp"
   oxipng -q -o max -Z --strip safe "$shot"
+  rm -rf "$tmp" 2>/dev/null || true
   echo "$shot"
 done
