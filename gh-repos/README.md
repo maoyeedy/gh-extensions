@@ -32,7 +32,7 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 | `home` / `end` | Jump to top / bottom |
 | `/` | Live-filter repos (`is:public`, `is:private`, `is:internal`, `is:archived`, `is:active`, `is:fork`, `is:source`, `lang:<name>`, or substring) |
 | `s` | Cycle sort order (`pushed`, `updated`, `stars`, `name`, `language`) |
-| `f` | Cycle visibility/type filter (`all`, `public`, `private`, `archived`, `fork`) |
+| `f` | Cycle visibility/type filter (`all`, `public`, `private`, `fork`, `archived`) |
 | `enter` / `o` | Open focused repository in your browser |
 | `ctrl+y` | Copy repository URL to clipboard |
 | `ctrl+r` | Refetch repositories and invalidate session cache |

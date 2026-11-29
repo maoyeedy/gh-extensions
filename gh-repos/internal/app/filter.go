@@ -13,8 +13,8 @@ const (
 	FilterAll FilterMode = iota
 	FilterPublic
 	FilterPrivate
-	FilterArchived
 	FilterFork
+	FilterArchived
 	filterModeEnd
 )
 
@@ -24,10 +24,10 @@ func (m FilterMode) Label() string {
 		return "public"
 	case FilterPrivate:
 		return "private"
-	case FilterArchived:
-		return "archived"
 	case FilterFork:
 		return "fork"
+	case FilterArchived:
+		return "archived"
 	default:
 		return "all"
 	}
@@ -43,10 +43,10 @@ func (m FilterMode) matches(r domain.RepoRow) bool {
 		return r.EffectiveVisibility() == "public"
 	case FilterPrivate:
 		return r.EffectiveVisibility() == "private"
-	case FilterArchived:
-		return r.Archived
 	case FilterFork:
 		return r.Fork
+	case FilterArchived:
+		return r.Archived
 	default:
 		return true
 	}

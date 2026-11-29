@@ -134,3 +134,23 @@ func TestFilterRepos(t *testing.T) {
 		})
 	}
 }
+
+func TestFilterModeCycleOrder(t *testing.T) {
+	t.Parallel()
+
+	want := []FilterMode{
+		FilterAll,
+		FilterPublic,
+		FilterPrivate,
+		FilterFork,
+		FilterArchived,
+		FilterAll,
+	}
+	cur := FilterAll
+	for i, w := range want {
+		if cur != w {
+			t.Fatalf("step %d: mode = %v (%s), want %v (%s)", i, cur, cur.Label(), w, w.Label())
+		}
+		cur = cur.Next()
+	}
+}
