@@ -77,3 +77,13 @@ readme-shots *args:
 
 # test + vet + build all extensions, then the dev-tool manifest and TUI hierarchy guards
 check: test vet build tools tuimap
+
+# full verification gate before committing: every check once, all failures in one report
+[script("bash", "-u")]
+gate:
+    status=0
+    for step in hooks-check test build; do
+      printf '==> just %s\n' "$step" >&2
+      just "$step" || status=1
+    done
+    exit "$status"

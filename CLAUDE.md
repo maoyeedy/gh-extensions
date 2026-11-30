@@ -22,7 +22,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 
 - Run `just --list` for all tasks; run `just hooks` once per clone to enable `.githooks/pre-commit` and `.githooks/commit-msg`.
 - Declare every PATH tool in `scripts/dev-tools.txt` (the only tool list; never restate it in markdown): `just tools` fails when the justfile, scripts or hooks invoke an undeclared command or the file lists an unused one, and `just tool-check` reports what is missing locally.
-- Run `just lint && just check && just hooks-check` as the final verification gate before committing.
+- Run `just gate` as the final verification gate before committing: one pass over `.githooks/pre-commit --all-files`, `go test` and the build, reporting every failure instead of stopping at the first. `just lint` (autofix) and `just check` (no formatter pass) are the cheap mid-work shortcuts.
 - After changing an extension, run `just install gh-<name>` yourself so the user can test the working tree right away; never ask them to build or install.
 - After a layout change, also run `just snap gh-<name>` (VHS on the real account at 160x45 and 80x24; needs `vhs` and `ttyd`) and read the last frame of each `.txt` for alignment; open the `.png` only for colour or style.
 - Regenerate README images (`gh-<name>/assets/screenshot.png`) with `just readme-shots`; it filters gists and repos to public rows and sorts repos by stars, so still check each image before committing.
@@ -35,7 +35,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 
 1. Read `docs/tui/README.md`, the relevant `docs/tui/*.md` topic doc, every `gh-*/internal/tui/keys.go`, and every `gh-*/CLAUDE.md` before deciding a shared rule.
 2. Update the relevant `docs/tui/*.md` doc first as the contract, noting any extension-local exceptions.
-3. Implement across all extensions, diff the shared surface, and run `just lint && just check && just hooks-check`.
+3. Implement across all extensions, diff the shared surface, and run `just gate`.
 
 ## Context7 library IDs
 
