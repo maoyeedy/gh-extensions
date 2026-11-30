@@ -156,9 +156,11 @@ if (( ${#go_files[@]} > 0 )); then
     status=1
   else
     rc=0
+    # --diff exits 1 when it prints a diff; only another code, or 1 with no
+    # diff, means the formatter itself failed.
     diff_out=$(golangci-lint fmt --diff -- "${go_files[@]}") || rc=$?
-    if (( rc != 0 )); then
-      printf 'golangci-lint fmt: failed to run\n' >&2
+    if (( rc != 0 )) && ! [[ $rc -eq 1 && -n $diff_out ]]; then
+      printf 'golangci-lint fmt: failed to run (exit %d)\n' "$rc" >&2
       status=1
     elif [[ -n $diff_out ]]; then
       golangci-lint fmt -- "${go_files[@]}"
