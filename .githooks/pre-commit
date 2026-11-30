@@ -171,7 +171,7 @@ if (( ${#go_files[@]} > 0 )); then
       fi
       (
         rc=0
-        golangci-lint fmt --diff -- "${chunk[@]}" >"$fmt_tmp/diff.$i" 2>&1 || rc=$?
+        golangci-lint fmt --diff -- "${chunk[@]}" >"$fmt_tmp/diff.$i" 2>"$fmt_tmp/err.$i" || rc=$?
         printf '%d' "$rc" >"$fmt_tmp/rc.$i"
       ) &
       pids+=($!)
@@ -182,8 +182,15 @@ if (( ${#go_files[@]} > 0 )); then
     fmt_failed=false
     diff_out=""
     for ((i = 0; i < chunks; i++)); do
-      if [[ ! -f $fmt_tmp/rc.$i ]]; then
+      # A chunk with files always writes a code; one that does not is a lost
+      # process, not a pass.
+      if (( i < ${#go_files[@]} )) && [[ ! -f $fmt_tmp/rc.$i ]]; then
+        printf 'golangci-lint fmt: chunk %d reported nothing\n' "$i" >&2
+        fmt_failed=true
         continue
+      fi
+      if [[ -s $fmt_tmp/err.$i ]]; then
+        cat "$fmt_tmp/err.$i" >&2
       fi
       rc=$(cat "$fmt_tmp/rc.$i")
       out=$(cat "$fmt_tmp/diff.$i")
