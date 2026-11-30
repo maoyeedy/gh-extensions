@@ -203,6 +203,19 @@ if $justfile_changed; then
   fi
 fi
 
+# dev tools: scripts/dev-tools.txt must match what the shell surface invokes.
+tools_changed=false
+for path in "${files[@]}"; do
+  case "$path" in
+    justfile | scripts/* | .githooks/* | tools/toolscan/*) tools_changed=true ;;
+  esac
+done
+if $tools_changed; then
+  if ! go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt; then
+    status=1
+  fi
+fi
+
 # scripts: syntax of every staged script.
 if $scripts_changed; then
   for path in "${files[@]}"; do

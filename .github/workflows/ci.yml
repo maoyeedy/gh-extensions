@@ -43,3 +43,8 @@ jobs:
 
       - name: Build
         run: go build ./...
+
+      - name: Dev tool manifest
+        run: |
+          go -C tools/toolscan test ./...
+          go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt

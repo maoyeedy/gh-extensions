@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Verify the local toolchain matches what CI uses.
+# Verify the local toolchain: every tool in scripts/dev-tools.txt is on PATH,
+# and go and golangci-lint match what CI uses.
 #
 # Usage: tool-check.sh
 # golangci-lint must equal the pin in .golangci-lint-version, because another
@@ -9,6 +10,30 @@ set -eu
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$here/.."
+
+# Presence: every tool declared in scripts/dev-tools.txt. Base and required
+# tools are errors; optional ones are reported with the recipe they unlock.
+missing=0
+while read -r name tier rest; do
+  [[ -z $name || $name == \#* ]] && continue
+  command -v "$name" >/dev/null 2>&1 && continue
+  if [[ $rest == via:* ]]; then
+    read -r _ rest <<< "$rest"
+  fi
+  case "$tier" in
+    optional) printf 'note: optional %s not on PATH (%s)\n' "$name" "$rest" >&2 ;;
+    *)
+      printf 'error: %s %s not on PATH (%s)\n' "$tier" "$name" "$rest" >&2
+      if [[ -f mise.toml ]] && grep -q "^$name = " mise.toml; then
+        printf '  install: mise install (pinned in mise.toml)\n' >&2
+      fi
+      missing=1
+      ;;
+  esac
+done < scripts/dev-tools.txt
+if ((missing)); then
+  exit 1
+fi
 
 pin_file=.golangci-lint-version
 if [[ ! -f $pin_file ]]; then

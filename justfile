@@ -34,9 +34,19 @@ install *args:
 lint: tool-check vet
     golangci-lint run --fix
 
-# verify local go and golangci-lint match the pinned CI versions
+# verify declared dev tools are on PATH and go/golangci-lint match CI pins
 tool-check:
     scripts/tool-check.sh
+
+# check scripts/dev-tools.txt against every command the justfile, scripts and hooks run
+tools:
+    go -C tools/toolscan test ./...
+    go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt
+
+# run tests with the race detector (needs gcc on PATH; cgo is enabled for this run only)
+[positional-arguments]
+race target='./...':
+    CGO_ENABLED=1 go test -race "$@"
 
 # point git at .githooks (once per clone)
 hooks:
@@ -56,5 +66,5 @@ snap ext *args:
 readme-shots *args:
     scripts/readme-shots.sh "$@"
 
-# test + vet + build all extensions
-check: test vet build
+# test + vet + build all extensions, then the dev-tool manifest guard
+check: test vet build tools
