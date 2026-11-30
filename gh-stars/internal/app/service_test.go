@@ -156,6 +156,7 @@ func TestBulkUpdateRepositoryLists(t *testing.T) {
 	t.Run("adds and removes preserving unrelated memberships", func(t *testing.T) {
 		t.Parallel()
 		fake := &fakeAppService{
+			lists: allLists,
 			reposByList: map[string][]domain.Repository{
 				"UL_a": {{ID: "R_1", NameWithOwner: "owner/one"}},
 				"UL_c": {
@@ -166,7 +167,6 @@ func TestBulkUpdateRepositoryLists(t *testing.T) {
 		}
 		succeeded, failed, failedNWOs := NewStarListService(fake).BulkUpdateRepositoryLists(
 			context.Background(),
-			allLists,
 			[]string{"owner/one", "owner/two"},
 			[]string{"UL_b"},
 			[]string{"UL_a"},
@@ -190,6 +190,7 @@ func TestBulkUpdateRepositoryLists(t *testing.T) {
 	t.Run("partial failure isolates failing repo", func(t *testing.T) {
 		t.Parallel()
 		fake := &fakeAppService{
+			lists: allLists,
 			reposByList: map[string][]domain.Repository{
 				"UL_a": {
 					{ID: "R_1", NameWithOwner: "owner/one"},
@@ -200,7 +201,6 @@ func TestBulkUpdateRepositoryLists(t *testing.T) {
 		}
 		succeeded, failed, failedNWOs := NewStarListService(fake).BulkUpdateRepositoryLists(
 			context.Background(),
-			allLists,
 			[]string{"owner/one", "owner/two"},
 			[]string{"UL_b"},
 			nil,
@@ -221,12 +221,12 @@ func TestBulkUpdateRepositoryLists(t *testing.T) {
 	t.Run("index load failure marks all repos failed", func(t *testing.T) {
 		t.Parallel()
 		fake := &fakeAppService{
+			lists:           allLists,
 			listRepoErrByID: map[string]error{"UL_a": errors.New("network down")},
 		}
 		nwos := []string{"owner/one", "owner/two"}
 		succeeded, failed, failedNWOs := NewStarListService(fake).BulkUpdateRepositoryLists(
 			context.Background(),
-			allLists,
 			nwos,
 			[]string{"UL_b"},
 			nil,
@@ -235,4 +235,90 @@ func TestBulkUpdateRepositoryLists(t *testing.T) {
 			t.Fatalf("result = (%d, %d, %v), want (0, 2, %v)", succeeded, failed, failedNWOs, nwos)
 		}
 	})
+}
+
+// cachedAppService serves stale reads until Invalidate is called, like the
+// production cacheService does within its TTL.
+type cachedAppService struct {
+	*fakeAppService
+	staleLists       []domain.StarList
+	staleReposByList map[string][]domain.Repository
+	invalidated      bool
+}
+
+func (c *cachedAppService) Invalidate() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.invalidated = true
+}
+
+func (c *cachedAppService) ListStarLists(
+	ctx context.Context,
+	opts ...domain.ListOptions,
+) ([]domain.StarList, error) {
+	c.mu.Lock()
+	stale := !c.invalidated
+	c.mu.Unlock()
+	if stale {
+		return slices.Clone(c.staleLists), nil
+	}
+	return c.fakeAppService.ListStarLists(ctx, opts...)
+}
+
+func (c *cachedAppService) ListRepositories(
+	ctx context.Context,
+	listID string,
+	opts ...domain.ListOptions,
+) ([]domain.Repository, error) {
+	c.mu.Lock()
+	stale := !c.invalidated
+	c.mu.Unlock()
+	if stale {
+		return slices.Clone(c.staleReposByList[listID]), nil
+	}
+	return c.fakeAppService.ListRepositories(ctx, listID, opts...)
+}
+
+func TestBulkUpdateWritesMembershipsFromFreshReads(t *testing.T) {
+	t.Parallel()
+	staleLists := []domain.StarList{{ID: "UL_old", Name: "Old"}, {ID: "UL_go", Name: "Go"}}
+	tests := []struct {
+		name string
+		want []string
+	}{
+		// R_1 was added to Go and to a brand-new list outside the app after
+		// the cache was filled; removing it from Old must keep both.
+		{name: "outside additions survive a bulk remove", want: []string{"UL_go", "UL_new"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			svc := &cachedAppService{
+				fakeAppService: &fakeAppService{
+					lists: append(
+						slices.Clone(staleLists),
+						domain.StarList{ID: "UL_new", Name: "New"},
+					),
+					reposByList: map[string][]domain.Repository{
+						"UL_old": {{ID: "R_1", NameWithOwner: "owner/one"}},
+						"UL_go":  {{ID: "R_1", NameWithOwner: "owner/one"}},
+						"UL_new": {{ID: "R_1", NameWithOwner: "owner/one"}},
+					},
+				},
+				staleLists: staleLists,
+				staleReposByList: map[string][]domain.Repository{
+					"UL_old": {{ID: "R_1", NameWithOwner: "owner/one"}},
+				},
+			}
+			succeeded, failed, _ := NewStarListService(svc).BulkUpdateRepositoryLists(
+				context.Background(), []string{"owner/one"}, nil, []string{"UL_old"},
+			)
+			if succeeded != 1 || failed != 0 {
+				t.Fatalf("result = (%d, %d), want (1, 0)", succeeded, failed)
+			}
+			if len(svc.updateCalls) != 1 || !slices.Equal(svc.updateCalls[0].listIDs, tt.want) {
+				t.Fatalf("updateCalls = %v, want R_1 -> %v", svc.updateCalls, tt.want)
+			}
+		})
+	}
 }

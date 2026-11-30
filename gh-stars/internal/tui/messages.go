@@ -140,12 +140,11 @@ func bulkMutateReposCmd(
 	svc githubapi.Service,
 	nwos []string,
 	verb string,
-	allLists []domain.StarList,
 	addIDs, removeIDs []string,
 ) tea.Cmd {
 	return func() tea.Msg {
 		succeeded, failed, failedNWOs := app.NewStarListService(svc).
-			BulkUpdateRepositoryLists(ctx, allLists, nwos, addIDs, removeIDs)
+			BulkUpdateRepositoryLists(ctx, nwos, addIDs, removeIDs)
 		return bulkDoneMsg{
 			verb:       verb,
 			succeeded:  succeeded,

@@ -22,7 +22,6 @@ func TestBulkFailureRetryUsesFailedNWOsOnly(t *testing.T) {
 		m.ctx,
 		m.svc,
 		[]string{"owner/a-repo", "owner/b-repo", "owner/c-repo"},
-		svc.lists,
 		"UL_1",
 		"one",
 	)

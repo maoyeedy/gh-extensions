@@ -7,7 +7,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
@@ -23,7 +22,6 @@ func newBulkRemoveModal(
 	ctx context.Context,
 	svc githubapi.Service,
 	nwos []string,
-	allLists []domain.StarList,
 	fromListID string,
 	fromListName string,
 ) *modal {
@@ -35,11 +33,11 @@ func newBulkRemoveModal(
 		svc:   svc,
 	}
 	mo.onConfirm = func(m *modal) tea.Cmd {
-		return bulkMutateReposCmd(ctx, svc, nwos, "removed", allLists, nil, []string{fromListID})
+		return bulkMutateReposCmd(ctx, svc, nwos, "removed", nil, []string{fromListID})
 	}
 	mo.bulkRetry = func(failedNWOs []string) tea.Cmd {
 		return bulkMutateReposCmd(
-			ctx, svc, failedNWOs, "removed", allLists, nil, []string{fromListID},
+			ctx, svc, failedNWOs, "removed", nil, []string{fromListID},
 		)
 	}
 	return mo
