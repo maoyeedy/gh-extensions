@@ -43,6 +43,10 @@ tools:
     go -C tools/toolscan test ./...
     go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt
 
+# rewrite the derived mise.toml pins (go, golangci-lint) from go.mod and the lint pin
+mise-sync:
+    go -C tools/toolscan run . -root ../.. sync
+
 # run tests with the race detector (needs gcc on PATH; cgo is enabled for this run only)
 [positional-arguments]
 race target='./...':

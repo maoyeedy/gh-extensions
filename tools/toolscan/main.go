@@ -46,7 +46,7 @@ func main() {
 
 func run(args []string, root string, out io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: toolscan list | check MANIFEST")
+		return fmt.Errorf("usage: toolscan list | check MANIFEST | sync")
 	}
 	used, err := scanRepo(root)
 	if err != nil {
@@ -70,6 +70,11 @@ func run(args []string, root string, out io.Writer) error {
 			return err
 		}
 		return checkMise(root, declared, args[1])
+	case "sync":
+		if len(args) != 1 {
+			return fmt.Errorf("usage: toolscan sync")
+		}
+		return syncMise(root, out)
 	}
 	return fmt.Errorf("unknown subcommand %q", args[0])
 }
@@ -116,14 +121,9 @@ func checkMise(root string, declared map[string]tool, manifest string) error {
 	if err != nil {
 		return err
 	}
-	want := map[string]string{}
-	if v, err := firstField(filepath.Join(root, "go.mod"), "go"); err == nil {
-		want["go"] = v
-	}
-	if b, err := os.ReadFile(filepath.Join(root, ".golangci-lint-version")); err == nil {
-		want["golangci-lint"] = strings.TrimPrefix(strings.TrimSpace(string(b)), "v")
-	}
+	want := repoPins(root)
 	var problems []string
+	stale := false
 	for _, name := range sortedKeys(pins) {
 		if _, ok := declared[name]; !ok {
 			problems = append(
@@ -132,6 +132,7 @@ func checkMise(root string, declared map[string]tool, manifest string) error {
 			)
 		}
 		if w, ok := want[name]; ok && pins[name] != w {
+			stale = true
 			problems = append(
 				problems,
 				fmt.Sprintf("mise.toml pins %s %s, repo pins %s", name, pins[name], w),
@@ -141,7 +142,85 @@ func checkMise(root string, declared map[string]tool, manifest string) error {
 	if len(problems) == 0 {
 		return nil
 	}
+	if stale {
+		problems = append(problems, "run `just mise-sync` to rewrite the derived pins")
+	}
 	return fmt.Errorf("mise.toml drift:\n  %s", strings.Join(problems, "\n  "))
+}
+
+// repoPins returns the versions the repo itself owns, in go.mod and
+// .golangci-lint-version; a missing file leaves its key out.
+func repoPins(root string) map[string]string {
+	want := map[string]string{}
+	if v, err := firstField(filepath.Join(root, "go.mod"), "go"); err == nil {
+		want["go"] = v
+	}
+	if b, err := os.ReadFile(filepath.Join(root, ".golangci-lint-version")); err == nil {
+		want["golangci-lint"] = strings.TrimPrefix(strings.TrimSpace(string(b)), "v")
+	}
+	return want
+}
+
+// syncMise rewrites the [tools] pins repoPins owns, so every other byte of
+// mise.toml (line endings, order, comments, hand-held pins) stays as it is. A
+// pin the file does not carry is left absent: dropping one is a choice, not
+// drift.
+func syncMise(root string, out io.Writer) error {
+	path := filepath.Join(root, "mise.toml")
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	want := repoPins(root)
+	lines := strings.Split(string(raw), "\n")
+	var changed []string
+	inTools := false
+	for i, line := range lines {
+		eol := ""
+		if strings.HasSuffix(line, "\r") {
+			line, eol = strings.TrimSuffix(line, "\r"), "\r"
+		}
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case trimmed == "" || strings.HasPrefix(trimmed, "#"):
+		case strings.HasPrefix(trimmed, "["):
+			inTools = trimmed == "[tools]"
+		case inTools:
+			key, val, ok := strings.Cut(line, "=")
+			if !ok {
+				continue
+			}
+			have := strings.Trim(strings.TrimSpace(val), "\"")
+			w, ok := want[strings.Trim(strings.TrimSpace(key), "\"")]
+			if !ok || have == w {
+				continue
+			}
+			open := strings.Index(val, "\"")
+			end := -1
+			if open >= 0 {
+				end = strings.Index(val[open+1:], "\"")
+			}
+			if end < 0 {
+				continue // not a plain name = "version" pin
+			}
+			lines[i] = key + "=" + val[:open+1] + w + val[open+1+end:] + eol
+			changed = append(changed, fmt.Sprintf("%s %s -> %s", strings.TrimSpace(key), have, w))
+		}
+	}
+	if len(changed) == 0 {
+		fmt.Fprintln(out, "mise.toml: pins already match go.mod and the lint pin")
+		return nil
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
+		return err
+	}
+	for _, c := range changed {
+		fmt.Fprintf(out, "mise.toml: %s\n", c)
+	}
+	return nil
 }
 
 // readMiseTools returns the plain "name = \"version\"" entries of [tools].

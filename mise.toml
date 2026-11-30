@@ -1,7 +1,8 @@
 # Pinned installs for the tools in scripts/dev-tools.txt that mise can fetch
 # on Windows, macOS and Linux: `mise trust && mise install`. `just tools` fails
 # when a tool here is missing from scripts/dev-tools.txt, or when go or
-# golangci-lint disagree with go.mod or .golangci-lint-version.
+# golangci-lint disagree with go.mod or .golangci-lint-version, which
+# `just mise-sync` then rewrites from those files.
 # Not here: Git Bash base tools, gcc (scoop install gcc; the winlibs build is a
 # ~1 GB download), and the readme-shots/vhs-go extras.
 [tools]

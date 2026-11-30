@@ -166,6 +166,83 @@ func TestCheckFlagsMisePinDrift(t *testing.T) {
 	}
 }
 
+func TestCheckMiseDriftNamesTheRepair(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	mustWrite(t, filepath.Join(root, "scripts", "a.sh"), "go test\n")
+	mustWrite(t, filepath.Join(root, "tools.txt"), "go required x\n")
+	mustWrite(t, filepath.Join(root, "go.mod"), "module m\n\ngo 1.27.4\n")
+	mustWrite(t, filepath.Join(root, "mise.toml"), "[tools]\ngo = \"1.26.0\"\n")
+	err := run([]string{"check", "tools.txt"}, root, &strings.Builder{})
+	if err == nil || !strings.Contains(err.Error(), "just mise-sync") {
+		t.Fatalf("check error = %v, want it to name `just mise-sync`", err)
+	}
+}
+
+func TestSyncMiseRewritesOnlyDerivedPins(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		mise    string
+		want    string
+		changes int // versions rewritten
+	}{
+		{
+			"stale go and golangci-lint pins are rewritten, hand-held pins are not",
+			"# header\n[tools]\ngh = \"2.106.0\"\ngo = \"1.26.0\"\ngolangci-lint = \"2.14.0\"\njust = \"1.59.0\"\n",
+			"# header\n[tools]\ngh = \"2.106.0\"\ngo = \"1.27.4\"\ngolangci-lint = \"2.15.0\"\njust = \"1.59.0\"\n",
+			2,
+		},
+		{
+			"matching pins are left byte for byte",
+			"[tools]\ngo = \"1.27.4\"\n",
+			"[tools]\ngo = \"1.27.4\"\n",
+			0,
+		},
+		{
+			"an absent go pin is not added back",
+			"[tools]\ngh = \"2.106.0\"\n",
+			"[tools]\ngh = \"2.106.0\"\n",
+			0,
+		},
+		{
+			"keys outside [tools] keep their value",
+			"[env]\ngo = \"9.9.9\"\n[tools]\ngo = \"1.26.0\"\n",
+			"[env]\ngo = \"9.9.9\"\n[tools]\ngo = \"1.27.4\"\n",
+			1,
+		},
+		{
+			"crlf line endings survive",
+			"[tools]\r\ngo = \"1.26.0\"\r\n",
+			"[tools]\r\ngo = \"1.27.4\"\r\n",
+			1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			root := t.TempDir()
+			mustWrite(t, filepath.Join(root, "go.mod"), "module m\n\ngo 1.27.4\n")
+			mustWrite(t, filepath.Join(root, ".golangci-lint-version"), "v2.15.0\n")
+			mustWrite(t, filepath.Join(root, "mise.toml"), tt.mise)
+			var out strings.Builder
+			if err := run([]string{"sync"}, root, &out); err != nil {
+				t.Fatalf("sync: %v", err)
+			}
+			got, err := os.ReadFile(filepath.Join(root, "mise.toml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("mise.toml after sync = %q, want %q", got, tt.want)
+			}
+			if n := strings.Count(out.String(), " -> "); n != tt.changes {
+				t.Errorf("sync reported %d changes (%q), want %d", n, out.String(), tt.changes)
+			}
+		})
+	}
+}
+
 func mustWrite(t *testing.T, path, data string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
