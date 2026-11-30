@@ -13,7 +13,7 @@ Applies to root `internal/` leaf packages and all `gh-<name>` extensions (`inter
 
 ## Service Decorator Chain & Errors
 
-- Compose cross-cutting concerns as `Service` decorators: `cacheService -> lazyService -> RetryService -> transportService` (`restService` or `graphQLService`).
+- Compose cross-cutting concerns as `Service` decorators: `cacheService -> lazyService -> RetryService -> transportService` (`restService` or `graphQLService`). A new `Service` method lands in every one of them plus each test fake, so the interface stays the only thing callers see.
 - Keep `cacheService` outermost so `app` and `tui` can reach `svc.(interface{ Invalidate() })` for `ctrl+r` and post-mutation invalidation.
 - Delegate auth exclusively to `gh` via `github.com/cli/go-gh/v2`; never store or forward tokens.
 - Normalize HTTP/GraphQL errors with `ghapi.NormalizeError` inside `internal/githubapi`; match `domain.ErrAuth`, `domain.ErrNotFound`, or `domain.ErrRateLimited` via `errors.Is`/`errors.As` everywhere and never match error strings.

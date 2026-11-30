@@ -8,8 +8,13 @@ paths:
 
 # API and architecture rules
 
-- Enforce one-way dependencies: `internal/` at repo root holds zero-domain leaves (`clipboard`, `wheel`, `humanize`, `highlight`, `gherrors`, `ghapi`, `tuikit`), each extension's `internal/domain` owns core/view-model types and re-exports `gherrors`, `internal/githubapi` is the sole REST/GraphQL boundary, and `internal/app` orchestrates use cases.
-- Compose `githubapi.Service` as `cacheService -> lazyService -> RetryService -> transportService` with `cacheService` outermost so `app` and `tui` can reach `svc.(interface{ Invalidate() })`; add any new `Service` method to `Service`, `lazyService`, `cacheService`, `RetryService`, and all test fakes.
-- Delegate auth exclusively to `gh` via `github.com/cli/go-gh/v2` (never store or forward tokens) and normalize transport errors in `internal/githubapi` via `ghapi.NormalizeError` so callers match `domain.ErrAuth`, `domain.ErrNotFound`, and `domain.ErrRateLimited` with `errors.Is`/`errors.As`.
-- Check `ctx.Err()` before each pagination step and batch iteration, and bound bulk concurrency with `errgroup.SetLimit(5)` plus per-item result collection.
-- Keep files split by theme (`<pkg>_<theme>.go`, under 800 lines) rather than growing monolithic files.
+Layering, the `Service` decorator chain, error normalization, and concurrency
+rules live in `docs/architecture.md`. Read it before changing `internal/` or an
+extension's `domain`, `githubapi`, or `app` package. Do not restate a rule in
+this file: a second hand copy is what drifts, and nothing checks it.
+
+| Touching | Read |
+|---|---|
+| package layering, service chain, error mapping, `errgroup` bounds, file splits | `docs/architecture.md` |
+| that extension's endpoints, cache keys, filter tokens, invariants | `gh-<name>/CLAUDE.md` |
+| test-only techniques (fakes, clocks, race runs) | `.claude/rules/tests.md` |
