@@ -34,16 +34,16 @@ func TestCursorMoveUsesCacheNoNewCmd(t *testing.T) {
 	// All lists are cached now; reset cursor to 0 and ensure list pane is active.
 	m.activePane = paneList
 	m.listCursor = 0
-	inflightBefore := m.preloader.inFlight
+	inflightBefore := m.preloader.inFlight()
 
 	// Move cursor down -- should use cache, no new load.
 	next, _ := m.Update(specialKey(tea.KeyDown))
 	m2 := next.(model)
 
-	if m2.preloader.inFlight != inflightBefore {
+	if m2.preloader.inFlight() != inflightBefore {
 		t.Errorf(
 			"preloadInFlight changed from %d to %d after cursor move to cached list",
-			inflightBefore, m2.preloader.inFlight,
+			inflightBefore, m2.preloader.inFlight(),
 		)
 	}
 	// displayedRepos should be populated from the cache for lists[1].
@@ -64,12 +64,12 @@ func TestCursorMoveIdleListSchedulesLoad(t *testing.T) {
 	// Remove loading/loaded entries for UL_2 and UL_3 (simulate idle).
 	delete(m.preloader.cache, m.lists[1].ID)
 	delete(m.preloader.cache, m.lists[2].ID)
-	m.preloader.inFlight = 0
+	m.preloader.preloadCancels = nil
 	m.preloader.queue = nil
 
 	m.activePane = paneList
 	m.listCursor = 1
-	inflightBefore := m.preloader.inFlight
+	inflightBefore := m.preloader.inFlight()
 
 	// Move down to lists[1] which has no cache entry.
 	m2 := updateWithMsg(m, specialKey(tea.KeyDown))
@@ -81,10 +81,10 @@ func TestCursorMoveIdleListSchedulesLoad(t *testing.T) {
 	if cacheEntry.state != repoCacheLoading {
 		t.Errorf("cache entry state = %d, want repoCacheLoading", cacheEntry.state)
 	}
-	if m2.preloader.inFlight <= inflightBefore {
+	if m2.preloader.inFlight() <= inflightBefore {
 		t.Errorf(
 			"preloadInFlight did not increase: before=%d after=%d",
-			inflightBefore, m2.preloader.inFlight,
+			inflightBefore, m2.preloader.inFlight(),
 		)
 	}
 }

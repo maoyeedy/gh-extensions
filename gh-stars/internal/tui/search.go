@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -87,20 +88,30 @@ func (m model) activateSearch() (tea.Model, tea.Cmd) {
 func (m model) rebuildDisplayed() model {
 	repos := m.currentRepos()
 	unlistedCount := m.unlistedRepoCount()
+	// Sort a copy: m.lists keeps server order and focusedList points into it.
+	lists := slices.Clone(m.lists)
+	sortStarLists(lists, m.sortLists)
 	if m.listSearchQuery == "" {
-		m.displayedLists = withVirtualLists(m.lists, unlistedCount)
+		m.displayedLists = withVirtualLists(lists, unlistedCount)
 	} else {
 		m.displayedLists = search.FilterStarLists(
-			withVirtualLists(m.lists, unlistedCount),
+			withVirtualLists(lists, unlistedCount),
 			m.listSearchQuery,
 		)
 	}
-	if m.repoSearchQuery == "" {
-		m.displayedRepos = repos
-	} else {
-		m.displayedRepos = search.FilterRepositories(repos, m.repoSearchQuery)
-	}
+	m.displayedRepos = m.deriveRepos(repos)
 	return m
+}
+
+// deriveRepos is the single derivation of the repo pane rows: a sorted copy
+// of repos under the active key, narrowed by any non-empty search query
+// (typed or committed with enter).
+func (m model) deriveRepos(repos []domain.Repository) []domain.Repository {
+	sorted := sortedRepos(repos, m.sortRepos)
+	if m.repoSearchQuery == "" {
+		return sorted
+	}
+	return search.FilterRepositories(sorted, m.repoSearchQuery)
 }
 
 func withVirtualLists(lists []domain.StarList, unlistedCount int) []domain.StarList {

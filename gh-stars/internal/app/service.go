@@ -46,15 +46,23 @@ func (s *StarListService) ListUnlistedRepos(ctx context.Context) ([]domain.Repos
 }
 
 // BulkUpdateRepositoryLists adds and removes the given repositories' list
-// memberships in bounded parallel batches over the membership index built
-// from allLists. Per-repository failures are reported in the result, not
+// memberships in bounded parallel batches over a membership index built from
+// uncached reads of every Star List. Per-repository failures are reported in the result, not
 // returned as an error; an index load failure marks every repository failed.
 func (s *StarListService) BulkUpdateRepositoryLists(
 	ctx context.Context,
-	allLists []domain.StarList,
 	nwos []string,
 	addIDs, removeIDs []string,
 ) (succeeded, failed int, failedNWOs []string) {
+	// The write replaces each repository's whole membership set, so build it
+	// from fresh reads: a cached index would revert changes made elsewhere.
+	if inv, ok := s.svc.(interface{ Invalidate() }); ok {
+		inv.Invalidate()
+	}
+	allLists, err := s.svc.ListStarLists(ctx)
+	if err != nil {
+		return 0, len(nwos), append([]string(nil), nwos...)
+	}
 	index, err := githubapi.LoadMembershipIndex(ctx, s.svc, allLists)
 	if err != nil {
 		return 0, len(nwos), append([]string(nil), nwos...)

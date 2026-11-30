@@ -475,3 +475,47 @@ func TestCacheServiceUpdateRepositoryListsInvalidates(t *testing.T) {
 		t.Fatalf("ListRepositories after invalidation = %+v, want owner/fresh", repos)
 	}
 }
+
+func TestCacheHitsReturnCallerOwnedSlices(t *testing.T) {
+	t.Parallel()
+	inner := &fakeCacheInner{
+		lists: []domain.StarList{{ID: "UL_1", Name: "one"}, {ID: "UL_2", Name: "two"}},
+		repos: map[string][]domain.Repository{
+			"UL_1": {{NameWithOwner: "a/1"}, {NameWithOwner: "a/2"}},
+		},
+		starred: []domain.Repository{{NameWithOwner: "s/1"}, {NameWithOwner: "s/2"}},
+	}
+	svc := newCacheService(inner)
+	svc.ttl = 10 * time.Minute
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		read func() (string, func())
+		want string
+	}{
+		{"ListStarLists", func() (string, func()) {
+			got, _ := svc.ListStarLists(ctx)
+			return got[0].ID, func() { got[0], got[1] = got[1], got[0] }
+		}, "UL_1"},
+		{"ListRepositories", func() (string, func()) {
+			got, _ := svc.ListRepositories(ctx, "UL_1")
+			return got[0].NameWithOwner, func() { got[0], got[1] = got[1], got[0] }
+		}, "a/1"},
+		{"ListStarredRepositories", func() (string, func()) {
+			got, _ := svc.ListStarredRepositories(ctx)
+			return got[0].NameWithOwner, func() { got[0], got[1] = got[1], got[0] }
+		}, "s/1"},
+	}
+	for _, tt := range tests {
+		_, mutate := tt.read() // fill the cache, then reorder the returned slice
+		mutate()
+		if first, _ := tt.read(); first != tt.want {
+			t.Errorf(
+				"%s: cache hit starts with %q after caller reorder, want %q",
+				tt.name,
+				first,
+				tt.want,
+			)
+		}
+	}
+}

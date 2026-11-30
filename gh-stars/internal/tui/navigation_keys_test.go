@@ -355,7 +355,7 @@ func TestEnterListPaneNoLoadWhenCached(t *testing.T) {
 	m := newLoadedModelWithRepos(t, threeListsSvc())
 	m.activePane = paneList
 	m.listCursor = 0
-	inflightBefore := m.preloader.inFlight
+	inflightBefore := m.preloader.inFlight()
 
 	// Press Enter -- should switch to paneDetail with no new load.
 	next, cmd := m.Update(specialKey(tea.KeyEnter))
@@ -366,11 +366,11 @@ func TestEnterListPaneNoLoadWhenCached(t *testing.T) {
 	}
 	if cmd != nil {
 		// Allow nil cmd (no load) -- if cmd is non-nil, check that inflight didn't increase.
-		if m2.preloader.inFlight > inflightBefore {
+		if m2.preloader.inFlight() > inflightBefore {
 			t.Errorf(
 				"preloadInFlight increased from %d to %d after Enter with cached list (should not start new load)",
 				inflightBefore,
-				m2.preloader.inFlight,
+				m2.preloader.inFlight(),
 			)
 		}
 	}

@@ -11,7 +11,6 @@ func (m model) handleListsLoaded(msg listsLoadedMsg) (tea.Model, tea.Cmd) {
 	}
 	m.lists = msg.lists
 	m.listsLoading = false
-	sortStarLists(m.lists, m.sortLists)
 	m = m.rebuildDisplayed()
 	if m.listCursor >= len(m.displayedLists) && len(m.displayedLists) > 0 {
 		m.listCursor = len(m.displayedLists) - 1
@@ -44,7 +43,6 @@ func (m model) handleListsLoaded(msg listsLoadedMsg) (tea.Model, tea.Cmd) {
 		if m.displayedLists[focusIdx].ID != virtualUnlistedListID {
 			m.preloader.queue = append(m.preloader.queue, virtualUnlistedListID)
 		}
-		m.preloader.inFlight = 0
 		preloadCmd := (&m).focusList(focusIdx)
 		enrichCmd := enrichStarredAtCmd(m.ctx, m.svc, m.preloader, "", nil, m.preloader.generation)
 		return m, tea.Batch(preloadCmd, enrichCmd)

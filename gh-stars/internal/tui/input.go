@@ -135,7 +135,7 @@ func (m model) handleDelete() (tea.Model, tea.Cmd) {
 	}
 	if len(m.selected) > 0 {
 		m.modal = newBulkRemoveModal(
-			m.ctx, m.svc, m.selectedNWOs(), m.lists, m.focusedList.ID, m.focusedList.Name,
+			m.ctx, m.svc, m.selectedNWOs(), m.focusedList.ID, m.focusedList.Name,
 		)
 	} else {
 		repo := m.displayedRepos[m.repoCursor]

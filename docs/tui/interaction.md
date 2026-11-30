@@ -16,7 +16,7 @@ Shared input, search/filter/sort, selection, clipboard, and external-handoff con
 ## Esc unwind order
 
 - Order: close modal -> focus back to the pane that owns the selection -> cancel/clear search -> clear active filter (`gh-gists`/`gh-repos`) -> clear selection -> back to list -> no-op.
-- Never clear a selection from a pane that does not own it and never leave the owning pane while a selection exists. A selection built across searches survives until the last unwind (`gh-gists` owns selection in the list pane; `gh-stars` owns it in the repo pane).
+- Never clear or retarget a selection from a pane that does not own it. Focus may leave the owning pane while a selection exists (`gh-stars` `left`), but the other pane must not change what the selection applies to, and the first `esc` there returns focus to the owner. A selection built across searches survives until the last unwind (`gh-gists` owns selection in the list pane; `gh-stars` owns it in the repo pane).
 
 ## Search, filter, sort, and cursor stability
 
@@ -32,6 +32,7 @@ Shared input, search/filter/sort, selection, clipboard, and external-handoff con
 - Exists only where bulk delete/remove does (`gh-gists`, `gh-stars`).
 - Marked on checked rows only: `[x]`, bold, no color (color collides with star/visibility meaning).
 - Count lives in the pane-title chip, never in the footer. Bulk destructive actions read the selection and confirm once.
+- `gh-stars`: a selection belongs to the Star List it was made in. While it exists, list-pane navigation keeps the focused list (the cursor does not move), so a bulk remove can never target another list.
 
 ## Clipboard and external process handoff
 

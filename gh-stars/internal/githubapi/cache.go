@@ -2,6 +2,7 @@ package githubapi
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 
@@ -193,11 +194,11 @@ func (s *cacheService) invalidateAll() {
 	s.mu.Unlock()
 }
 
+// applyLimit returns a caller-owned copy so callers can sort or edit the
+// result without reordering the cached slice.
 func applyLimit[T any](data []T, limit int) []T {
 	if limit > 0 && len(data) > limit {
-		result := make([]T, limit)
-		copy(result, data[:limit])
-		return result
+		data = data[:limit]
 	}
-	return data
+	return slices.Clone(data)
 }

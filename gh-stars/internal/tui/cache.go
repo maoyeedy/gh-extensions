@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"sync"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -38,15 +39,35 @@ type repoCacheEntry struct {
 
 // preloader manages the async repo cache and preload queue.
 type preloader struct {
-	cache          map[string]*repoCacheEntry
-	generation     uint64
-	loadingCount   int
-	queue          []string
-	inFlight       int
+	cache        map[string]*repoCacheEntry
+	generation   uint64
+	loadingCount int
+	queue        []string
+	// preloadCancels holds one entry per live preload; its size is the
+	// number of occupied preload slots (see inFlight).
 	preloadCancels map[string]context.CancelFunc
-	// starredRepos caches the full starred-repo list so getStarredAt
-	// fetches at most once per generation.
+
+	// starredMu guards the starred-repo snapshot, which enrichStarredAtCmd
+	// reads and fills from command goroutines. Holding it across the fetch
+	// makes concurrent callers share one fetch per generation.
+	starredMu    sync.Mutex
+	starredOK    bool
+	starredGen   uint64
 	starredRepos []domain.Repository
+}
+
+// inFlight is the number of preloads started by schedulePreload that have
+// neither completed nor been cancelled.
+func (p *preloader) inFlight() int {
+	return len(p.preloadCancels)
+}
+
+// finishPreload releases listID's preload slot, if it holds one.
+func (p *preloader) finishPreload(listID string) {
+	if cancel, ok := p.preloadCancels[listID]; ok {
+		cancel()
+		delete(p.preloadCancels, listID)
+	}
 }
 
 func newPreloader() *preloader {
@@ -58,10 +79,10 @@ func newPreloader() *preloader {
 func (p *preloader) schedulePreload(ctx context.Context, svc githubapi.Service) tea.Cmd {
 	const maxInFlight = 3
 	var cmds []tea.Cmd
-	for p.inFlight < maxInFlight && len(p.queue) > 0 {
+	for p.inFlight() < maxInFlight && len(p.queue) > 0 {
 		// Wait for in-flight real lists to finish before preloading Unlisted so
 		// LoadMembershipIndex hits cacheService without duplicate list fetches.
-		if p.queue[0] == virtualUnlistedListID && p.inFlight > 0 {
+		if p.queue[0] == virtualUnlistedListID && p.inFlight() > 0 {
 			break
 		}
 		listID := p.queue[0]
@@ -75,7 +96,6 @@ func (p *preloader) schedulePreload(ctx context.Context, svc githubapi.Service) 
 		}
 		p.preloadCancels[listID] = cancel
 		p.setCacheEntry(listID, &repoCacheEntry{state: repoCacheLoading, gen: p.generation})
-		p.inFlight++
 		capturedID := listID
 		cmds = append(cmds, loadReposCmd(loadCtx, svc, capturedID, p.generation))
 	}
@@ -101,7 +121,6 @@ func (p *preloader) enqueueFront(listID string) {
 // in-flight preload requests.
 func (p *preloader) clear() {
 	p.generation++
-	p.starredRepos = nil
 	p.cache = make(map[string]*repoCacheEntry)
 	p.loadingCount = 0
 	for _, cancel := range p.preloadCancels {
@@ -109,7 +128,6 @@ func (p *preloader) clear() {
 	}
 	p.preloadCancels = nil
 	p.queue = nil
-	p.inFlight = 0
 }
 
 func (p *preloader) setCacheEntry(listID string, entry *repoCacheEntry) {
@@ -137,19 +155,26 @@ func (p *preloader) anyPendingInCache() bool {
 	return p.loadingCount > 0
 }
 
-// getStarredAt enriches repos with StarredAt timestamps, using a generation-keyed
-// cache so that the full starred-repo list is fetched at most once per refresh.
+// getStarredAt enriches repos with StarredAt timestamps from a snapshot keyed
+// by generation, so the full starred-repo list is fetched at most once per
+// refresh and a fetch begun before a refresh is never served after it.
 func (p *preloader) getStarredAt(
-	ctx context.Context, svc githubapi.Service, repos []domain.Repository,
+	ctx context.Context, svc githubapi.Service, repos []domain.Repository, gen uint64,
 ) ([]domain.Repository, error) {
-	if p.starredRepos == nil {
-		starred, err := svc.ListStarredRepositories(ctx)
-		if err != nil {
-			return nil, err
-		}
-		p.starredRepos = starred
+	p.starredMu.Lock()
+	defer p.starredMu.Unlock()
+	if p.starredOK && p.starredGen == gen {
+		return githubapi.MergeStarredAt(repos, p.starredRepos), nil
 	}
-	return githubapi.MergeStarredAt(repos, p.starredRepos), nil
+	starred, err := svc.ListStarredRepositories(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// An older generation finishing late must not replace a newer snapshot.
+	if !p.starredOK || gen >= p.starredGen {
+		p.starredOK, p.starredGen, p.starredRepos = true, gen, starred
+	}
+	return githubapi.MergeStarredAt(repos, starred), nil
 }
 
 // focusList sets the list cursor to idx, resolves focusedList, and updates the
@@ -185,9 +210,6 @@ func (m *model) focusList(idx int) tea.Cmd {
 			if id != list.ID {
 				cancel()
 				delete(m.preloader.preloadCancels, id)
-				if m.preloader.inFlight > 0 {
-					m.preloader.inFlight--
-				}
 				m.preloader.deleteCacheEntry(id)
 			}
 		}
@@ -213,13 +235,7 @@ func (m *model) populateDisplayedReposWithCursor(repos []domain.Repository, pres
 		previousRepoID = repoIdentity(m.displayedRepos[m.repoCursor])
 	}
 
-	sorted := make([]domain.Repository, len(repos))
-	copy(sorted, repos)
-	sortRepos(sorted, m.sortRepos)
-	m.displayedRepos = sorted
-	if m.repoSearchActive && m.repoSearchQuery != "" {
-		*m = m.rebuildDisplayed()
-	}
+	m.displayedRepos = m.deriveRepos(repos)
 	if !preserveCursor {
 		m.repoCursor = 0
 		m.repoOffset = 0
