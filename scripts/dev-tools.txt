@@ -1,0 +1,39 @@
+# Dev tools this repo expects on PATH. One line per tool:
+#   <name> <tier> [via:<tool>] <what needs it>
+# tier: base     ships with Git for Windows (Git Bash); missing is an error
+#       required needed by everyday recipes; missing is an error
+#       optional needed by one recipe; missing is reported, not fatal
+# via:<tool> marks a dependency no script invokes directly (another tool runs
+# it), so toolscan does not flag it as unused.
+# `just tools` checks this file against every command the justfile, scripts
+# and hooks invoke (both directions); `just tool-check` checks presence.
+
+awk           base      install.sh, pre-commit
+bash          base      justfile shell
+cat           base      snap.sh
+dirname       base      scripts
+git           base      hooks, pre-commit
+grep          base      pre-commit
+mkdir         base      scripts
+mktemp        base      snap.sh
+paste         base      _ext-validate.sh
+perl          base      pre-commit
+rm            base      scripts
+sed           base      commit-msg, tool-check.sh
+sort          base      pre-commit
+tail          base      readme-shots.sh
+tr            base      tool-check.sh
+
+gh            required  install, extension runtime
+go            required  build, test, vet (version from go.mod)
+golangci-lint required  lint, fmt, pre-commit (version from .golangci-lint-version)
+just          required  task runner
+
+cygpath       optional  snap.sh Windows temp paths (falls back to mktemp)
+gcc           optional  via:go  just race (cgo; mingw-w64 v8+ on Windows)
+magick        optional  just readme-shots
+oxipng        optional  just readme-shots
+resvg         optional  just snap with vhs-go
+ttyd          optional  via:vhs  just snap
+vhs           optional  just snap
+vhs-go        optional  just snap (patched VHS fork, preferred when present)

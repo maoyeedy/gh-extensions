@@ -35,11 +35,18 @@ jobs:
         with:
           version: ${{ steps.lint-version.outputs.version }}
 
-      - name: Test
-        run: go test ./...
+      - name: Test (race detector)
+        env:
+          CGO_ENABLED: '1'
+        run: go test -race ./...
 
       - name: Vet
         run: go vet ./...
 
       - name: Build
         run: go build ./...
+
+      - name: Dev tool manifest
+        run: |
+          go -C tools/toolscan test ./...
+          go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt
