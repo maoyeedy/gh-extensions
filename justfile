@@ -82,7 +82,7 @@ check: test vet build tools tuimap
 [script("bash", "-u")]
 gate:
     status=0
-    for step in hooks-check test build; do
+    for step in hooks-check test build tools tuimap; do
       printf '==> just %s\n' "$step" >&2
       just "$step" || status=1
     done
