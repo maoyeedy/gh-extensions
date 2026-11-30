@@ -12,7 +12,8 @@ that reader.
 
 Both: ASCII only with one trailing newline (`.githooks/pre-commit` enforces it),
 and none of badges, sponsor links, promotional copy, scope notes, "shared
-as-is", licence, source/issues links, or development/build/tech-stack sections.
+as-is", licence, source/issues links, or design, development, build, tech-stack
+and upgrade/list command sections.
 
 ## Root README
 
@@ -34,4 +35,4 @@ Audience: someone deciding whether to install this one and learning to use it.
 - `## Usage`: the `gh <name>` block, that it needs an interactive terminal and takes no arguments, and any env var it honours (`NO_COLOR`).
 - `## Keybindings`: one row per `internal/tui/keys.go` binding, ordered navigation, panes/views, search/selection, actions, and global keys; `just tuimap` fails when a binding hint has no row or a row names a key no binding handles.
 - `## Notes`: a `**Requirements:**` bullet first, then only things a user would otherwise trip over: API limits and their workaround, external programs launched, actions that cannot be undone.
-- Do not describe what the screenshot already shows, and do not say what the extension does not do; the feature list already says what it does.
+- Do not describe what the screenshot already shows, do not say what the extension does not do, and do not document API endpoints or implementation details; the feature list already says what it does.
