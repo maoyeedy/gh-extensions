@@ -80,7 +80,7 @@ func enrichStarredAtCmd(
 		if ctx.Err() != nil {
 			return nil
 		}
-		enriched, err := p.getStarredAt(ctx, svc, repos)
+		enriched, err := p.getStarredAt(ctx, svc, repos, gen)
 		if ctx.Err() != nil {
 			return nil
 		}

@@ -21,11 +21,11 @@ func TestPreloaderRespectsConcurrencyCap(t *testing.T) {
 	m = next.(model)
 
 	// At most 3 loads should be in flight.
-	if m.preloader.inFlight > 3 {
-		t.Errorf("preloadInFlight = %d after listsLoadedMsg, want <= 3", m.preloader.inFlight)
+	if m.preloader.inFlight() > 3 {
+		t.Errorf("preloadInFlight = %d after listsLoadedMsg, want <= 3", m.preloader.inFlight())
 	}
-	if m.preloader.inFlight != 3 {
-		t.Errorf("preloadInFlight = %d, want exactly 3 (cap not filled)", m.preloader.inFlight)
+	if m.preloader.inFlight() != 3 {
+		t.Errorf("preloadInFlight = %d, want exactly 3 (cap not filled)", m.preloader.inFlight())
 	}
 	if len(m.preloader.queue) != 3 {
 		t.Errorf(
@@ -35,7 +35,7 @@ func TestPreloaderRespectsConcurrencyCap(t *testing.T) {
 	}
 
 	// Deliver one success -- a 4th load should now be scheduled.
-	inflight := m.preloader.inFlight
+	inflight := m.preloader.inFlight()
 	next2, _ := m.Update(
 		reposLoadedMsg{repos: svc.repos, listID: svc.lists[0].ID, gen: m.preloader.generation},
 	)
@@ -44,10 +44,10 @@ func TestPreloaderRespectsConcurrencyCap(t *testing.T) {
 	// preloadInFlight should have decreased by 1 then increased by 1 (net same or +0).
 	// It decreased when the response arrived, and then schedulePreload added the next one.
 	// Since there are 2 in the queue, one is scheduled: inflight stays the same.
-	if m2.preloader.inFlight != inflight {
+	if m2.preloader.inFlight() != inflight {
 		t.Errorf(
 			"preloadInFlight = %d after one reposLoadedMsg, want %d (one freed, one scheduled)",
-			m2.preloader.inFlight, inflight,
+			m2.preloader.inFlight(), inflight,
 		)
 	}
 	// Queue should have shrunk by 1 (one was promoted to in-flight).
@@ -82,23 +82,28 @@ func TestFocusedLoadPriority(t *testing.T) {
 	// Through focusList: verify an idle list gets promoted to front of queue.
 	m := newLoadedModel(t, fiveListsSvc())
 
-	// Reset: 3 preload slots full, no cancels, empty cache.
-	// This isolates enqueueFront from schedulePreload consumption.
+	// Reset: 3 preload slots held by other lists, empty cache, a queue that
+	// does not contain UL_4.
 	m.preloader.cache = make(map[string]*repoCacheEntry)
 	m.preloader.queue = []string{"UL_5", "UL_3"}
-	m.preloader.inFlight = 3
-	m.preloader.preloadCancels = nil
+	cancelled := map[string]bool{}
+	m.preloader.preloadCancels = map[string]context.CancelFunc{}
+	for _, id := range []string{"UL_X", "UL_Y", "UL_Z"} {
+		m.preloader.preloadCancels[id] = func() { cancelled[id] = true }
+	}
 
-	// Focus UL_4. Since cache is empty focusList enters the idle default case,
-	// enqueues UL_4 at front, and schedulePreload is a no-op (inFlight capped).
+	// Focus UL_4 (idle): the other preloads are cancelled to free their slots
+	// and UL_4 is the first load started.
 	_ = m.focusList(4)
 
-	if len(m.preloader.queue) == 0 {
-		t.Fatal("queue should not be empty after focusList with inFlight capped")
+	if len(cancelled) != 3 {
+		t.Errorf("cancelled = %v, want UL_X, UL_Y, UL_Z", cancelled)
 	}
-	if m.preloader.queue[0] != "UL_4" {
-		t.Errorf("queue[0] = %s, want UL_4; full queue = %v",
-			m.preloader.queue[0], m.preloader.queue)
+	if e := m.preloader.cache["UL_4"]; e == nil || e.state != repoCacheLoading {
+		t.Errorf("cache[UL_4] = %+v, want loading", e)
+	}
+	if _, ok := m.preloader.preloadCancels["UL_4"]; !ok {
+		t.Errorf("preloadCancels = %v, want UL_4 holding a slot", m.preloader.preloadCancels)
 	}
 }
 

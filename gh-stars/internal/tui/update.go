@@ -26,16 +26,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case errMsg:
 		m.err = msg.err
+		// errMsg reports a Star Lists load failure only; in-flight repo
+		// loads finish on their own and report through reposLoadedMsg.
 		m.listsLoading = false
-		for k, e := range m.preloader.cache {
-			if e.state == repoCacheLoading {
-				m.preloader.setCacheEntry(k, &repoCacheEntry{
-					state: repoCacheError,
-					err:   msg.err,
-					gen:   e.gen,
-				})
-			}
-		}
 		return m, nil
 
 	case mutationDoneMsg:

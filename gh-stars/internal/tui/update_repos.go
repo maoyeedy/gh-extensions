@@ -9,11 +9,13 @@ func (m model) handleReposLoaded(msg reposLoadedMsg) (tea.Model, tea.Cmd) {
 		return m, nil // stale: drop
 	}
 	listID := msg.listID
+	// Free the preload slot before any early return so a dropped response
+	// (entry invalidated by a mutation, say) cannot leak it.
+	m.preloader.finishPreload(listID)
 	// Cancelled loads have their cache entry removed, so this response is stale.
 	if e, ok := m.preloader.cache[listID]; !ok || e.state != repoCacheLoading {
-		return m, nil
+		return m, m.preloader.schedulePreload(m.ctx, m.svc)
 	}
-	delete(m.preloader.preloadCancels, listID)
 	if msg.err != nil {
 		m.preloader.setCacheEntry(listID, &repoCacheEntry{
 			state: repoCacheError,
@@ -51,9 +53,6 @@ func (m model) handleReposLoaded(msg reposLoadedMsg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
-	}
-	if m.preloader.inFlight > 0 {
-		m.preloader.inFlight--
 	}
 
 	cmds := []tea.Cmd{
