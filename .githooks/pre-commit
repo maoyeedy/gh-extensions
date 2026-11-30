@@ -35,12 +35,17 @@ if [[ -n $conflicts ]]; then
   status=1
 fi
 
-# check-added-large-files: 500 kB limit on staged content.
+# check-added-large-files: 500 kB limit on staged content. One cat-file batch
+# instead of one git process per file (48ms per spawn on Windows).
+mapfile -t sizes < <(printf ':%s\n' "${files[@]}" | git cat-file --batch-check='%(objectsize)')
 large=()
-for path in "${files[@]}"; do
-  size=$(git cat-file -s ":$path" 2>/dev/null) || continue
+for i in "${!files[@]}"; do
+  size=${sizes[$i]:-missing}
+  if [[ $size == *missing* ]]; then
+    continue
+  fi
   if (( size > 500000 )); then
-    large+=("$path ($size bytes)")
+    large+=("${files[$i]} ($size bytes)")
   fi
 done
 if (( ${#large[@]} > 0 )); then
@@ -49,78 +54,72 @@ if (( ${#large[@]} > 0 )); then
   status=1
 fi
 
-# end-of-file-fixer: exactly one trailing newline, no trailing blank lines.
-# Rewrites the working-tree file (never the index), preserving its line endings.
+# end-of-file-fixer + ascii-only, in one perl pass. Both checks share the same
+# read and the same empty/binary skip, and one process per file per check costs
+# 26ms of spawn on Windows (484 spawns for this repo's file count).
+#   end-of-file-fixer: exactly one trailing newline, no trailing blank lines.
+#   It rewrites the working-tree file (never the index), preserving line endings.
+#   ascii-only: reject non-ASCII bytes in tracked text files.
 eof_fixed=()
-for path in "${files[@]}"; do
-  [[ -f $path ]] || continue
-  rc=0
-  perl -0777 -e '
-my $path = shift;
-open(my $in, "<:raw", $path) or exit 3;
-my $data = do { local $/; <$in> };
-close($in);
-exit 0 if $data eq "";
-exit 0 if index($data, chr(0)) >= 0;
-my $eol = "\n";
-$eol = $1 if $data =~ /(\r\n|\n|\r)\z/;
-my $fixed = $data;
-if ($fixed =~ /(?:\r\n|\n|\r)+\z/) {
-  $fixed =~ s/(?:\r\n|\n|\r)+\z/$eol/;
-} else {
-  $fixed .= $eol;
+non_ascii=()
+file_errs=()
+perl_rc=0
+file_out=$(perl -e '
+use strict;
+for my $path (@ARGV) {
+  next unless -f $path;
+  open(my $in, "<:raw", $path) or do { print "err $path\n"; next };
+  my $data = do { local $/; <$in> };
+  close($in);
+  next if $data eq "";
+  next if index($data, chr(0)) >= 0;
+  my $eol = "\n";
+  $eol = $1 if $data =~ /(\r\n|\n|\r)\z/;
+  my $fixed = $data;
+  if ($fixed =~ /(?:\r\n|\n|\r)+\z/) {
+    $fixed =~ s/(?:\r\n|\n|\r)+\z/$eol/;
+  } else {
+    $fixed .= $eol;
+  }
+  if ($fixed ne $data) {
+    open(my $out, ">:raw", $path) or do { print "err $path\n"; next };
+    print {$out} $fixed;
+    unless (close($out)) { print "err $path\n"; next }
+    print "eof $path\n";
+    $data = $fixed;
+  }
+  my $line = 1;
+  for my $chunk (split(/\n/, $data, -1)) {
+    if ($chunk =~ /[\x80-\xFF]/) {
+      print "ascii $path:$line\n";
+      last;
+    }
+    $line++;
+  }
 }
-exit 0 if $fixed eq $data;
-open(my $out, ">:raw", $path) or exit 3;
-print {$out} $fixed;
-close($out) or exit 3;
-exit 1;
-' "$path" || rc=$?
-  case $rc in
-    0) ;;
-    1) eof_fixed+=("$path") ;;
-    *)
-      printf 'end-of-file-fixer: could not process %s\n' "$path" >&2
-      status=1
-      ;;
-  esac
-done
+' -- "${files[@]}") || perl_rc=$?
+if (( perl_rc != 0 )); then
+  printf 'file checks: perl failed (exit %d)\n' "$perl_rc" >&2
+  status=1
+fi
+if [[ -n $file_out ]]; then
+  while IFS= read -r line; do
+    case $line in
+      'eof '*) eof_fixed+=("${line#eof }") ;;
+      'ascii '*) non_ascii+=("${line#ascii }") ;;
+      'err '*) file_errs+=("${line#err }") ;;
+    esac
+  done <<< "$file_out"
+fi
+if (( ${#file_errs[@]} > 0 )); then
+  printf 'file checks: could not process %s\n' "${file_errs[@]}" >&2
+  status=1
+fi
 if (( ${#eof_fixed[@]} > 0 )); then
   printf 'end-of-file-fixer: fixed trailing newline\n' >&2
   printf '  %s\n' "${eof_fixed[@]}" >&2
   status=1
 fi
-
-# ascii-only: reject non-ASCII bytes in tracked text files.
-non_ascii=()
-for path in "${files[@]}"; do
-  [[ -f $path ]] || continue
-  rc=0
-  out=$(perl -e '
-my $path = shift;
-open(my $in, "<:raw", $path) or exit 2;
-my $data = do { local $/; <$in> };
-close($in);
-exit 0 if $data eq "" || index($data, chr(0)) >= 0;
-my $line = 1;
-for my $chunk (split(/\n/, $data, -1)) {
-  if ($chunk =~ /[\x80-\xFF]/) {
-    print "$path:$line\n";
-    exit 1;
-  }
-  $line++;
-}
-exit 0;
-' "$path") || rc=$?
-  case $rc in
-    0) ;;
-    1) non_ascii+=("$out") ;;
-    *)
-      printf 'ascii-only: could not read %s\n' "$path" >&2
-      status=1
-      ;;
-  esac
-done
 if (( ${#non_ascii[@]} > 0 )); then
   printf 'ascii-only: non-ASCII byte found\n' >&2
   printf '  %s\n' "${non_ascii[@]}" >&2
