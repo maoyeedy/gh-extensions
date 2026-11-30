@@ -16,7 +16,7 @@ Shared input, search/filter/sort, selection, clipboard, and external-handoff con
 ## Esc unwind order
 
 - Order: close modal -> focus back to the pane that owns the selection -> cancel/clear search -> clear active filter (`gh-gists`/`gh-repos`) -> clear selection -> back to list -> no-op.
-- Never clear a selection from a pane that does not own it and never leave the owning pane while a selection exists. A selection built across searches survives until the last unwind (`gh-gists` owns selection in the list pane; `gh-stars` owns it in the repo pane).
+- Never clear or retarget a selection from a pane that does not own it. Focus may leave the owning pane while a selection exists (`gh-stars` `left`), but the other pane must not change what the selection applies to, and the first `esc` there returns focus to the owner. A selection built across searches survives until the last unwind (`gh-gists` owns selection in the list pane; `gh-stars` owns it in the repo pane).
 
 ## Search, filter, sort, and cursor stability
 
