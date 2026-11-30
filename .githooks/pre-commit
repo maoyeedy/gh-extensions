@@ -154,12 +154,47 @@ if (( ${#go_files[@]} > 0 )); then
     printf 'golangci-lint: not found; install it: https://golangci-lint.run/welcome/install/\n' >&2
     status=1
   else
-    rc=0
     # --diff exits 1 when it prints a diff; only another code, or 1 with no
-    # diff, means the formatter itself failed.
-    diff_out=$(golangci-lint fmt --diff -- "${go_files[@]}") || rc=$?
-    if (( rc != 0 )) && ! [[ $rc -eq 1 && -n $diff_out ]]; then
-      printf 'golangci-lint fmt: failed to run (exit %d)\n' "$rc" >&2
+    # diff, means the formatter itself failed. The formatter is serial and
+    # costs ~95ms per file, so split the list across four processes and collect
+    # each chunk's diff and exit code.
+    fmt_tmp=$(mktemp -d)
+    chunks=4
+    pids=()
+    for ((i = 0; i < chunks; i++)); do
+      chunk=()
+      for ((j = i; j < ${#go_files[@]}; j += chunks)); do
+        chunk+=("${go_files[j]}")
+      done
+      if (( ${#chunk[@]} == 0 )); then
+        continue
+      fi
+      (
+        rc=0
+        golangci-lint fmt --diff -- "${chunk[@]}" >"$fmt_tmp/diff.$i" 2>&1 || rc=$?
+        printf '%d' "$rc" >"$fmt_tmp/rc.$i"
+      ) &
+      pids+=($!)
+    done
+    for pid in "${pids[@]}"; do
+      wait "$pid" || true
+    done
+    fmt_failed=false
+    diff_out=""
+    for ((i = 0; i < chunks; i++)); do
+      if [[ ! -f $fmt_tmp/rc.$i ]]; then
+        continue
+      fi
+      rc=$(cat "$fmt_tmp/rc.$i")
+      out=$(cat "$fmt_tmp/diff.$i")
+      if (( rc > 1 )) || { (( rc == 1 )) && [[ -z $out ]]; }; then
+        printf 'golangci-lint fmt: failed to run (exit %d)\n' "$rc" >&2
+        fmt_failed=true
+      fi
+      diff_out+=$out
+    done
+    rm -rf "$fmt_tmp"
+    if $fmt_failed; then
       status=1
     elif [[ -n $diff_out ]]; then
       golangci-lint fmt -- "${go_files[@]}"
