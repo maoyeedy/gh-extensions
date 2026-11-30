@@ -4,6 +4,7 @@ Applies to `gh-gists`, `gh-repos`, and `gh-stars`: the hand-rolled Bubble Tea v2
 
 | Topic | Owns |
 |---|---|
+| [hierarchy.md](hierarchy.md) | Mode hierarchy: input/display precedence, per-extension statecharts with legend-to-code anchors, `just tuimap` drift check |
 | [layout.md](layout.md) | Frame, pane geometry, breakpoints/floor, truncation, clutter audit, wording/footer/toasts, ANSI 16-color styles, `NO_COLOR`, highlighting, spinner |
 | [interaction.md](interaction.md) | Keymap, reserved/stolen keys, `esc` unwind order, search/filter/sort, selection, clipboard, `tea.ExecProcess` handoff |
 | [modals.md](modals.md) | Single-modal pointer, sizing/compositing, destructive confirmations, `?` help overlay |

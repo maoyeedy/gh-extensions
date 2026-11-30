@@ -43,6 +43,11 @@ tools:
     go -C tools/toolscan test ./...
     go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt
 
+# verify docs/tui/hierarchy.md statecharts against each extension's tui package
+tuimap:
+    go -C tools/tuimap test ./...
+    go -C tools/tuimap run . -root ../.. check docs/tui/hierarchy.md
+
 # rewrite the derived mise.toml pins (go, golangci-lint) from go.mod and the lint pin
 mise-sync:
     go -C tools/toolscan run . -root ../.. sync
@@ -70,5 +75,5 @@ snap ext *args:
 readme-shots *args:
     scripts/readme-shots.sh "$@"
 
-# test + vet + build all extensions, then the dev-tool manifest guard
-check: test vet build tools
+# test + vet + build all extensions, then the dev-tool manifest and TUI hierarchy guards
+check: test vet build tools tuimap

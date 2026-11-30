@@ -218,6 +218,22 @@ if $tools_changed; then
   fi
 fi
 
+# TUI hierarchy doc: docs/tui/hierarchy.md statecharts must match the modes,
+# modals, and bindings the code has.
+hierarchy_changed=false
+for path in "${files[@]}"; do
+  case "$path" in
+    docs/tui/hierarchy.md | tools/tuimap/* | gh-*/internal/tui/keys.go | gh-*/internal/tui/model.go | gh-*/internal/tui/modal*.go)
+      hierarchy_changed=true
+      ;;
+  esac
+done
+if $hierarchy_changed; then
+  if ! go -C tools/tuimap run . -root ../.. check docs/tui/hierarchy.md; then
+    status=1
+  fi
+fi
+
 # scripts: syntax of every staged script.
 if $scripts_changed; then
   for path in "${files[@]}"; do
