@@ -15,6 +15,7 @@ type keyMap struct {
 	Search  tuikit.Binding
 	Sort    tuikit.Binding
 	Filter  tuikit.Binding
+	Preview tuikit.Binding
 	Open    tuikit.Binding
 	CopyURL tuikit.Binding
 	Refresh tuikit.Binding
@@ -35,6 +36,7 @@ var keys = keyMap{
 	Search:  tuikit.NewBinding([]string{"/"}, "/", "search", "search repos"),
 	Sort:    tuikit.NewBinding([]string{"s"}, "s", "sort", "cycle sort order"),
 	Filter:  tuikit.NewBinding([]string{"f"}, "f", "filter", "cycle filter"),
+	Preview: tuikit.NewBinding([]string{"p"}, "p", "details", "repo details"),
 	Open:    tuikit.NewBinding([]string{"enter", "o"}, "enter/o", "open", "open in browser"),
 	CopyURL: tuikit.NewBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy repo url"),
 	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "", "refresh repos"),
@@ -49,7 +51,7 @@ func (k keyMap) helpGroups() []tuikit.HelpGroup {
 		{
 			Title: "Global",
 			Bindings: []tuikit.Binding{
-				k.Search, k.Sort, k.Filter, k.Refresh, k.Help, k.Quit,
+				k.Search, k.Sort, k.Filter, k.Preview, k.Refresh, k.Help, k.Quit,
 			},
 		},
 		{

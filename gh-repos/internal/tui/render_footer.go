@@ -15,6 +15,7 @@ func footerLeftHints() []string {
 		tuikit.RenderHintFromBinding(keys.CopyURL),
 		tuikit.RenderHintFromBinding(keys.Sort),
 		tuikit.RenderHintFromBinding(keys.Filter),
+		tuikit.RenderHintFromBinding(keys.Preview),
 	}
 }
 

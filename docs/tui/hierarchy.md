@@ -93,14 +93,15 @@ app --> [*] : ctrl+q quit
 
 ## gh-repos
 
-Left pane: repo list. Right pane: root file tree, README, and metadata of the focused repo. One search bar (list pane). Strictly read-only: the help overlay is the only modal.
+Left pane: repo list. Right pane: root file tree, README, and metadata of the focused repo. One search bar (list pane). Strictly read-only: the help overlay and the `p` repo-details modal are its only modals.
 
 | State | Go anchor | Meaning |
 |---|---|---|
 | paneList | paneList | focus in the repo list; cursor and the focused repo |
 | paneDetail | paneDetail | focus in the preview; scrolling the tree and README |
 | search | searchActive | typing in the list search bar; focus is forced to the list |
-| modalHelp | newHelpModal | `?` keybindings overlay (no `modalKind` enum: one dialog) |
+| modalHelp | newHelpModal | `?` keybindings overlay (no `modalKind` zero sentinel: help is the zero kind) |
+| modalRepoDetail | modalRepoDetail, newRepoDetailModal | `p` repo details: metadata the panes do not carry (URL, forks, issues, branch, topics, homepage, dates) |
 
 ```mermaid
 stateDiagram-v2
@@ -121,6 +122,10 @@ state app {
     paneDetail --> modalHelp : ? toggle help
     modalHelp --> paneList : ? or esc close
     modalHelp --> paneDetail : ? or esc close
+    paneList --> modalRepoDetail : p repo details
+    paneDetail --> modalRepoDetail : p repo details
+    modalRepoDetail --> paneList : p or esc close
+    modalRepoDetail --> paneDetail : p or esc close
     paneList --> paneList : up/k move cursor
     paneList --> paneList : down/j move cursor
     paneList --> paneList : pgup page up

@@ -48,6 +48,8 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.filterMode = m.filterMode.Next()
 		m.applyFilterAndSort()
 		return m, m.ensureFocusedDetailCmd()
+	case tuikit.Matches(msg, keys.Preview):
+		return m.openRepoDetails()
 	case tuikit.Matches(msg, keys.Up):
 		return m.moveVertical(-1)
 	case tuikit.Matches(msg, keys.Down):
@@ -67,8 +69,17 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if tuikit.Matches(msg, keys.Help) || tuikit.Matches(msg, keys.Back) {
-		m.modal = nil
+	switch m.modal.kind {
+	case modalHelp:
+		if tuikit.Matches(msg, keys.Help) || tuikit.Matches(msg, keys.Back) {
+			m.modal = nil
+		}
+		return m, nil
+	case modalRepoDetail:
+		if tuikit.Matches(msg, keys.Preview) || tuikit.Matches(msg, keys.Back) {
+			m.modal = nil
+		}
+		return m, nil
 	}
 	return m, nil
 }

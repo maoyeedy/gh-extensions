@@ -30,7 +30,7 @@ func (m model) renderContent() string {
 		mo.height = m.height
 		box := tuikit.RenderModalBox(m.width, func(innerW int) string {
 			mo.width = innerW
-			return mo.view()
+			return mo.view(m.now())
 		})
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box)
 	}

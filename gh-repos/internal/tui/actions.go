@@ -71,3 +71,14 @@ func (m model) triggerOpenBrowser() (tea.Model, tea.Cmd) {
 		return openBrowserDoneMsg{err: openFn(url)}
 	}
 }
+
+// openRepoDetails shows the focused repo's metadata in a modal; it reads from
+// the loaded row, so no detail fetch is triggered.
+func (m model) openRepoDetails() (tea.Model, tea.Cmd) {
+	r, ok := m.focusedRepo()
+	if !ok {
+		return m, nil
+	}
+	m.modal = newRepoDetailModal(r)
+	return m, nil
+}
