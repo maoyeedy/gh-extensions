@@ -2,11 +2,25 @@
 paths:
   - "gh-*/internal/tui/**"
   - "internal/tuikit/**"
+  - "internal/wheel/**"
+  - "internal/highlight/**"
 ---
 
 # TUI rules
 
-- Read `docs/tui/README.md` for product shape, Bubble Tea v2 lifecycle, and testing contracts before modifying `internal/tui` or `internal/tuikit`.
-- Set `AltScreen` and `MouseMode` declaratively on `tea.View`; never add `defer p.RestoreTerminal()`, never call `os.Exit` from `Update`, and never print to stdout/stderr while `Program.Run()` owns the screen.
-- Never block `Update` or `View` on I/O, never call GitHub APIs from `tui`, and invalidate stale data via `svc.(interface{ Invalidate() })`.
-- Place shared chrome, glyphs, bindings, width/ANSI helpers, and semantic styles in root `internal/tuikit`, formatting in `internal/humanize`, and 16-color syntax highlighting in `internal/highlight`.
+The contract lives in `docs/tui/`. Read the topic doc for the area you are
+touching, then the code it governs. Do not restate a rule in this file: a
+second hand copy is exactly what drifts, and nothing checks it.
+
+| Touching | Read |
+|---|---|
+| modes, focus, search, modal stacking, input precedence | `docs/tui/hierarchy.md` |
+| keybindings, `esc` unwind, search/filter/sort, selection, clipboard, `tea.ExecProcess` | `docs/tui/interaction.md` |
+| frame, pane geometry, truncation, footer, toasts, colour, spinner | `docs/tui/layout.md` |
+| modals, `?` overlay, confirmations | `docs/tui/modals.md` |
+| mouse capture, wheel, click hit-testing | `docs/tui/mouse.md` |
+| product shape, Bubble Tea v2 lifecycle, testing | `docs/tui/README.md` |
+| package layering, service decorator chain, concurrency | `docs/architecture.md` |
+
+`just tuimap` checks the mode map and each extension's README key table;
+`just gate` runs it with the rest of the gate.
