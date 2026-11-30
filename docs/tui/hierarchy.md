@@ -17,14 +17,14 @@ Mode inventory per extension: two pane states (the pane constants), zero or one 
 
 ## Statechart conventions (the grammar `just tuimap` enforces)
 
-- Each extension has a `## gh-<name>` section below holding exactly one legend table and one mermaid `stateDiagram-v2` block; the section's code is `<name>/internal/tui`.
+- Each extension has a `## gh-<name>` section below holding exactly one legend table and one mermaid `stateDiagram-v2` block; the section's code is `<name>/internal/tui`. A `gh-<name>` keymap without its section fails the check.
 - The diagram uses a strict ASCII subset of `stateDiagram-v2` so GitHub always renders it: `direction LR`, the document-level start `[*] --> app`, `state <id> {` ... `}`, the internal start `[*] --> <state>`, `<src> --> <dst> : <label>`, `<state> --> [*] : <label>`, and `%%` comment lines. Anything else fails the check.
 - Leaf state ids are Go identifiers: pane constants (`paneList`, `paneDetail`), `modalKind` constants except the zero value (`modalHelp`, ...), or the model's `*SearchActive` fields minus the `Active` suffix (`searchActive` -> `search`, `listSearchActive` -> `listSearch`). One optional composite (conventionally `app`) groups a diagram's states and carries the document-level start plus the global quit edge `app --> [*]`; it is exempt from the legend.
 - Transition labels start with the binding's `helpKey` from `keys.go` (the second `tuikit.NewBinding` argument, for example `up/k`, `enter/o`, `ctrl+d`). Edges leaving a `modal*` state may instead start with `y`, `n`, `n/esc`, or `enter` (modal answers and detail-modal actions), and edges leaving a search state with `enter` (the search editor commits on raw enter): those keys are handled by their own handlers, not keymap bindings, and their grammar lives in `docs/tui/modals.md` and `docs/tui/interaction.md`. Any other first token fails the check.
-- Every binding in `keys.go` must label at least one edge: a new key without a documented edge fails the check, and so does an edge naming a key that no longer exists.
-- Self-loops list the bindings that act inside a state without leaving it. Keys that do nothing in a state are not drawn. Guards and conditions ride in the label prose (for example `esc clear search or selection`); the diagram is the mode map, not the dispatch table -- `input.go` and its key-dispatch tests own per-state routing.
+- The diagram is the mode map, not the key list: draw an edge only where a key changes mode, and never draw a pane's ordinary keys as self-loops. A self-loop is reserved for a state that changes what a key means (a detail modal's `enter` opens the browser, `ctrl+d` on a confirmation runs the mutation). An edge naming a key that no longer exists still fails.
 - Modal exit edges are drawn to every pane state the modal can return to, because a modal returns to the pane that opened it; a modal opened from both panes gets both targets.
 - Legend columns are `State | Go anchor | Meaning`: every anchor identifier must exist in that extension's `internal/tui`, every `new*Modal` constructor must anchor a modal state, and the legend's states must match the diagram's states exactly.
+- Per-key documentation lives in each extension's `## Keybindings` table in `gh-<name>/README.md`, and the check pins it to `keys.go` in both directions: every binding hint needs a row, and every key in a row must be a key or hint the code has. The README is what a user reads; the diagram is what the code must stack.
 
 ## gh-gists
 
@@ -51,8 +51,6 @@ state app {
     paneDetail --> search : / search gists
     search --> paneList : esc clear
     search --> paneList : enter done
-    search --> search : up/k move cursor
-    search --> search : down/j move cursor
     paneList --> modalHelp : ? toggle help
     paneDetail --> modalHelp : ? toggle help
     modalHelp --> paneList : ? or esc close
@@ -63,30 +61,6 @@ state app {
     modalConfirmDelete --> paneDetail : y confirm delete
     modalConfirmDelete --> paneList : n/esc cancel
     modalConfirmDelete --> paneDetail : n/esc cancel
-    paneList --> paneList : up/k move cursor
-    paneList --> paneList : down/j move cursor
-    paneList --> paneList : pgup page up
-    paneList --> paneList : pgdn page down
-    paneList --> paneList : home top
-    paneList --> paneList : end bottom
-    paneList --> paneList : space select gist
-    paneList --> paneList : f cycle filter
-    paneList --> paneList : enter/o open in browser
-    paneList --> paneList : e edit gist in gh
-    paneList --> paneList : ctrl+y copy gist url
-    paneList --> paneList : ctrl+r refresh
-    paneList --> paneList : esc clear search, filter, or selection
-    paneDetail --> paneDetail : up/k scroll
-    paneDetail --> paneDetail : down/j scroll
-    paneDetail --> paneDetail : pgup page up
-    paneDetail --> paneDetail : pgdn page down
-    paneDetail --> paneDetail : home top
-    paneDetail --> paneDetail : end bottom
-    paneDetail --> paneDetail : f cycle filter
-    paneDetail --> paneDetail : enter/o open in browser
-    paneDetail --> paneDetail : e edit gist in gh
-    paneDetail --> paneDetail : ctrl+y copy gist url
-    paneDetail --> paneDetail : ctrl+r refresh
 }
 app --> [*] : ctrl+q quit
 ```
@@ -116,8 +90,6 @@ state app {
     paneDetail --> search : / search repos
     search --> paneList : esc clear
     search --> paneList : enter done
-    search --> search : up/k move cursor
-    search --> search : down/j move cursor
     paneList --> modalHelp : ? toggle help
     paneDetail --> modalHelp : ? toggle help
     modalHelp --> paneList : ? or esc close
@@ -126,29 +98,6 @@ state app {
     paneDetail --> modalRepoDetail : p repo details
     modalRepoDetail --> paneList : p or esc close
     modalRepoDetail --> paneDetail : p or esc close
-    paneList --> paneList : up/k move cursor
-    paneList --> paneList : down/j move cursor
-    paneList --> paneList : pgup page up
-    paneList --> paneList : pgdn page down
-    paneList --> paneList : home top
-    paneList --> paneList : end bottom
-    paneList --> paneList : s cycle sort
-    paneList --> paneList : f cycle filter
-    paneList --> paneList : enter/o open in browser
-    paneList --> paneList : ctrl+y copy repo url
-    paneList --> paneList : ctrl+r refresh
-    paneList --> paneList : esc clear search or filter
-    paneDetail --> paneDetail : up/k scroll
-    paneDetail --> paneDetail : down/j scroll
-    paneDetail --> paneDetail : pgup page up
-    paneDetail --> paneDetail : pgdn page down
-    paneDetail --> paneDetail : home top
-    paneDetail --> paneDetail : end bottom
-    paneDetail --> paneDetail : s cycle sort
-    paneDetail --> paneDetail : f cycle filter
-    paneDetail --> paneDetail : enter/o open in browser
-    paneDetail --> paneDetail : ctrl+y copy repo url
-    paneDetail --> paneDetail : ctrl+r refresh
 }
 app --> [*] : ctrl+q quit
 ```
@@ -184,18 +133,6 @@ state app {
     listSearch --> paneList : enter done
     repoSearch --> paneDetail : esc clear
     repoSearch --> paneDetail : enter done
-    listSearch --> listSearch : up/k move cursor
-    listSearch --> listSearch : down/j move cursor
-    listSearch --> listSearch : pgup page up
-    listSearch --> listSearch : pgdn page down
-    listSearch --> listSearch : home top
-    listSearch --> listSearch : end bottom
-    repoSearch --> repoSearch : up/k move cursor
-    repoSearch --> repoSearch : down/j move cursor
-    repoSearch --> repoSearch : pgup page up
-    repoSearch --> repoSearch : pgdn page down
-    repoSearch --> repoSearch : home top
-    repoSearch --> repoSearch : end bottom
     paneList --> modalHelp : ? toggle help
     paneDetail --> modalHelp : ? toggle help
     modalHelp --> paneList : ? or esc close
@@ -211,36 +148,15 @@ state app {
     modalConfirmDelete --> paneDetail : y confirm (async, locks input)
     modalConfirmDelete --> paneList : n/esc cancel
     modalConfirmDelete --> paneDetail : n/esc cancel
-    paneList --> paneList : up/k move cursor (frozen while a selection exists)
-    paneList --> paneList : down/j move cursor (frozen while a selection exists)
-    paneList --> paneList : pgup page up
-    paneList --> paneList : pgdn page down
-    paneList --> paneList : home top
-    paneList --> paneList : end bottom
-    paneList --> paneList : s cycle sort
-    paneList --> paneList : ctrl+y copy list url
-    paneList --> paneList : ctrl+r refresh
-    paneList --> paneList : esc clear committed list search
     paneList --> paneDetail : esc focus selection owner
-    paneDetail --> paneDetail : up/k move cursor
-    paneDetail --> paneDetail : down/j move cursor
-    paneDetail --> paneDetail : pgup page up
-    paneDetail --> paneDetail : pgdn page down
-    paneDetail --> paneDetail : home top
-    paneDetail --> paneDetail : end bottom
-    paneDetail --> paneDetail : s cycle sort
-    paneDetail --> paneDetail : space select repo
-    paneDetail --> paneDetail : enter open in browser
-    paneDetail --> paneDetail : ctrl+y copy repo url
-    paneDetail --> paneDetail : ctrl+r refresh
-    paneDetail --> paneDetail : esc clear search or selection
 }
 app --> [*] : ctrl+q quit
 ```
 
 ## Change checklist
 
-- New binding: wire `keys.go`, `input.go` dispatch, `helpGroups()`, and footer per `docs/tui/interaction.md`, then add one edge per state it acts in here; `just tuimap` fails until the diagram covers it.
+- New binding: wire `keys.go`, `input.go` dispatch, `helpGroups()`, and footer per `docs/tui/interaction.md`, then add one row to that extension's README key table; `just tuimap` fails until the table and `keys.go` agree. Draw an edge here only if the key changes mode.
 - New pane, modal kind, or search flag: add the state id, a legend row with its Go anchor, and the edges in and out; the check fails while the code has a mode the diagram lacks (or the reverse).
 - New modal flow: a `new*Modal` constructor without a legend anchor fails the check; confirm modals keep `docs/tui/modals.md` rules (`y` confirm, `n`/`esc` cancel, async submission locks input).
-- `just tuimap` runs the checker (also part of `just check` and `.githooks/pre-commit` when `keys.go`, `model.go`, or `modal*.go` change).
+- New extension: add its `## gh-<name>` section here and its README key table; a keymap without a section fails the check.
+- `just tuimap` runs the checker (also part of `just check` and `.githooks/pre-commit` when the hierarchy doc, an extension README, or the tui keymap/modal sources change).

@@ -79,10 +79,10 @@ func newDeleteConfirmModal() *modal {
 }
 `
 
-// fxDoc pins every fixture binding hint (up/k, down/j, left, right, /, ?,
-// enter/o, esc, ctrl+q) and uses the modal and search key exemptions (y,
-// n/esc, enter). The mermaid fences carry backticks, so the doc is built
-// from interpreted lines, not a raw literal.
+// fxDoc is the fixture statechart: mode transitions plus the modal and search
+// key exemptions (y, n/esc, enter). Per-key documentation lives in fxReadme,
+// so no binding is pinned here. The mermaid fences carry backticks, so the doc
+// is built from interpreted lines, not a raw literal.
 var fxDoc = strings.Join([]string{
 	"# Fixture doc",
 	"",
@@ -116,8 +116,8 @@ var fxDoc = strings.Join([]string{
 	"    paneList --> modalConfirmDelete : enter/o delete",
 	"    modalConfirmDelete --> paneList : y confirm",
 	"    modalConfirmDelete --> paneList : n/esc cancel",
-	"    paneList --> paneList : up/k move",
-	"    paneList --> paneList : down/j move",
+	"    modalConfirmDelete --> paneList : y confirm",
+	"    modalConfirmDelete --> paneList : n/esc cancel",
 	"}",
 	"app --> [*] : ctrl+q quit",
 	"```",
@@ -128,6 +128,28 @@ var fxDoc = strings.Join([]string{
 	"",
 }, "\n")
 
+// fxReadme is the fixture README: the `## Keybindings` table is where every
+// binding is documented, so each fixture hint needs a row and each row needs a
+// binding.
+var fxReadme = strings.Join([]string{
+	"# gh-fx",
+	"",
+	"## Keybindings",
+	"",
+	"| Key | Action |",
+	"|---|---|",
+	"| `up` / `k`, `down` / `j` | Move in the focused pane |",
+	"| `left` / `right` | Switch focus |",
+	"| `/` | Filter the focused pane |",
+	"| `enter` / `o` | Open the focused item |",
+	"| `esc` | Back |",
+	"| `?` | Toggle the help overlay |",
+	"| `ctrl+q` / `ctrl+c` | Quit |",
+	"",
+	"## Notes",
+	"",
+}, "\n")
+
 // TestCheckPinsStatechartsToTheCode runs one guarded line per rule: every
 // case breaks exactly one pin and must be named in the drift error.
 func TestCheckPinsStatechartsToTheCode(t *testing.T) {
@@ -135,23 +157,39 @@ func TestCheckPinsStatechartsToTheCode(t *testing.T) {
 	tests := []struct {
 		name    string
 		doc     [2]string // optional old -> new replacement in the doc
+		readme  [2]string // optional old -> new replacement in the README
 		code    [3]string // optional file, old, new replacement in the code
 		wantErr string    // substring of the drift error; "" means pass
 	}{
 		{name: "pinned doc passes", wantErr: ""},
 		{
-			name: "new binding without an edge",
+			name: "binding without a README row",
 			code: [3]string{
 				"keys.go",
 				`	Quit:   tuikit.NewBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),`,
 				`	Quit:   tuikit.NewBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),` + "\n" +
 					`	Sort:   tuikit.NewBinding([]string{"s"}, "s", "sort", "cycle sort"),`,
 			},
-			wantErr: `binding keys.Sort (hint "s") labels no transition`,
+			wantErr: `binding keys.Sort: key "s" has no row in the key table`,
+		},
+		{
+			name:    "README key that no binding handles",
+			readme:  [2]string{"| `esc` | Back |", "| `esc` | Back |\n| `s` | Stray row |"},
+			wantErr: `key "s" is not handled by any keys.go binding`,
+		},
+		{
+			name:    "binding alias missing from the README",
+			readme:  [2]string{"`ctrl+q` / `ctrl+c`", "`ctrl+c`"},
+			wantErr: `binding keys.Quit: key "ctrl+q" has no row in the key table`,
+		},
+		{
+			name:    "README without a key table",
+			readme:  [2]string{"## Keybindings", "## Keys"},
+			wantErr: "no `## Keybindings` table row found",
 		},
 		{
 			name:    "label names a key no binding owns",
-			doc:     [2]string{"up/k move", "zz move"},
+			doc:     [2]string{"right focus detail", "zz focus detail"},
 			wantErr: "is not a keys.go binding hint",
 		},
 		{
@@ -231,15 +269,18 @@ func TestCheckPinsStatechartsToTheCode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			doc := fxDoc
+			doc, readme := fxDoc, fxReadme
 			if tt.doc[0] != "" {
 				doc = strings.Replace(doc, tt.doc[0], tt.doc[1], 1)
+			}
+			if tt.readme[0] != "" {
+				readme = strings.Replace(readme, tt.readme[0], tt.readme[1], 1)
 			}
 			files := map[string]string{"keys.go": fxKeys, "model.go": fxModel, "modal.go": fxModal}
 			if tt.code[0] != "" {
 				files[tt.code[0]] = strings.Replace(files[tt.code[0]], tt.code[1], tt.code[2], 1)
 			}
-			err := run([]string{"check", "doc.md"}, writeFixture(t, files, doc))
+			err := run([]string{"check", "doc.md"}, writeFixture(t, files, doc, readme))
 			switch {
 			case tt.wantErr == "" && err != nil:
 				t.Fatalf("check: %v, want no drift", err)
@@ -347,7 +388,7 @@ func TestCheckRejectsStatechartGrammarDrift(t *testing.T) {
 			t.Parallel()
 			files := map[string]string{"keys.go": fxKeys, "model.go": fxModel, "modal.go": fxModal}
 			doc := strings.Replace(fxDoc, tt.doc[0], tt.doc[1], 1)
-			err := run([]string{"check", "doc.md"}, writeFixture(t, files, doc))
+			err := run([]string{"check", "doc.md"}, writeFixture(t, files, doc, fxReadme))
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("check error = %v, want it to mention %q", err, tt.wantErr)
 			}
@@ -355,9 +396,37 @@ func TestCheckRejectsStatechartGrammarDrift(t *testing.T) {
 	}
 }
 
-// writeFixture writes the fixture extension and doc into a fresh temp root
-// and returns it, so parallel subtests never share state.
-func writeFixture(t *testing.T, files map[string]string, doc string) string {
+// TestCheckRequiresASectionPerExtension guards the other direction: a gh-<name>
+// directory with a keymap but no doc section is drift too.
+func TestCheckRequiresASectionPerExtension(t *testing.T) {
+	t.Parallel()
+	root := writeFixture(
+		t,
+		map[string]string{
+			"keys.go":  fxKeys,
+			"model.go": fxModel,
+			"modal.go": fxModal,
+		},
+		fxDoc,
+		fxReadme,
+	)
+	dir := filepath.Join(root, "gh-extra", "internal", "tui")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "keys.go"), []byte(fxKeys), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := run([]string{"check", "doc.md"}, root)
+	want := "gh-extra: extension has no `## gh-extra` section"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("check error = %v, want it to mention %q", err, want)
+	}
+}
+
+// writeFixture writes the fixture extension, its README, and the doc into a
+// fresh temp root and returns it, so parallel subtests never share state.
+func writeFixture(t *testing.T, files map[string]string, doc, readme string) string {
 	t.Helper()
 	root := t.TempDir()
 	dir := filepath.Join(root, "gh-fx", "internal", "tui")
@@ -368,6 +437,13 @@ func writeFixture(t *testing.T, files map[string]string, doc string) string {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := os.WriteFile(
+		filepath.Join(root, "gh-fx", "README.md"),
+		[]byte(readme),
+		0o644,
+	); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "doc.md"), []byte(doc), 0o644); err != nil {
 		t.Fatal(err)

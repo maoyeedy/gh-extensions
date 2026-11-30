@@ -218,11 +218,12 @@ if $tools_changed; then
 fi
 
 # TUI hierarchy doc: docs/tui/hierarchy.md statecharts must match the modes,
-# modals, and bindings the code has.
+# modals, and constructors the code has, and each extension's README key table
+# must match its keys.go bindings.
 hierarchy_changed=false
 for path in "${files[@]}"; do
   case "$path" in
-    docs/tui/hierarchy.md | tools/tuimap/* | gh-*/internal/tui/keys.go | gh-*/internal/tui/model.go | gh-*/internal/tui/modal*.go)
+    docs/tui/hierarchy.md | tools/tuimap/* | gh-*/README.md | gh-*/internal/tui/keys.go | gh-*/internal/tui/model.go | gh-*/internal/tui/modal*.go)
       hierarchy_changed=true
       ;;
   esac

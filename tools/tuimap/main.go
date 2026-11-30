@@ -9,6 +9,12 @@
 // (docs/tui/hierarchy.md > Statechart conventions), so what passes the check
 // also renders on GitHub.
 //
+// Per-key documentation lives in each extension's README key table, not in the
+// statechart, which stays a mode map: every binding hint must have a row there
+// and every documented key must be a real binding. A gh-<name> directory with a
+// keymap also needs its `## gh-<name>` section, so a new extension cannot skip
+// the diagram.
+//
 // Usage (it is its own module, so run it with go -C):
 //
 //	go -C tools/tuimap run . -root ../.. check docs/tui/hierarchy.md
@@ -50,19 +56,46 @@ func run(args []string, root string) error {
 		return fmt.Errorf("%s: no `## gh-<name>` sections", rel)
 	}
 	var problems []string
+	documented := map[string]bool{}
 	for _, sec := range sections {
+		documented[sec.ext] = true
 		state, err := extractState(filepath.Join(root, sec.ext, "internal", "tui"))
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", sec.ext, err))
 			continue
 		}
 		problems = append(problems, checkSection(sec, state)...)
+		problems = append(problems, checkReadme(root, sec.ext, state)...)
+	}
+	exts, err := extensionDirs(root)
+	if err != nil {
+		return err
+	}
+	for _, ext := range exts {
+		if !documented[ext] {
+			problems = append(problems, fmt.Sprintf(
+				"%s: extension has no `## %s` section in %s", ext, ext, rel))
+		}
 	}
 	if len(problems) == 0 {
 		return nil
 	}
 	slices.Sort(problems)
 	return fmt.Errorf("hierarchy doc drift:\n  %s", strings.Join(problems, "\n  "))
+}
+
+// extensionDirs lists the gh-<name> directories that carry a tui keymap, so a
+// new extension cannot exist without a doc section and a README key table.
+func extensionDirs(root string) ([]string, error) {
+	matches, err := filepath.Glob(filepath.Join(root, "gh-*", "internal", "tui", "keys.go"))
+	if err != nil {
+		return nil, err
+	}
+	exts := make([]string, 0, len(matches))
+	for _, m := range matches {
+		exts = append(exts, filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(m)))))
+	}
+	return exts, nil
 }
 
 // section is one `## gh-<name>` slice of the doc: a legend table and a
@@ -450,6 +483,7 @@ type extState struct {
 
 type binding struct {
 	field, hint string
+	keys        []string
 }
 
 // extractState parses the extension's internal/tui Go sources (tests
@@ -610,7 +644,153 @@ func keyMapBinding(elt ast.Expr) (binding, error) {
 	if err != nil {
 		return binding{}, fmt.Errorf("keys.go: keys.%s: hint: %w", key.Name, err)
 	}
-	return binding{field: key.Name, hint: hint}, nil
+	keys, err := bindingKeys(call.Args[0])
+	if err != nil {
+		return binding{}, fmt.Errorf("keys.go: keys.%s: %w", key.Name, err)
+	}
+	return binding{field: key.Name, hint: hint, keys: keys}, nil
+}
+
+// bindingKeys collects the key names from a binding's first argument, the
+// `[]string{...}` of tea key names (aliases included, unlike the hint).
+func bindingKeys(expr ast.Expr) ([]string, error) {
+	lit, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return nil, errors.New("tuikit.NewBinding keys must be a []string literal")
+	}
+	var keys []string
+	for _, elt := range lit.Elts {
+		bl, ok := elt.(*ast.BasicLit)
+		if !ok || bl.Kind != token.STRING {
+			return nil, errors.New("tuikit.NewBinding keys must be string literals")
+		}
+		k, err := strconv.Unquote(bl.Value)
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, k)
+	}
+	return keys, nil
+}
+
+// checkReadme pins one extension's `## Keybindings` table to keys.go. Per-key
+// documentation lives there, so both directions are its contract: a binding
+// the user cannot look up, and a documented key that no binding handles.
+func checkReadme(root, ext string, st *extState) []string {
+	rel := filepath.ToSlash(filepath.Join(ext, "README.md"))
+	docKeys, err := readmeKeys(filepath.Join(root, ext, "README.md"))
+	if err != nil {
+		return []string{fmt.Sprintf("%s: %v", ext, err)}
+	}
+	documented := map[string]bool{}
+	for _, k := range docKeys {
+		documented[k] = true
+	}
+	// The hint is what the ? overlay and the README show the user, so it must
+	// be documented; the raw key names are what tea matches, so a documented
+	// key may be either form (pgdn is the hint for the pgdown key, ctrl+c is a
+	// Quit alias beside the ctrl+q hint).
+	known := map[string]bool{}
+	for _, b := range st.bindings {
+		for _, k := range b.keys {
+			known[k] = true
+		}
+		for _, k := range hintTokens(b.hint) {
+			known[k] = true
+		}
+	}
+	var (
+		problems []string
+		reported = map[string]bool{}
+	)
+	for _, b := range st.bindings {
+		for _, k := range hintTokens(b.hint) {
+			if documented[k] || reported[k] {
+				continue
+			}
+			reported[k] = true
+			problems = append(problems, fmt.Sprintf(
+				"%s: %s: binding keys.%s: key %q has no row in the key table",
+				ext, rel, b.field, k))
+		}
+	}
+	for _, k := range docKeys {
+		if known[k] || reported[k] {
+			continue
+		}
+		reported[k] = true
+		problems = append(problems, fmt.Sprintf(
+			"%s: %s: key %q is not handled by any keys.go binding", ext, rel, k))
+	}
+	return problems
+}
+
+// hintTokens splits a binding hint into the keys it names: "up/k" and
+// "enter/o" pair an alias with its key, and "/" and "?" stand alone.
+func hintTokens(hint string) []string {
+	var tokens []string
+	for _, k := range strings.Split(hint, "/") {
+		if k = strings.TrimSpace(k); k != "" {
+			tokens = append(tokens, k)
+		}
+	}
+	if len(tokens) == 0 && hint != "" {
+		return []string{hint}
+	}
+	return tokens
+}
+
+// readmeKeys returns every key named in the first column of a README's
+// `## Keybindings` table: one entry per backticked token, split on "/" so a
+// cell may pair an alias (`ctrl+q` / `ctrl+c`).
+func readmeKeys(path string) ([]string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var (
+		inTable bool
+		keys    []string
+	)
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "## ") {
+			inTable = line == "## Keybindings"
+			continue
+		}
+		if !inTable || !strings.HasPrefix(line, "|") {
+			continue
+		}
+		cells := tableCells(line)
+		if len(cells) == 0 {
+			continue
+		}
+		for _, span := range backtickSpans(cells[0]) {
+			keys = append(keys, hintTokens(span)...)
+		}
+	}
+	if len(keys) == 0 {
+		return nil, errors.New("no `## Keybindings` table row found")
+	}
+	return keys, nil
+}
+
+// backtickSpans returns the `code` spans of a markdown table cell.
+func backtickSpans(cell string) []string {
+	var spans []string
+	for {
+		start := strings.IndexByte(cell, '`')
+		if start < 0 {
+			return spans
+		}
+		cell = cell[start+1:]
+		end := strings.IndexByte(cell, '`')
+		if end < 0 {
+			return spans
+		}
+		spans = append(spans, cell[:end])
+		cell = cell[end+1:]
+	}
 }
 
 // modalAnswerKeys are the raw keys modal handlers accept without going
@@ -686,14 +866,12 @@ func checkSection(sec *section, st *extState) []string {
 		}
 	}
 
-	usedHints := map[string]bool{}
 	for _, e := range d.edges {
 		if e.label == "" {
 			continue
 		}
 		token := strings.Fields(e.label)[0]
 		if hints[token] != "" {
-			usedHints[token] = true
 			continue
 		}
 		// Modal answers, detail-modal actions, and the raw search-commit key
@@ -708,16 +886,6 @@ func checkSection(sec *section, st *extState) []string {
 				sec.ext,
 				token,
 				e.line,
-			))
-		}
-	}
-	for _, b := range st.bindings {
-		if !usedHints[b.hint] {
-			problems = append(problems, fmt.Sprintf(
-				"%s: binding keys.%s (hint %q) labels no transition in the statechart",
-				sec.ext,
-				b.field,
-				b.hint,
 			))
 		}
 	}

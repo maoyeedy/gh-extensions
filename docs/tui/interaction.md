@@ -11,7 +11,7 @@ Shared input, search/filter/sort, selection, clipboard, and external-handoff con
 - Reserved and colliding keys -- never bind: bare `q` (printable text entry), `g`/`G`, `h`/`l` (vim habits that surprise list users), `ctrl+b` (tmux prefix), `ctrl+f` (readline forward-char), `ctrl+a` (GNU screen prefix / readline start), `ctrl+\` (SIGQUIT), or `ctrl+i`/`ctrl+h`/`ctrl+m`/`ctrl+[` separately from `Tab`/`Backspace`/`Enter`/`Esc`. Treat Kitty-only chords (`shift+enter`, `ctrl+enter`, `ctrl+tab`) as optional accelerators gated on `KeyboardEnhancementsMsg.SupportsKeyDisambiguation()`.
 - Quit is only `ctrl+q`/`ctrl+c`. `esc` never quits and never loses data; it unwinds one layer.
 - `enter` never confirms a destructive action; `y` confirms and `n`/`esc` cancels. `?` toggles the help overlay closed too.
-- New-binding checklist: `keys.go` (`tuikit.NewBinding`), `input.go` (`handleKey`), `helpGroups()` for the `?` overlay, footer hint only if primary, and key-dispatch tests verifying it fires and its neighbors still do not.
+- New-binding checklist: `keys.go` (`tuikit.NewBinding`), `input.go` (`handleKey`), `helpGroups()` for the `?` overlay, footer hint only if primary, one row in that extension's README key table (`just tuimap` fails without it), and key-dispatch tests verifying it fires and its neighbors still do not.
 
 ## Esc unwind order
 
