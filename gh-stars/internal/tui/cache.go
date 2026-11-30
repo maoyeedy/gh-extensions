@@ -213,10 +213,7 @@ func (m *model) populateDisplayedReposWithCursor(repos []domain.Repository, pres
 		previousRepoID = repoIdentity(m.displayedRepos[m.repoCursor])
 	}
 
-	m.displayedRepos = sortedRepos(repos, m.sortRepos)
-	if m.repoSearchActive && m.repoSearchQuery != "" {
-		*m = m.rebuildDisplayed()
-	}
+	m.displayedRepos = m.deriveRepos(repos)
 	if !preserveCursor {
 		m.repoCursor = 0
 		m.repoOffset = 0

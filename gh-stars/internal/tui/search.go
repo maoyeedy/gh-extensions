@@ -99,12 +99,19 @@ func (m model) rebuildDisplayed() model {
 			m.listSearchQuery,
 		)
 	}
-	if m.repoSearchQuery == "" {
-		m.displayedRepos = repos
-	} else {
-		m.displayedRepos = search.FilterRepositories(repos, m.repoSearchQuery)
-	}
+	m.displayedRepos = m.deriveRepos(repos)
 	return m
+}
+
+// deriveRepos is the single derivation of the repo pane rows: a sorted copy
+// of repos under the active key, narrowed by any non-empty search query
+// (typed or committed with enter).
+func (m model) deriveRepos(repos []domain.Repository) []domain.Repository {
+	sorted := sortedRepos(repos, m.sortRepos)
+	if m.repoSearchQuery == "" {
+		return sorted
+	}
+	return search.FilterRepositories(sorted, m.repoSearchQuery)
 }
 
 func withVirtualLists(lists []domain.StarList, unlistedCount int) []domain.StarList {

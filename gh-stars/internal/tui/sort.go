@@ -151,10 +151,7 @@ func (m model) cycleSort() (model, tea.Cmd) {
 		}
 		m.sortRepos = sortReposKey((int(m.sortRepos) + 1) % int(sortReposEnd))
 		// Re-derive from the cache entry so sortReposGitHub restores server order.
-		m.displayedRepos = sortedRepos(m.currentRepos(), m.sortRepos)
-		if m.repoSearchActive && m.repoSearchQuery != "" {
-			m = m.rebuildDisplayed()
-		}
+		m.displayedRepos = m.deriveRepos(m.currentRepos())
 		if selectedNWO != "" {
 			for i, r := range m.displayedRepos {
 				if r.NameWithOwner == selectedNWO {
