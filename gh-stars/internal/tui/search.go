@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -87,11 +88,14 @@ func (m model) activateSearch() (tea.Model, tea.Cmd) {
 func (m model) rebuildDisplayed() model {
 	repos := m.currentRepos()
 	unlistedCount := m.unlistedRepoCount()
+	// Sort a copy: m.lists keeps server order and focusedList points into it.
+	lists := slices.Clone(m.lists)
+	sortStarLists(lists, m.sortLists)
 	if m.listSearchQuery == "" {
-		m.displayedLists = withVirtualLists(m.lists, unlistedCount)
+		m.displayedLists = withVirtualLists(lists, unlistedCount)
 	} else {
 		m.displayedLists = search.FilterStarLists(
-			withVirtualLists(m.lists, unlistedCount),
+			withVirtualLists(lists, unlistedCount),
 			m.listSearchQuery,
 		)
 	}

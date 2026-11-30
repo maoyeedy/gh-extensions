@@ -11,7 +11,6 @@ func (m model) handleListsLoaded(msg listsLoadedMsg) (tea.Model, tea.Cmd) {
 	}
 	m.lists = msg.lists
 	m.listsLoading = false
-	sortStarLists(m.lists, m.sortLists)
 	m = m.rebuildDisplayed()
 	if m.listCursor >= len(m.displayedLists) && len(m.displayedLists) > 0 {
 		m.listCursor = len(m.displayedLists) - 1

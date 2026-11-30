@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -31,7 +32,12 @@ const (
 	sortReposEnd
 )
 
+// sortStarLists reorders lists in place; callers pass a copy so the canonical
+// server-order slice survives a cycle back to sortListsGitHub.
 func sortStarLists(lists []domain.StarList, key sortListsKey) {
+	if key == sortListsGitHub {
+		return
+	}
 	sort.Slice(lists, func(i, j int) bool {
 		switch key {
 		case sortListsName:
@@ -55,7 +61,11 @@ func sortStarLists(lists []domain.StarList, key sortListsKey) {
 	})
 }
 
+// sortRepos reorders repos in place; callers pass a copy, never a cache slice.
 func sortRepos(repos []domain.Repository, key sortReposKey) {
+	if key == sortReposGitHub {
+		return
+	}
 	sort.Slice(repos, func(i, j int) bool {
 		switch key {
 		case sortReposName:
@@ -103,6 +113,13 @@ func sortRepos(repos []domain.Repository, key sortReposKey) {
 	})
 }
 
+// sortedRepos returns a sorted copy of repos, leaving the input untouched.
+func sortedRepos(repos []domain.Repository, key sortReposKey) []domain.Repository {
+	sorted := slices.Clone(repos)
+	sortRepos(sorted, key)
+	return sorted
+}
+
 func (m model) cycleSort() (model, tea.Cmd) {
 	if m.activePane == paneList {
 		var selectedID string
@@ -110,7 +127,6 @@ func (m model) cycleSort() (model, tea.Cmd) {
 			selectedID = m.displayedLists[m.listCursor].ID
 		}
 		m.sortLists = sortListsKey((int(m.sortLists) + 1) % int(sortListsEnd))
-		sortStarLists(m.lists, m.sortLists)
 		m = m.rebuildDisplayed()
 		if selectedID != "" {
 			for i, l := range m.displayedLists {
@@ -134,7 +150,11 @@ func (m model) cycleSort() (model, tea.Cmd) {
 			selectedNWO = m.displayedRepos[m.repoCursor].NameWithOwner
 		}
 		m.sortRepos = sortReposKey((int(m.sortRepos) + 1) % int(sortReposEnd))
-		sortRepos(m.displayedRepos, m.sortRepos)
+		// Re-derive from the cache entry so sortReposGitHub restores server order.
+		m.displayedRepos = sortedRepos(m.currentRepos(), m.sortRepos)
+		if m.repoSearchActive && m.repoSearchQuery != "" {
+			m = m.rebuildDisplayed()
+		}
 		if selectedNWO != "" {
 			for i, r := range m.displayedRepos {
 				if r.NameWithOwner == selectedNWO {

@@ -213,10 +213,7 @@ func (m *model) populateDisplayedReposWithCursor(repos []domain.Repository, pres
 		previousRepoID = repoIdentity(m.displayedRepos[m.repoCursor])
 	}
 
-	sorted := make([]domain.Repository, len(repos))
-	copy(sorted, repos)
-	sortRepos(sorted, m.sortRepos)
-	m.displayedRepos = sorted
+	m.displayedRepos = sortedRepos(repos, m.sortRepos)
 	if m.repoSearchActive && m.repoSearchQuery != "" {
 		*m = m.rebuildDisplayed()
 	}
