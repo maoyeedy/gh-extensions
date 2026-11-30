@@ -32,6 +32,7 @@ Shared input, search/filter/sort, selection, clipboard, and external-handoff con
 - Exists only where bulk delete/remove does (`gh-gists`, `gh-stars`).
 - Marked on checked rows only: `[x]`, bold, no color (color collides with star/visibility meaning).
 - Count lives in the pane-title chip, never in the footer. Bulk destructive actions read the selection and confirm once.
+- `gh-stars`: a selection belongs to the Star List it was made in. While it exists, list-pane navigation keeps the focused list (the cursor does not move), so a bulk remove can never target another list.
 
 ## Clipboard and external process handoff
 

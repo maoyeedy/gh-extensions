@@ -4,8 +4,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
+// listFocusFrozen reports whether list-pane navigation must keep the focused
+// list: a bulk selection belongs to the list it was made in, and the list pane
+// may neither clear it nor retarget it (docs/tui/interaction.md).
+func (m model) listFocusFrozen() bool {
+	return len(m.selected) > 0
+}
+
 func (m model) handleUp() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
+		if m.listFocusFrozen() {
+			return m, nil
+		}
 		newIdx := clampInt(m.listCursor-1, 0, len(m.displayedLists)-1)
 		cmd := (&m).focusList(newIdx)
 		m = m.slideListOffset()
@@ -18,6 +28,9 @@ func (m model) handleUp() (tea.Model, tea.Cmd) {
 
 func (m model) handleDown() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
+		if m.listFocusFrozen() {
+			return m, nil
+		}
 		newIdx := clampInt(m.listCursor+1, 0, len(m.displayedLists)-1)
 		cmd := (&m).focusList(newIdx)
 		m = m.slideListOffset()
@@ -30,6 +43,9 @@ func (m model) handleDown() (tea.Model, tea.Cmd) {
 
 func (m model) handlePageUp() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
+		if m.listFocusFrozen() {
+			return m, nil
+		}
 		paneH := m.listPaneH()
 		newIdx := clampInt(m.listCursor-(paneH-1), 0, len(m.displayedLists)-1)
 		cmd := (&m).focusList(newIdx)
@@ -44,6 +60,9 @@ func (m model) handlePageUp() (tea.Model, tea.Cmd) {
 
 func (m model) handlePageDown() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
+		if m.listFocusFrozen() {
+			return m, nil
+		}
 		paneH := m.listPaneH()
 		newIdx := clampInt(m.listCursor+(paneH-1), 0, len(m.displayedLists)-1)
 		cmd := (&m).focusList(newIdx)
@@ -58,6 +77,9 @@ func (m model) handlePageDown() (tea.Model, tea.Cmd) {
 
 func (m model) handleHome() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
+		if m.listFocusFrozen() {
+			return m, nil
+		}
 		cmd := (&m).focusList(0)
 		m.listOffset = 0
 		return m, cmd
@@ -69,6 +91,9 @@ func (m model) handleHome() (tea.Model, tea.Cmd) {
 
 func (m model) handleEnd() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
+		if m.listFocusFrozen() {
+			return m, nil
+		}
 		newIdx := max(0, len(m.displayedLists)-1)
 		cmd := (&m).focusList(newIdx)
 		m = m.slideListOffset()
