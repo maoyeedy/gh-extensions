@@ -52,6 +52,11 @@ tuimap:
 mise-sync:
     go -C tools/toolscan run . -root ../.. sync
 
+# bump the go directive in every module to the local toolchain version
+bump-go:
+    scripts/bump-go.sh
+    just mise-sync
+
 # run tests with the race detector (needs gcc on PATH; cgo is enabled for this run only)
 [positional-arguments]
 race target='./...':
