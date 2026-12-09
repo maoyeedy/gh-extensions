@@ -48,6 +48,10 @@ tuimap:
     go -C tools/tuimap test ./...
     go -C tools/tuimap run . -root ../.. check docs/tui/hierarchy.md
 
+# warn/error when UI glyphs are missing from JetBrains Mono (skips if font absent)
+font-glyphs:
+    scripts/font-glyphs.sh
+
 # rewrite the derived mise.toml pins (go, golangci-lint) from go.mod and the lint pin
 mise-sync:
     go -C tools/toolscan run . -root ../.. sync
