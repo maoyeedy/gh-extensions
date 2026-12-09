@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	starGlyph = "\u2605"
+	starGlyph = "*"
 	langWidth = 20
 )
 

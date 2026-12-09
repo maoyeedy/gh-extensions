@@ -230,5 +230,3 @@ func listToRow(list domain.StarList) domain.ListRow {
 		URL:          list.URL,
 	}
 }
-
-// starGlyph is the Unicode star character (U+2605) used in star count display.

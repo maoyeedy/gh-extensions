@@ -12,7 +12,7 @@ import (
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
-const starGlyph = "\u2605"
+const starGlyph = "*"
 
 func (m model) renderPreviewPane(width, height int) string {
 	var lines []string

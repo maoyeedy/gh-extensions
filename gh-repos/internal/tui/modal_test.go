@@ -105,7 +105,7 @@ func TestRepoDetailsModalView(t *testing.T) {
 		"alice/alpha-cli",
 		"public",
 		"https://github.com/alice/alpha-cli",
-		"120 \u2605  Go",
+		"120 *  Go",
 		"Fast CLI tool",
 		"Forks:",
 		"Issues:",

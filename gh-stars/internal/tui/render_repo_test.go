@@ -82,7 +82,7 @@ func TestRepoColumnAlignment(t *testing.T) {
 		}
 
 		// Star column: must be consistent across rows.
-		glyphPos := strings.Index(plain, "\u2605")
+		glyphPos := strings.Index(plain, "*")
 		if glyphPos < 0 {
 			t.Errorf("repo %d: missing star glyph: %q", repoIdx, line)
 			continue
@@ -96,7 +96,7 @@ func TestRepoColumnAlignment(t *testing.T) {
 
 		// Language column: right-aligned at end. The "  " gap starts at
 		// visual position w - langWidth - 2. Use lipgloss.Width for the
-		// offset to handle multi-byte glyphs (star) correctly.
+		// offset to handle glyphs (star) correctly.
 		visW := lipgloss.Width(plain)
 		expectedLang := repos[repoIdx].Language
 		if expectedLang == "" {
@@ -275,7 +275,7 @@ func TestNarrowRepoPaneHidesMetadataBeforeClippingNames(t *testing.T) {
 
 	// One below the stars boundary: columns hidden, name keeps its space.
 	narrowOut := repoPane(m, 39, 15)
-	if strings.Contains(narrowOut, "\u2605") {
+	if strings.Contains(narrowOut, "*") {
 		t.Errorf("width 39: star glyph should be absent; got:\n%s", narrowOut)
 	}
 	if !strings.Contains(stripANSI(narrowOut), "owner/") {
@@ -284,7 +284,7 @@ func TestNarrowRepoPaneHidesMetadataBeforeClippingNames(t *testing.T) {
 
 	// Exactly at the floor: stars appear, language still hidden.
 	medOut := repoPane(m, 40, 15)
-	if !strings.Contains(medOut, "\u2605") {
+	if !strings.Contains(medOut, "*") {
 		t.Errorf("width 40: star glyph should appear; got:\n%s", medOut)
 	}
 	if strings.Contains(stripANSI(medOut), "Rust") {
