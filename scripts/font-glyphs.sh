@@ -33,6 +33,8 @@ my @roots = (
   "/usr/local/share/fonts",
   "$ENV{HOME}/Library/Fonts",
   "/Library/Fonts",
+  "/c/Windows/Fonts",
+  "$ENV{HOME}/AppData/Local/Microsoft/Windows/Fonts",
 );
 my @candidates;
 for my $root (@roots) {
