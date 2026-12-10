@@ -189,6 +189,7 @@ if (( ${#go_files[@]} > 0 )); then
         fmt_failed=true
         continue
       fi
+      [[ -f $fmt_tmp/rc.$i ]] || continue
       if [[ -s $fmt_tmp/err.$i ]]; then
         cat "$fmt_tmp/err.$i" >&2
       fi
