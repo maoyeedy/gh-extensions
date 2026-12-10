@@ -28,7 +28,7 @@ Shared visual contract for `gh-gists`, `gh-repos`, and `gh-stars` (`internal/tui
 - `gh-stars` repo rows render `cursor + [x] + stars + name + badges + language`, dropping optional fields before clipping `name` below `repoMinNameWithUX = 30`.
 - File-tree views keep the full pane width with filenames in primary style (`styleRowName` / `styleRepoDir`) and file sizes dimmed (`Faint(true)`).
 - Keep preview header regions a fixed row count across items (for example, `gh-repos` reserves 1 description row with faint `(no description)` when empty) so body lines never jump vertically while scanning.
-- Preview bodies are one scroll, never tabs: stack sections in reading order under `tuikit.RenderSectionRule` (bold name + faint `\u2500` fill); a single-file gist renders bare; `> 1 MB` files or READMEs show an inline yellow truncation banner (`! Truncated (> 1 MB); press o to open in browser`). The scroll position `N-M/T` sits flush-right on the metadata line and drops first.
+- Preview bodies are one scroll, never tabs: stack sections in reading order under `tuikit.RenderSectionRule` (bold name + faint `\u2500` fill); a single-file gist renders bare; `> 1 MB` files or READMEs show an inline yellow truncation banner (`! Truncated (> 1 MB); press o to open in browser`). README prose soft-wraps at word boundaries to the pane width (rows elsewhere still truncate). The scroll position `N-M/T` sits flush-right on the metadata line and drops first.
 
 ## Wording, footer, toasts, and states
 

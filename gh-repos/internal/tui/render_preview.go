@@ -199,7 +199,19 @@ func (m model) previewBodyLines(width int) []string {
 		lines = append(lines, styleWarning.Render(
 			tuikit.TruncateToWidth("! Truncated (> 1 MB); press o to open in browser", width)))
 	}
-	return append(lines, highlight.Code(detail.ReadmeContent, name, "markdown", m.noColor)...)
+	for _, line := range highlight.Code(detail.ReadmeContent, name, "markdown", m.noColor) {
+		lines = append(lines, wrapReadmeLine(line, width)...)
+	}
+	return lines
+}
+
+// wrapReadmeLine soft-wraps one highlighted README line at word boundaries
+// so prose stays readable in a narrow pane; styles carry across the break.
+func wrapReadmeLine(line string, width int) []string {
+	if width <= 0 || lipgloss.Width(line) <= width {
+		return []string{line}
+	}
+	return strings.Split(lipgloss.Wrap(line, width, ""), "\n")
 }
 
 func renderRootTreeLines(entries []domain.RootEntry, width int) []string {
