@@ -5,9 +5,10 @@
 # Inert on a Nix host: nixpkgs supplies the same versions (nixos-26.11 carries
 # these five exactly, and go through go.mod), and `just tool-check` only tests
 # PATH presence, so it passes with mise absent.
-# Not here: Git Bash base tools, go (scoop install go; go.mod and GOTOOLCHAIN
-# pick the version, so a pin here only drifts), gcc (scoop install gcc; the
-# winlibs build is a ~1 GB download), and the readme-shots/vhs-go extras.
+# Not here: Git Bash base tools, go (scoop install go@<version>; go.mod and
+# GOTOOLCHAIN pick the version and the scoop pin follows it, so a pin here only
+# drifts), gcc (scoop install gcc; the winlibs build is a ~1 GB download), and
+# the readme-shots/vhs-go extras.
 [tools]
 gh = "2.106.0"
 golangci-lint = "2.15.0"
