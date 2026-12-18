@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	lipgloss "charm.land/lipgloss/v2"
 )
 
 func TestTruncateToWidth(t *testing.T) {
@@ -25,6 +27,44 @@ func TestTruncateToWidth(t *testing.T) {
 			t.Parallel()
 			if got := TruncateToWidth(tc.s, tc.maxW); got != tc.want {
 				t.Fatalf("TruncateToWidth(%q, %d) = %q, want %q", tc.s, tc.maxW, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestTruncateToWidthGraphemeSafe(t *testing.T) {
+	t.Parallel()
+
+	// Cuts must land on grapheme cluster boundaries (docs/tui/layout.md):
+	// CJK, combining marks, and emoji are never severed.
+	tests := []struct {
+		name string
+		s    string
+		maxW int
+		want string
+	}{
+		{"cjk keeps whole characters", "\u4f60\u597d\u4e16\u754c", 5, "\u4f60..."},
+		{"cjk wide char over budget", "\u4f60\u597dxy", 3, "..."},
+		{"combining mark stays attached", "e\u0301abcdef", 5, "e\u0301a..."},
+		{"emoji modifier stays attached", "\U0001F44D\U0001F3FDwxyz", 5, "\U0001F44D\U0001F3FD..."},
+		{"emoji modifier over budget", "\U0001F44D\U0001F3FDxy", 3, "..."},
+		{
+			"zwj sequence stays whole",
+			"\U0001F468\u200D\U0001F469\u200D\U0001F467abcd",
+			5,
+			"\U0001F468\u200D\U0001F469\u200D\U0001F467...",
+		},
+		{"keycap never severed", "1\uFE0F\u20E3abc", 4, "..."},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := TruncateToWidth(tc.s, tc.maxW)
+			if got != tc.want {
+				t.Fatalf("TruncateToWidth(%q, %d) = %q, want %q", tc.s, tc.maxW, got, tc.want)
+			}
+			if w := lipgloss.Width(got); w > tc.maxW {
+				t.Fatalf("TruncateToWidth(%q, %d) = %q is %d cells, over budget", tc.s, tc.maxW, got, w)
 			}
 		})
 	}

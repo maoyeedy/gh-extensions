@@ -23,9 +23,19 @@ func JoinHints(hints []string) string {
 	return strings.Join(hints, "  ")
 }
 
-// HintLineWidth returns the printable width of a joined hint line.
+// HintLineWidth returns the printable width of a joined hint line. Hint
+// strings are lipgloss-rendered, so lipgloss.Width already ignores their ANSI
+// sequences; summing per-hint widths plus the two-space separators avoids
+// joining and re-parsing the whole line on every call.
 func HintLineWidth(hints []string) int {
-	return lipgloss.Width(StripANSI(JoinHints(hints)))
+	w := 0
+	for i, h := range hints {
+		if i > 0 {
+			w += 2
+		}
+		w += lipgloss.Width(h)
+	}
+	return w
 }
 
 // FitSplitFooter renders the two-zone footer: left-zone hints flush-left
@@ -34,14 +44,25 @@ func HintLineWidth(hints []string) int {
 func FitSplitFooter(left, right []string, width int) string {
 	rightStr := JoinHints(right)
 	rightW := HintLineWidth(right)
-	for len(left) > 0 && HintLineWidth(left)+2+rightW > width {
-		left = left[:len(left)-1]
+	// prefix[k] is the joined width of left[:k]; computing it once keeps the
+	// drop loop from re-measuring the whole line per removed hint.
+	prefix := make([]int, len(left)+1)
+	for i, h := range left {
+		prefix[i+1] = prefix[i] + lipgloss.Width(h)
+		if i > 0 {
+			prefix[i+1] += 2
+		}
 	}
+	keep := len(left)
+	for keep > 0 && prefix[keep]+2+rightW > width {
+		keep--
+	}
+	left = left[:keep]
 	if len(left) == 0 {
 		return TruncateToWidth(rightStr, width)
 	}
 	leftStr := JoinHints(left)
-	leftW := HintLineWidth(left)
+	leftW := prefix[keep]
 	gap := max(2, width-leftW-rightW)
 	return leftStr + strings.Repeat(" ", gap) + rightStr
 }
@@ -51,7 +72,7 @@ func RenderSearchFooter(width int) string {
 	base := []string{RenderHint("esc", "clear"), RenderHint("enter", "done")}
 	line := JoinHints(base)
 	nav := RenderHint("up/down", "navigate")
-	if HintLineWidth(base)+2+lipgloss.Width(StripANSI(nav)) <= width {
+	if HintLineWidth(base)+2+lipgloss.Width(nav) <= width {
 		line += "  " + nav
 	}
 	return line

@@ -4,10 +4,12 @@ import (
 	"strings"
 
 	lipgloss "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // TruncateToWidth truncates a raw (unstyled) string so its display width is at
-// most maxW cells, appending "..." when shortened.
+// most maxW cells, appending "..." when shortened. The cut lands on a grapheme
+// cluster boundary, so CJK, combining marks, and emoji are never severed.
 func TruncateToWidth(s string, maxW int) string {
 	if maxW <= 0 {
 		return ""
@@ -16,20 +18,33 @@ func TruncateToWidth(s string, maxW int) string {
 		return s
 	}
 	const ellipsis = "..."
-	ellipsisW := lipgloss.Width(ellipsis)
+	ellipsisW := 3
 	if maxW < ellipsisW {
 		return strings.Repeat(".", maxW)
 	}
-	runes := []rune(s)
-	for len(runes) > 0 && lipgloss.Width(string(runes))+ellipsisW > maxW {
-		runes = runes[:len(runes)-1]
+	// Single left-to-right pass, measuring clusters exactly the way
+	// lipgloss.Width (ansi.StringWidth) does, instead of re-measuring the
+	// whole prefix per removed rune.
+	budget := maxW - ellipsisW
+	w, i := 0, 0
+	for i < len(s) {
+		cluster, cw := ansi.FirstGraphemeCluster(s[i:], ansi.GraphemeWidth)
+		if w+cw > budget {
+			break
+		}
+		w += cw
+		i += len(cluster)
 	}
-	return string(runes) + ellipsis
+	return s[:i] + ellipsis
 }
 
 // StripANSI removes CSI SGR escape sequences from a rendered string.
+// Strings without an escape byte are returned unchanged, without allocating.
 func StripANSI(s string) string {
-	var out []byte
+	if !strings.Contains(s, "\x1b") {
+		return s
+	}
+	out := make([]byte, 0, len(s))
 	i := 0
 	for i < len(s) {
 		if s[i] == '\x1b' && i+1 < len(s) && s[i+1] == '[' {
@@ -87,7 +102,7 @@ func MaxLineWidth(s string) int {
 func RenderPaneError(msg string, w int) string {
 	const lead = len("error: ")
 	hint := StylePaneSubtitle.Render("ctrl+r retry")
-	shared := w - lead - 2 - lipgloss.Width(StripANSI(hint))
+	shared := w - lead - 2 - lipgloss.Width(hint)
 	if shared >= 8 {
 		return StyleError.Render("error: "+TruncateToWidth(msg, shared)) + "  " + hint
 	}
@@ -115,7 +130,7 @@ func TruncateCodeLine(line string, width int) string {
 	if width <= 0 {
 		return ""
 	}
-	if lipgloss.Width(StripANSI(line)) <= width {
+	if lipgloss.Width(line) <= width {
 		return line
 	}
 	return lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(line)
