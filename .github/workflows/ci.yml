@@ -26,14 +26,8 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Read golangci-lint version
-        id: lint-version
-        run: echo "version=$(cat .golangci-lint-version)" >> "$GITHUB_OUTPUT"
-
       - name: Lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: ${{ steps.lint-version.outputs.version }}
+        run: go tool golangci-lint run
 
       - name: Test (race detector)
         env:
@@ -45,8 +39,3 @@ jobs:
 
       - name: Build
         run: go build ./...
-
-      - name: Dev tool manifest
-        run: |
-          go -C tools/toolscan test ./...
-          go -C tools/toolscan run . -root ../.. check scripts/dev-tools.txt

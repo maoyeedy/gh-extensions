@@ -159,4 +159,4 @@ app --> [*] : ctrl+q quit
 - New pane, modal kind, or search flag: add the state id, a legend row with its Go anchor, and the edges in and out; the check fails while the code has a mode the diagram lacks (or the reverse).
 - New modal flow: a `new*Modal` constructor without a legend anchor fails the check; confirm modals keep `docs/tui/modals.md` rules (`y` confirm, `n`/`esc` cancel, async submission locks input).
 - New extension: add its `## gh-<name>` section here and its README key table; a keymap without a section fails the check.
-- `just tuimap` runs the checker (also part of `just check` and `.githooks/pre-commit` when the hierarchy doc, an extension README, or the tui keymap/modal sources change).
+- `just tuimap` runs the checker (also part of `just check` and `just gate`).

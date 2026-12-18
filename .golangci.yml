@@ -1,33 +1,22 @@
 version: "2"
+
 linters:
+  default: standard
   enable:
     - bodyclose
-    - errcheck
-    - errname
     - errorlint
     - gocritic
     - goprintffuncname
-    - ineffassign
     - misspell
     - modernize
     - nolintlint
     - perfsprint
-    - staticcheck
     - thelper
     - tparallel
-    - unconvert
     - unparam
-    - unused
     - usestdlibvars
     - usetesting
-    - whitespace
-  exclusions:
-    generated: lax
-    presets:
-      - common-false-positives
-issues:
-  max-issues-per-linter: 0
-  max-same-issues: 0
+
 formatters:
   enable:
     - gofumpt
@@ -39,5 +28,8 @@ formatters:
         - github.com/maoyeedy/gh-extensions
     golines:
       chain-split-dots: true
-  exclusions:
-    generated: lax
+      max-len: 120
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

@@ -10,7 +10,7 @@ Two READMEs, two readers: the root one sells the set, each extension one
 answers "should I install this and how do I use it". Every line has to serve
 that reader.
 
-Both: ASCII only with one trailing newline (`.githooks/pre-commit` enforces it),
+Both: ASCII only with one trailing newline,
 and none of badges, sponsor links, promotional copy, scope notes, "shared
 as-is", licence, source/issues links, or design, development, build, tech-stack
 and upgrade/list command sections.

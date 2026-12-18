@@ -1,25 +1,19 @@
-# Binaries for programs and plugins
+# Go build output
+/bin/
 *.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-
-# Test binary, built with `go test -c`
 *.test
-
-# Code coverage profiles and other test artifacts
 *.out
+
+# Coverage profiles
 coverage.*
+*.cov
 *.coverprofile
 profile.cov
-# Bare-name coverprofiles from ad-hoc `go test -coverprofile=<name>` runs
 /cover
 /coverage
-/githubapi
 /*_cov
 
-# Go workspace file
+# Go workspace
 go.work
 go.work.sum
 
@@ -29,7 +23,6 @@ go.work.sum
 .gocache/
 
 # Local build outputs
-/bin/
 /dist/
 /gh-*/gh-*
 
