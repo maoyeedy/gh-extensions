@@ -3,7 +3,6 @@
 package humanize
 
 import (
-	"fmt"
 	"strconv"
 	"time"
 )
@@ -25,15 +24,15 @@ func ShortAge(t, now time.Time) string {
 	case duration < time.Minute:
 		return "now"
 	case duration < time.Hour:
-		return fmt.Sprintf("%dm ago", int(duration.Minutes()))
+		return strconv.Itoa(int(duration.Minutes())) + "m ago"
 	case duration < 24*time.Hour:
-		return fmt.Sprintf("%dh ago", int(duration.Hours()))
+		return strconv.Itoa(int(duration.Hours())) + "h ago"
 	case duration < 30*24*time.Hour:
-		return fmt.Sprintf("%dd ago", int(duration.Hours()/24))
+		return strconv.Itoa(int(duration.Hours()/24)) + "d ago"
 	case duration < 365*24*time.Hour:
-		return fmt.Sprintf("%dmo ago", int(duration.Hours()/(24*30)))
+		return strconv.Itoa(int(duration.Hours()/(24*30))) + "mo ago"
 	default:
-		return fmt.Sprintf("%dy ago", int(duration.Hours()/(24*365)))
+		return strconv.Itoa(int(duration.Hours()/(24*365))) + "y ago"
 	}
 }
 
@@ -63,13 +62,13 @@ func FileSize(n int64) string {
 	)
 	switch {
 	case n < kb:
-		return fmt.Sprintf("%d B", n)
+		return strconv.FormatInt(n, 10) + " B"
 	case n < mb:
-		return fmt.Sprintf("%.1f KB", float64(n)/float64(kb))
+		return strconv.FormatFloat(float64(n)/float64(kb), 'f', 1, 64) + " KB"
 	case n < gb:
-		return fmt.Sprintf("%.1f MB", float64(n)/float64(mb))
+		return strconv.FormatFloat(float64(n)/float64(mb), 'f', 1, 64) + " MB"
 	default:
-		return fmt.Sprintf("%.1f GB", float64(n)/float64(gb))
+		return strconv.FormatFloat(float64(n)/float64(gb), 'f', 1, 64) + " GB"
 	}
 }
 
@@ -82,13 +81,13 @@ func FormatStars(n int) string {
 	case n >= 1_000_000:
 		v := float64(n) / 1_000_000
 		if v >= 10 {
-			return fmt.Sprintf("%.0fm", v)
+			return strconv.FormatFloat(v, 'f', 0, 64) + "m"
 		}
-		return fmt.Sprintf("%.1fm", v)
+		return strconv.FormatFloat(v, 'f', 1, 64) + "m"
 	case n >= 10_000:
-		return fmt.Sprintf("%.0fk", float64(n)/1000)
+		return strconv.FormatFloat(float64(n)/1000, 'f', 0, 64) + "k"
 	case n >= 1_000:
-		return fmt.Sprintf("%.1fk", float64(n)/1000)
+		return strconv.FormatFloat(float64(n)/1000, 'f', 1, 64) + "k"
 	default:
 		return strconv.Itoa(n)
 	}

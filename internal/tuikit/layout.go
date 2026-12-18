@@ -2,6 +2,7 @@ package tuikit
 
 import (
 	"fmt"
+	"iter"
 	"strings"
 
 	lipgloss "charm.land/lipgloss/v2"
@@ -44,19 +45,22 @@ func RenderModalBox(termW int, render func(innerW int) string) string {
 }
 
 // JoinPanes stitches left and right panes side by side over height rows with
-// the shared 3-cell vertical separator gutter.
+// the shared 3-cell vertical separator gutter. Lines are pulled in lockstep
+// from split sequences so no per-frame line slices are allocated.
 func JoinPanes(left, right string, leftW, height int) string {
 	separator := " " + StyleSeparator.Render(PaneSeparatorGlyph) + " "
-	leftLines := strings.Split(left, "\n")
-	rightLines := strings.Split(right, "\n")
 	rows := make([]string, height)
+	lNext, lStop := iter.Pull(strings.SplitSeq(left, "\n"))
+	defer lStop()
+	rNext, rStop := iter.Pull(strings.SplitSeq(right, "\n"))
+	defer rStop()
 	for i := range height {
 		var l, r string
-		if i < len(leftLines) {
-			l = leftLines[i]
+		if v, ok := lNext(); ok {
+			l = v
 		}
-		if i < len(rightLines) {
-			r = rightLines[i]
+		if v, ok := rNext(); ok {
+			r = v
 		}
 		rows[i] = PadRight(l, leftW) + separator + r
 	}
