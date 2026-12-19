@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 
 	lipgloss "charm.land/lipgloss/v2"
@@ -51,7 +51,7 @@ func (m model) renderPreviewPane(width, height int) string {
 		header = stylePaneTitle.Render(titleText)
 	}
 	header += stylePaneSubtitle.Render(visSuffix + spinSuffix)
-	if lipgloss.Width(tuikit.StripANSI(header)) > width && width > 0 {
+	if lipgloss.Width(header) > width && width > 0 {
 		header = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(header)
 	}
 	lines = append(lines, header)
@@ -89,7 +89,7 @@ func (m model) renderPreviewPane(width, height int) string {
 			end := min(len(bodyLines), off+bodyH)
 			if len(bodyLines) > bodyH {
 				lines[metaIdx] = m.renderRepoMetaLineWithPos(r, width,
-					fmt.Sprintf("%d-%d/%d", off+1, end, len(bodyLines)))
+					strconv.Itoa(off+1)+"-"+strconv.Itoa(end)+"/"+strconv.Itoa(len(bodyLines)))
 			}
 			for i := off; i < end; i++ {
 				lines = append(lines, tuikit.TruncateCodeLine(bodyLines[i], width))
@@ -107,23 +107,30 @@ func (m model) renderPreviewPane(width, height int) string {
 // position flush-right, dropping the position when it does not fit.
 func (m model) renderRepoMetaLineWithPos(r domain.RepoRow, width int, pos string) string {
 	posW := lipgloss.Width(pos)
-	meta := m.renderRepoMetaLine(r, max(1, width-posW-2))
-	gap := width - lipgloss.Width(tuikit.StripANSI(meta)) - posW
+	// The parts do not depend on width, so build them once for both the
+	// reduced-width attempt and the full-width fallback.
+	parts := m.repoMetaParts(r)
+	meta := renderMetaLineParts(parts, max(1, width-posW-2))
+	gap := width - lipgloss.Width(meta) - posW
 	if gap < 2 {
-		return m.renderRepoMetaLine(r, width)
+		return renderMetaLineParts(parts, width)
 	}
 	return meta + strings.Repeat(" ", gap) + stylePaneSubtitle.Render(pos)
 }
 
 func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
+	return renderMetaLineParts(m.repoMetaParts(r), width)
+}
+
+// repoMetaParts builds the metadata segments of a repo row, most important
+// first. Building is width-independent, so callers that render the line at
+// more than one width share a single build.
+func (m model) repoMetaParts(r domain.RepoRow) []string {
 	now := m.now()
-	var parts []string
-	parts = append(
-		parts,
-		repoStarStyle(
-			r.StargazerCount,
-		).Render(humanize.FormatStars(r.StargazerCount)+" "+starGlyph),
-	)
+	parts := []string{
+		repoStarStyle(r.StargazerCount).Render(
+			humanize.FormatStars(r.StargazerCount) + " " + starGlyph),
+	}
 	if r.Language != "" {
 		parts = append(parts, stylePaneSubtitle.Render(r.Language))
 	}
@@ -140,11 +147,16 @@ func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
 	if r.Archived {
 		parts = append(parts, styleWarning.Render("archived"))
 	}
+	return parts
+}
 
+// renderMetaLineParts joins parts with two-space separators, stopping before
+// the first part that does not fit, then clamps the result to width.
+func renderMetaLineParts(parts []string, width int) string {
 	var out strings.Builder
 	curW := 0
 	for i, part := range parts {
-		pw := lipgloss.Width(tuikit.StripANSI(part))
+		pw := lipgloss.Width(part)
 		sep := ""
 		sepW := 0
 		if i > 0 {
@@ -159,7 +171,7 @@ func (m model) renderRepoMetaLine(r domain.RepoRow, width int) string {
 		curW += sepW + pw
 	}
 	res := out.String()
-	if lipgloss.Width(tuikit.StripANSI(res)) > width && width > 0 {
+	if lipgloss.Width(res) > width && width > 0 {
 		res = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(res)
 	}
 	return res

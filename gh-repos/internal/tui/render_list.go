@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	lipgloss "charm.land/lipgloss/v2"
@@ -15,7 +16,7 @@ const minListVisWidth = 34
 func (m model) renderListPane(width, height int) string {
 	var lines []string
 
-	titleText := fmt.Sprintf("Repos (%d)", len(m.filtered))
+	titleText := "Repos (" + strconv.Itoa(len(m.filtered)) + ")"
 	var baseTitle string
 	if m.activePane == paneList {
 		baseTitle = stylePaneTitleFocused.Render(tuikit.FocusGlyph + " " + titleText)
@@ -30,11 +31,11 @@ func (m model) renderListPane(width, height int) string {
 	title := baseTitle + spin
 	if chip != "" {
 		withChip := baseTitle + " " + chip + spin
-		if lipgloss.Width(tuikit.StripANSI(withChip)) <= width {
+		if lipgloss.Width(withChip) <= width {
 			title = withChip
 		}
 	}
-	if lipgloss.Width(tuikit.StripANSI(title)) > width && width > 0 {
+	if lipgloss.Width(title) > width && width > 0 {
 		title = lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(title)
 	}
 	lines = append(lines, title)
@@ -98,12 +99,16 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 	focused := idx == m.listCursor
 
 	prefix := "  "
+	// The unfocused prefix is the literal "  " (2 cells); only the cursor
+	// row's styled prefix needs a measurement.
+	prefixW := 2
 	if focused {
 		if m.activePane == paneList {
 			prefix = styleCursorActive.Render("> ")
 		} else {
 			prefix = styleCursorInactive.Render("> ")
 		}
+		prefixW = lipgloss.Width(prefix)
 	}
 
 	renderTitle := func(text string) string {
@@ -116,14 +121,15 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 		return styleRowName.Render(text)
 	}
 
-	prefixW := lipgloss.Width(tuikit.StripANSI(prefix))
 	if !showVis {
 		title := tuikit.TruncateToWidth(r.DisplayTitle(), max(1, width-prefixW))
 		return prefix + renderTitle(title)
 	}
 
 	visLabel := r.EffectiveVisibility()
-	paddedVis := fmt.Sprintf("%-*s", visColW, visLabel)
+	// visColW is the max byte length of the visible labels and GitHub
+	// visibility values are ASCII, so byte padding matches fmt's %-*s.
+	paddedVis := visLabel + strings.Repeat(" ", visColW-len(visLabel))
 	var rightCore string
 	if visLabel == "public" {
 		rightCore = styleRowPublic.Render(paddedVis)
@@ -131,7 +137,7 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 		rightCore = styleRowPrivate.Render(paddedVis)
 	}
 
-	rightW := lipgloss.Width(tuikit.StripANSI(rightCore))
+	rightW := lipgloss.Width(rightCore)
 	nameBudget := width - prefixW - rightW - 1
 	if nameBudget < 8 {
 		// Drop visibility cleanly on very narrow widths so names stay readable.
@@ -140,6 +146,6 @@ func (m model) renderListRow(idx, width, visColW int, showVis bool) string {
 	}
 
 	title := tuikit.TruncateToWidth(r.DisplayTitle(), nameBudget)
-	gap := max(1, width-prefixW-lipgloss.Width(tuikit.StripANSI(title))-rightW)
+	gap := max(1, width-prefixW-lipgloss.Width(title)-rightW)
 	return prefix + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
 }

@@ -97,7 +97,7 @@ func (mo *modal) repoDetailLines(now time.Time) []string {
 		}
 	}
 	summary += summarySb86.String()
-	if mo.width > 0 && lipgloss.Width(tuikit.StripANSI(summary)) > mo.width {
+	if mo.width > 0 && lipgloss.Width(summary) > mo.width {
 		summary = lipgloss.NewStyle().Inline(true).MaxWidth(mo.width).Render(summary)
 	}
 	lines = append(lines, summary)
