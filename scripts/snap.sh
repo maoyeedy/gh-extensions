@@ -37,7 +37,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#sizes[@]} -gt 0 ] || sizes=(160x45 80x24)
-[ -n "$out" ] || out=$(cygpath -m "$(mktemp -d)" 2>/dev/null || mktemp -d)
+# mktemp on every platform; only MSYS/Cygwin converts to a native path so
+# Windows tools (magick in readme-shots.sh) can read the printed directory.
+# WSL and Linux keep the /tmp path untouched.
+[ -n "$out" ] || out=$(mktemp -d)
+case $(uname -s) in
+  MINGW*|MSYS*|CYGWIN*) out=$(cygpath -m "$out") ;;
+esac
 mkdir -p "$out"
 
 # Ready marker per extension: text that appears only after the remote load.
