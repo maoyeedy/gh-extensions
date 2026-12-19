@@ -40,8 +40,10 @@ tuimap:
     go -C tools/tuimap run . -root ../.. check docs/tui/hierarchy.md
 
 # warn/error when UI glyphs are missing from JetBrains Mono (skips if font absent)
-font-glyphs:
-    scripts/font-glyphs.sh
+[positional-arguments]
+font-glyphs *args:
+    go -C tools/fontglyphs test ./...
+    go -C tools/fontglyphs run . -root ../.. "$@"
 
 # run tests with the race detector (needs gcc on PATH; cgo is enabled for this run only)
 [positional-arguments]
