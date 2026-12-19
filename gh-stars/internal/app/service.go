@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"golang.org/x/sync/errgroup"
 
@@ -67,7 +68,7 @@ func (s *StarListService) BulkUpdateRepositoryLists(
 		return 0, len(nwos), append([]string(nil), nwos...)
 	}
 
-	var succeededCounter, failedCounter sync.Counter[int64]
+	var succeededAtomic, failedAtomic atomic.Int64
 	var mu sync.Mutex
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.SetLimit(5)
@@ -88,16 +89,16 @@ func (s *StarListService) BulkUpdateRepositoryLists(
 				)
 			}
 			if err != nil {
-				failedCounter.Add(1)
+				failedAtomic.Add(1)
 				mu.Lock()
 				failedNWOs = append(failedNWOs, nwo)
 				mu.Unlock()
 				return nil
 			}
-			succeededCounter.Add(1)
+			succeededAtomic.Add(1)
 			return nil
 		})
 	}
 	_ = group.Wait()
-	return int(succeededCounter.Value()), int(failedCounter.Value()), failedNWOs
+	return int(succeededAtomic.Load()), int(failedAtomic.Load()), failedNWOs
 }

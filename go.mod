@@ -1,6 +1,6 @@
 module github.com/maoyeedy/gh-extensions
 
-go 1.28rc1
+go 1.27.4
 
 tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 
