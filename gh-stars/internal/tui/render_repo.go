@@ -116,7 +116,7 @@ func (m model) renderRepoPane(w, h int) string {
 			queryBudget = 0
 		}
 
-		qDisplay := fitQueryDisplay(m.repoSearchQuery, queryBudget)
+		qDisplay := tuikit.TruncateToWidthTail(m.repoSearchQuery, queryBudget)
 
 		bar := prefix + qDisplay
 		if countStr != "" {

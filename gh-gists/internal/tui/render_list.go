@@ -37,8 +37,11 @@ func (m model) renderListPane(width, height int) string {
 	lines = append(lines, title)
 
 	if m.searchActive {
-		prompt := styleSearchPrompt.Render("/ ") + m.searchQuery + "_"
-		lines = append(lines, tuikit.TruncateToWidth(prompt, width))
+		// Keep the prompt and the "_" cursor visible: an over-budget query
+		// keeps its typed tail behind "..." (docs/tui/layout.md).
+		prompt := styleSearchPrompt.Render("/ ")
+		budget := max(0, width-lipgloss.Width(prompt))
+		lines = append(lines, prompt+tuikit.TruncateToWidthTail(m.searchQuery+"_", budget))
 	} else {
 		lines = append(
 			lines,

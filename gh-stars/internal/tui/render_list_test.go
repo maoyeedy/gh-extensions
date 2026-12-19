@@ -49,6 +49,58 @@ func TestSearchCountIndicator(t *testing.T) {
 	}
 }
 
+// TestSearchBarKeepsTypedTail pins that an over-budget live query keeps its
+// tail -- what you are typing -- behind a leading "...", in both panes, and
+// clips the head instead (docs/tui/layout.md truncation direction).
+func TestSearchBarKeepsTypedTail(t *testing.T) {
+	t.Parallel()
+	const query = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+	barLine := func(rendered string) string {
+		for line := range strings.SplitSeq(rendered, "\n") {
+			if strings.HasPrefix(line, "/ ") {
+				return line
+			}
+		}
+		return ""
+	}
+
+	// List pane: at 24 cols the count "0/2" shows, so the query budget is
+	// 24 - 2 (prefix) - 3 (count) - 2 (gap) = 17 cells; the kept tail is the
+	// last 14 cells of the query.
+	svc := &fakeService{
+		lists: []domain.StarList{{ID: "UL_1", Name: "test", RepoCount: 3}},
+		repos: []domain.Repository{{ID: "R_1", NameWithOwner: "owner/repo", StargazerCount: 1}},
+	}
+	m := newLoadedModelWithRepos(t, svc)
+	m.activePane = paneList
+	m.listSearchActive = true
+	m.listSearchQuery = query
+	m = m.rebuildDisplayed()
+	listBar := barLine(stripANSI(m.renderListPane(24, 10)))
+	if !strings.Contains(listBar, "...wxyz0123456789") {
+		t.Fatalf("list pane bar should keep the query tail; got %q", listBar)
+	}
+	if strings.Contains(listBar, "abc") {
+		t.Fatalf("list pane bar should clip the query head; got %q", listBar)
+	}
+
+	// Repo pane: at 40 cols the count "0/1" shows, so the query budget is
+	// 40 - 2 - 3 - 2 = 33 cells; the kept tail is the last 30 cells.
+	m.activePane = paneDetail
+	m.focusedList = &m.lists[0]
+	m.repoSearchActive = true
+	m.repoSearchQuery = query
+	m = m.rebuildDisplayed()
+	repoBar := barLine(stripANSI(repoPane(m, 40, 10)))
+	if !strings.Contains(repoBar, "...ghijklmnopqrstuvwxyz0123456789") {
+		t.Fatalf("repo pane bar should keep the query tail; got %q", repoBar)
+	}
+	if strings.Contains(repoBar, "abc") {
+		t.Fatalf("repo pane bar should clip the query head; got %q", repoBar)
+	}
+}
+
 func TestPaneTitlesShowCounts(t *testing.T) {
 	t.Parallel()
 	m := newLoadedModelWithRepos(t, threeListsSvc())

@@ -64,7 +64,7 @@ func (m model) renderListPane(w, h int) string {
 			queryBudget = 0
 		}
 
-		qDisplay := fitQueryDisplay(m.listSearchQuery, queryBudget)
+		qDisplay := tuikit.TruncateToWidthTail(m.listSearchQuery, queryBudget)
 
 		bar := prefix + qDisplay
 		if countStr != "" {
@@ -161,30 +161,6 @@ func (m model) renderListPane(w, h int) string {
 		out = append(out, "")
 	}
 	return strings.Join(out, "\n")
-}
-
-// fitQueryDisplay clips an over-budget search query for the search bar: it
-// prepends "..." and keeps as much of the query's left end as fits the
-// budget. Single pass -- the running width is tracked instead of
-// re-measuring "..."+tail per rune, which is quadratic in the query length.
-// For plain ASCII the result is exactly "..." plus the leading runes that
-// fit; wide or combining runes that do not fit are skipped, as before.
-func fitQueryDisplay(q string, budget int) string {
-	if lipgloss.Width(q) <= budget {
-		return q
-	}
-	var sb strings.Builder
-	sb.WriteString("...")
-	w := 3 // width of "..."
-	for _, r := range q {
-		rs := string(r)
-		cw := lipgloss.Width(rs)
-		if w+cw <= budget {
-			sb.WriteString(rs)
-			w += cw
-		}
-	}
-	return sb.String()
 }
 
 // paneTitle renders a pane's title row: focusGlyph + bold cyan when focused,

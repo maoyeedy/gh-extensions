@@ -263,3 +263,32 @@ func TestListRowAlignmentAndVisibilityHiding(t *testing.T) {
 		t.Fatal("expected non-empty view at 40x20")
 	}
 }
+
+// TestSearchBarKeepsTypedTail pins that an over-budget live query keeps its
+// tail and the "_" cursor behind a leading "...", clipping the head instead
+// (docs/tui/layout.md truncation direction).
+func TestSearchBarKeepsTypedTail(t *testing.T) {
+	t.Parallel()
+	svc := &fakeTUIService{
+		repos: []domain.RepoRow{{Name: "alpha", Visibility: "public"}},
+	}
+	m := newLoadedModel(t, svc, 100, 24)
+	m.searchActive = true
+	m.searchQuery = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+	// At 20 cols the "/ " prompt takes 2 cells, leaving an 18-cell budget
+	// for query + cursor; the kept tail is the last 15 cells of query+"_".
+	var bar string
+	for line := range strings.SplitSeq(stripANSI(m.renderListPane(20, 10)), "\n") {
+		if strings.HasPrefix(line, "/ ") {
+			bar = line
+			break
+		}
+	}
+	if !strings.Contains(bar, "...wxyz0123456789_") {
+		t.Fatalf("search bar should keep the query tail and cursor; got %q", bar)
+	}
+	if strings.Contains(bar, "abc") {
+		t.Fatalf("search bar should clip the query head; got %q", bar)
+	}
+}

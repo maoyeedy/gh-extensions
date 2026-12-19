@@ -38,6 +38,42 @@ func TruncateToWidth(s string, maxW int) string {
 	return s[:i] + ellipsis
 }
 
+// TruncateToWidthTail truncates a raw (unstyled) string from the start so its
+// display width is at most maxW cells, prepending "..." when shortened. The
+// kept tail lands on a grapheme cluster boundary, so CJK, combining marks,
+// and emoji are never severed. Live-typed text such as search queries uses
+// this so the end being edited stays visible (docs/tui/layout.md).
+func TruncateToWidthTail(s string, maxW int) string {
+	if maxW <= 0 {
+		return ""
+	}
+	if lipgloss.Width(s) <= maxW {
+		return s
+	}
+	const ellipsis = "..."
+	ellipsisW := 3
+	if maxW < ellipsisW {
+		return strings.Repeat(".", maxW)
+	}
+	// Single left-to-right pass keeping a rolling window of the trailing
+	// clusters that fit the budget: each cluster is measured once on entry
+	// and at most once on eviction, so the walk stays linear and
+	// allocation-free. The final window is the longest suffix that fits.
+	budget := maxW - ellipsisW
+	w, i, start := 0, 0, 0
+	for i < len(s) {
+		cluster, cw := ansi.FirstGraphemeCluster(s[i:], ansi.GraphemeWidth)
+		w += cw
+		i += len(cluster)
+		for w > budget && start < i {
+			front, fw := ansi.FirstGraphemeCluster(s[start:], ansi.GraphemeWidth)
+			w -= fw
+			start += len(front)
+		}
+	}
+	return ellipsis + s[start:]
+}
+
 // StripANSI removes CSI SGR escape sequences from a rendered string.
 // Strings without an escape byte are returned unchanged, without allocating.
 func StripANSI(s string) string {

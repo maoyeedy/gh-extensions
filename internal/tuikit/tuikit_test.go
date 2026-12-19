@@ -130,3 +130,61 @@ func TestJoinPanesAndTooSmallView(t *testing.T) {
 		t.Fatalf("expected small notice, got small=%v %q", small, notice)
 	}
 }
+
+func TestTruncateToWidthTail(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		s    string
+		maxW int
+		want string
+	}{
+		{"zero width", "hello", 0, ""},
+		{"fits", "hello", 5, "hello"},
+		{"tiny dots", "hello", 2, ".."},
+		{"ellipsis only", "hello world", 3, "..."},
+		{"keeps tail", "hello world", 8, "...world"},
+		{"keeps exact tail", "abcdefghij", 6, "...hij"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := TruncateToWidthTail(tc.s, tc.maxW); got != tc.want {
+				t.Fatalf("TruncateToWidthTail(%q, %d) = %q, want %q", tc.s, tc.maxW, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestTruncateToWidthTailGraphemeSafe(t *testing.T) {
+	t.Parallel()
+
+	// The cut lands on a grapheme cluster boundary at the LEFT edge of the
+	// kept tail (docs/tui/layout.md): CJK, combining marks, and emoji are
+	// never severed.
+	tests := []struct {
+		name string
+		s    string
+		maxW int
+		want string
+	}{
+		{"cjk keeps whole characters", "\u4f60\u597d\u4e16\u754c", 5, "...\u754c"},
+		{"cjk wide char over budget", "\u4f60\u597dxy", 3, "..."},
+		{"combining mark stays attached", "xyzabe\u0301cd", 6, "...e\u0301cd"},
+		{"emoji modifier stays attached", "xyzab\U0001F44D\U0001F3FDcd", 7, "...\U0001F44D\U0001F3FDcd"},
+		{"keycap never severed", "xyzab1\uFE0F\u20E3", 5, "...1\uFE0F\u20E3"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := TruncateToWidthTail(tc.s, tc.maxW)
+			if got != tc.want {
+				t.Fatalf("TruncateToWidthTail(%q, %d) = %q, want %q", tc.s, tc.maxW, got, tc.want)
+			}
+			if w := lipgloss.Width(got); w > tc.maxW {
+				t.Fatalf("TruncateToWidthTail(%q, %d) = %q is %d cells, over budget", tc.s, tc.maxW, got, w)
+			}
+		})
+	}
+}
