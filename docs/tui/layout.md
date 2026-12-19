@@ -17,7 +17,7 @@ Shared visual contract for `gh-gists`, `gh-repos`, and `gh-stars` (`internal/tui
 
 - Measure with `lipgloss.Width` / `tuikit.StripANSI`, never `len`. Lip Gloss v2 `Style.Width`/`Height` includes borders and padding; subtract `GetHorizontalBorderSize()` / `GetHorizontalPadding()` when computing inner content width.
 - Never byte-slice or rune-slice styled strings (severs `\x1b[0m` and bleeds styles across panes); truncate raw text before styling or use `lipgloss.NewStyle().Inline(true).MaxWidth(w)`.
-- Truncate with ASCII `...` and never wrap inside a row: tail-truncate names and titles (`name...`); start- or middle-truncate file paths (`.../dir/file.go`) so the filename survives.
+- Truncate with ASCII `...` and never wrap inside a row: tail-truncate names and titles (`name...`); start- or middle-truncate file paths (`.../dir/file.go`) so the filename survives; start-truncate live search queries (`...tail_`) so the typed end and cursor stay visible, while committed-query header chips stay tail-truncated (they are read, not typed). Truncate raw text with `tuikit.TruncateToWidth` / `tuikit.TruncateToWidthTail`, which cut on grapheme cluster boundaries.
 - Slice lists to the visible viewport (`offset..offset+paneH`) before styling or measuring rows; avoid uncached width/string rebuilds in `View()`.
 - Ban variation-selector emoji from aligned columns; note box-drawing (`\u2500`, `\u2502`) and `\u2605` are East Asian Ambiguous width in CJK locales. Test CJK, combining marks, and emoji in row truncation.
 
