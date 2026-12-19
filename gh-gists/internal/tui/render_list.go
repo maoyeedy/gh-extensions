@@ -66,8 +66,16 @@ func (m model) renderListPane(width, height int) string {
 		start := m.listOffset
 		end := min(len(m.filtered), m.listOffset+bodyH)
 		showVis := width >= minListVisWidth
+		rightW := 0
+		if showVis {
+			// Both visibility badges share one display width, so the
+			// flush-right column width is loop-invariant: measure the plain
+			// padded badge once per pane (lipgloss.Width ignores ANSI, so this
+			// equals the styled badge width) instead of once per row.
+			rightW = lipgloss.Width(padRight("public", visibilityColWidth))
+		}
 		for i := start; i < end; i++ {
-			lines = append(lines, m.renderListRow(i, width, showVis))
+			lines = append(lines, m.renderListRow(i, width, rightW, showVis))
 		}
 	}
 
@@ -77,7 +85,7 @@ func (m model) renderListPane(width, height int) string {
 	return strings.Join(lines[:height], "\n")
 }
 
-func (m model) renderListRow(idx, width int, showVis bool) string {
+func (m model) renderListRow(idx, width, rightW int, showVis bool) string {
 	g := m.filtered[idx]
 	focused := idx == m.listCursor
 
@@ -105,7 +113,7 @@ func (m model) renderListRow(idx, width int, showVis bool) string {
 		return styleRowName.Render(text)
 	}
 
-	prefixW := lipgloss.Width(tuikit.StripANSI(prefix)) + lipgloss.Width(tuikit.StripANSI(check))
+	prefixW := lipgloss.Width(prefix) + lipgloss.Width(check)
 	if !showVis {
 		title := tuikit.TruncateToWidth(g.DisplayTitle(), max(1, width-prefixW))
 		return prefix + check + renderTitle(title)
@@ -113,12 +121,11 @@ func (m model) renderListRow(idx, width int, showVis bool) string {
 
 	var rightCore string
 	if g.Public {
-		rightCore = styleRowPublic.Render(fmt.Sprintf("%-*s", visibilityColWidth, "public"))
+		rightCore = styleRowPublic.Render(padRight("public", visibilityColWidth))
 	} else {
-		rightCore = styleRowSecret.Render(fmt.Sprintf("%-*s", visibilityColWidth, "secret"))
+		rightCore = styleRowSecret.Render(padRight("secret", visibilityColWidth))
 	}
 
-	rightW := lipgloss.Width(tuikit.StripANSI(rightCore))
 	nameBudget := width - prefixW - rightW - 1
 	if nameBudget < 8 {
 		// Drop visibility cleanly on very narrow widths so titles stay readable.
@@ -127,6 +134,15 @@ func (m model) renderListRow(idx, width int, showVis bool) string {
 	}
 
 	title := tuikit.TruncateToWidth(g.DisplayTitle(), nameBudget)
-	gap := max(1, width-prefixW-lipgloss.Width(tuikit.StripANSI(title))-rightW)
+	gap := max(1, width-prefixW-lipgloss.Width(title)-rightW)
 	return prefix + check + renderTitle(title) + strings.Repeat(" ", gap) + rightCore
+}
+
+// padRight pads s with trailing spaces up to width w cells, matching fmt's
+// %-*s verb for ASCII text; it never truncates.
+func padRight(s string, w int) string {
+	if len(s) >= w {
+		return s
+	}
+	return s + strings.Repeat(" ", w-len(s))
 }

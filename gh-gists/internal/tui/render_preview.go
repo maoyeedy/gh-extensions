@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 
 	lipgloss "charm.land/lipgloss/v2"
@@ -74,7 +74,7 @@ func (m model) renderPreviewPane(width, height int) string {
 		for _, f := range g.Files {
 			total += f.Size
 		}
-		parts = append(parts, fmt.Sprintf("%d files", len(g.Files)), humanize.FileSize(total))
+		parts = append(parts, strconv.Itoa(len(g.Files))+" files", humanize.FileSize(total))
 	}
 	if !g.UpdatedAt.IsZero() {
 		parts = append(parts, "updated "+humanize.ShortAge(g.UpdatedAt, m.now()))
@@ -103,7 +103,7 @@ func (m model) renderPreviewPane(width, height int) string {
 			off := min(m.previewOffset, max(0, len(codeLines)-bodyH))
 			end := min(len(codeLines), off+bodyH)
 			if subLineIdx >= 0 && len(codeLines) > bodyH {
-				pos := fmt.Sprintf("%d-%d/%d", off+1, end, len(codeLines))
+				pos := strconv.Itoa(off+1) + "-" + strconv.Itoa(end) + "/" + strconv.Itoa(len(codeLines))
 				if gap := width - lipgloss.Width(subPlain) - lipgloss.Width(pos); gap >= 2 {
 					lines[subLineIdx] = stylePaneSubtitle.Render(subPlain) +
 						strings.Repeat(" ", gap) +
