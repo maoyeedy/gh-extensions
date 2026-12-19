@@ -41,6 +41,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.err = nil
 		m.gists = msg.gists
+		m.invalidatePreviewLines()
 		m.applyFilter()
 		m.clampCursor()
 		return m, m.ensureFocusedDetailCmd()
@@ -53,6 +54,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		delete(m.detailErr, msg.id)
 		m.detailCache[msg.id] = msg.gist
+		m.invalidatePreviewLines(msg.id)
 		return m, nil
 
 	case openBrowserDoneMsg:
@@ -68,6 +70,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.app.Invalidate()
 		delete(m.detailCache, msg.gistID)
 		delete(m.detailErr, msg.gistID)
+		m.invalidatePreviewLines(msg.gistID)
 		m.loading = true
 		statusCmd := m.setStatus("Updated gist "+msg.gistID+".", false)
 		return m, tea.Batch(
@@ -84,6 +87,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			delete(m.detailCache, id)
 			delete(m.detailErr, id)
 		}
+		m.invalidatePreviewLines(msg.deleted...)
 		m.app.Invalidate()
 		m.loading = true
 		statusCmd := m.setStatus(formatDeleteSummary(msg.deleted, msg.failed), len(msg.failed) > 0)

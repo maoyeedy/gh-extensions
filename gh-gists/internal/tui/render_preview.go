@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -129,9 +130,49 @@ func (m model) hasCachedDetail(id string) bool {
 
 const truncatedBanner = "! Truncated (> 1 MB); press o to open in browser"
 
-// previewCodeLines stacks every file of the focused gist in one scrollable
-// body: a single file renders bare, several files each get a section rule.
+// previewCodeLines returns the focused gist's stacked display lines, cached
+// per (gist, width). The assembly ran on every frame from both Update
+// (maxPreviewOffset) and View although only bodyH rows are visible; the
+// cache makes steady-state frames and scroll keys pay one map lookup.
+// Callers must not mutate the returned slice. The cache is invalidated
+// wherever the detail cache mutates so a cached body never outlives the
+// content it was built from.
 func (m model) previewCodeLines(width int) []string {
+	g, ok := m.focusedGist()
+	if !ok {
+		return nil
+	}
+	k := previewCacheKey{id: g.ID, width: width}
+	if lines, ok := m.previewCache[k]; ok {
+		return lines
+	}
+	lines := m.buildPreviewCodeLines(width)
+	if len(m.previewCache) >= previewCacheCap {
+		clear(m.previewCache)
+	}
+	m.previewCache[k] = lines
+	return lines
+}
+
+// invalidatePreviewLines drops cached assemblies for the given gist ids; no
+// ids means all. Called wherever the detail cache mutates (detail arrival,
+// edit, delete, refresh, list reload).
+func (m model) invalidatePreviewLines(ids ...string) {
+	if len(ids) == 0 {
+		clear(m.previewCache)
+		return
+	}
+	for k := range m.previewCache {
+		if slices.Contains(ids, k.id) {
+			delete(m.previewCache, k)
+		}
+	}
+}
+
+// buildPreviewCodeLines stacks every file of the focused gist in one
+// scrollable body: a single file renders bare, several files each get a
+// section rule.
+func (m model) buildPreviewCodeLines(width int) []string {
 	g, ok := m.focusedGist()
 	if !ok {
 		return nil

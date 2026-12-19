@@ -267,3 +267,57 @@ func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 		)
 	}
 }
+
+// TestPreviewCacheInvalidation pins that a cached preview body never outlives
+// the content it was built from: detail arrival and refresh must both
+// invalidate, or the pane keeps rendering stale lines.
+func TestPreviewCacheInvalidation(t *testing.T) {
+	t.Parallel()
+
+	summary := domain.GistRow{
+		ID:              "g1",
+		PrimaryFilename: "a.md",
+		Public:          true,
+		FileCount:       1,
+		Files: []domain.GistFile{
+			{Filename: "a.md", Language: "Markdown", Size: 13, Content: "summary line\n"},
+		},
+	}
+	detailV1 := summary
+	detailV1.Files = []domain.GistFile{
+		{Filename: "a.md", Language: "Markdown", Size: 11, Content: "detail one\n"},
+	}
+	svc := &fakeTUIService{
+		gists:   []domain.GistRow{summary},
+		details: map[string]domain.GistRow{"g1": detailV1},
+	}
+	m := newLoadedModel(t, svc, 100, 24)
+
+	// The load drain already delivered the detail, so the first frame builds
+	// and caches the detail body.
+	view := stripANSI(m.renderPreviewPane(60, 10))
+	if !strings.Contains(view, "detail one") || strings.Contains(view, "summary line") {
+		t.Fatalf("expected detail content in preview:\n%s", view)
+	}
+
+	// A detail arrival with new content must replace the cached body.
+	detailV2 := summary
+	detailV2.Files = []domain.GistFile{
+		{Filename: "a.md", Language: "Markdown", Size: 11, Content: "detail two\n"},
+	}
+	m = updateWithMsg(t, m, gistDetailLoadedMsg{id: "g1", gist: detailV2})
+	view = stripANSI(m.renderPreviewPane(60, 10))
+	if !strings.Contains(view, "detail two") || strings.Contains(view, "detail one") {
+		t.Fatalf("expected refreshed detail content, got stale cache:\n%s", view)
+	}
+
+	// Refresh renders the summary in the window before the detail re-arrival;
+	// the cached detail body must not survive it. Delivered undrained, like
+	// the real event loop renders between messages.
+	next, _ := m.Update(keyMsg("ctrl+r"))
+	m = next.(model)
+	view = stripANSI(m.renderPreviewPane(60, 10))
+	if !strings.Contains(view, "summary line") || strings.Contains(view, "detail two") {
+		t.Fatalf("expected summary content after refresh, got stale cache:\n%s", view)
+	}
+}

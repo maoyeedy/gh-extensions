@@ -195,8 +195,8 @@ func noTick(time.Duration, func(time.Time) tea.Msg) tea.Cmd {
 	return nil
 }
 
-func newLoadedModel(t *testing.T, svc *fakeTUIService, w, h int, opts ...func(*Options)) model {
-	t.Helper()
+func newLoadedModel(tb testing.TB, svc *fakeTUIService, w, h int, opts ...func(*Options)) model {
+	tb.Helper()
 	o := Options{
 		NoColor: true,
 		Now:     fixedTestNow,
@@ -206,20 +206,20 @@ func newLoadedModel(t *testing.T, svc *fakeTUIService, w, h int, opts ...func(*O
 		fn(&o)
 	}
 	m := newModel(context.Background(), svc, o)
-	m = updateWithMsg(t, m, tea.WindowSizeMsg{Width: w, Height: h})
-	m = drainLoadCmds(t, m, m.loadGistsCmd())
+	m = updateWithMsg(tb, m, tea.WindowSizeMsg{Width: w, Height: h})
+	m = drainLoadCmds(tb, m, m.loadGistsCmd())
 	return m
 }
 
-func updateWithMsg(t *testing.T, m model, msg tea.Msg) model {
-	t.Helper()
+func updateWithMsg(tb testing.TB, m model, msg tea.Msg) model {
+	tb.Helper()
 	next, cmd := m.Update(msg)
 	nm := next.(model)
-	return drainLoadCmds(t, nm, cmd)
+	return drainLoadCmds(tb, nm, cmd)
 }
 
-func drainLoadCmds(t *testing.T, m model, cmd tea.Cmd) model {
-	t.Helper()
+func drainLoadCmds(tb testing.TB, m model, cmd tea.Cmd) model {
+	tb.Helper()
 	for _, msg := range executeBatch(cmd) {
 		switch msg.(type) {
 		case tuikit.SpinnerTickMsg, statusExpiredMsg:
@@ -228,7 +228,7 @@ func drainLoadCmds(t *testing.T, m model, cmd tea.Cmd) model {
 		next, nextCmd := m.Update(msg)
 		m = next.(model)
 		if nextCmd != nil {
-			m = drainLoadCmds(t, m, nextCmd)
+			m = drainLoadCmds(tb, m, nextCmd)
 		}
 	}
 	return m

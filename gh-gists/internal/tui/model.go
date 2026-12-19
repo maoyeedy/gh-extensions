@@ -20,6 +20,19 @@ const (
 	paneDetail
 )
 
+// previewCacheKey identifies one assembled preview body: the gist it was
+// built from and the pane width its section rules and banners were rendered
+// at. noColor is immutable after newModel, so it stays out of the key.
+type previewCacheKey struct {
+	id    string
+	width int
+}
+
+// previewCacheCap bounds the assembled-line cache; when full it is dropped
+// wholesale, mirroring the highlight memo. Only the focused gist is ever
+// assembled, so entries accrue one per gist visited per width.
+const previewCacheCap = 16
+
 type model struct {
 	ctx  context.Context
 	app  *app.GistService
@@ -33,6 +46,7 @@ type model struct {
 	detailCache   map[string]domain.GistRow
 	detailLoading map[string]bool
 	detailErr     map[string]error
+	previewCache  map[previewCacheKey][]string
 	previewOffset int
 	selected      map[string]struct{}
 
@@ -71,6 +85,7 @@ func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 		detailCache:   make(map[string]domain.GistRow),
 		detailLoading: make(map[string]bool),
 		detailErr:     make(map[string]error),
+		previewCache:  make(map[previewCacheKey][]string),
 		selected:      make(map[string]struct{}),
 		loading:       true,
 		noColor:       opts.NoColor,

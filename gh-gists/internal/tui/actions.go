@@ -40,6 +40,7 @@ func (m model) triggerRefresh() (tea.Model, tea.Cmd) {
 	clear(m.detailCache)
 	clear(m.detailLoading)
 	clear(m.detailErr)
+	m.invalidatePreviewLines()
 	m.loading = true
 	m.err = nil
 	return m, tea.Batch(m.restartSpinner(), m.loadGistsCmd())
