@@ -21,7 +21,7 @@ const memoCap = 64
 
 var (
 	memoMu sync.Mutex
-	memo   = make(map[key][]string)
+	memo   = make(map[key][]string, memoCap)
 )
 
 // Code splits content into display lines and applies adaptive 16-color ANSI

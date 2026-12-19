@@ -133,7 +133,7 @@ func scanEscapes(root string) ([]escape, error) {
 			if err != nil {
 				return nil
 			}
-			for _, m := range escapePattern.FindAll(data, -1) {
+			for m := range escapePattern.All(data) {
 				text := string(m)
 				cp, err := strconv.ParseUint(text[2:], 16, 32)
 				if err == nil {

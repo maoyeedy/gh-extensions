@@ -92,7 +92,7 @@ func (p *preloader) schedulePreload(ctx context.Context, svc githubapi.Service) 
 		}
 		loadCtx, cancel := context.WithCancel(ctx)
 		if p.preloadCancels == nil {
-			p.preloadCancels = make(map[string]context.CancelFunc)
+			p.preloadCancels = make(map[string]context.CancelFunc, maxInFlight)
 		}
 		p.preloadCancels[listID] = cancel
 		p.setCacheEntry(listID, &repoCacheEntry{state: repoCacheLoading, gen: p.generation})

@@ -85,7 +85,7 @@ func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 		detailCache:   make(map[string]domain.GistRow),
 		detailLoading: make(map[string]bool),
 		detailErr:     make(map[string]error),
-		previewCache:  make(map[previewCacheKey][]string),
+		previewCache:  make(map[previewCacheKey][]string, previewCacheCap),
 		selected:      make(map[string]struct{}),
 		loading:       true,
 		noColor:       opts.NoColor,
