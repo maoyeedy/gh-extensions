@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -63,10 +62,23 @@ func (mo *modal) view(now time.Time) string {
 // fitModalHints joins hint pairs, dropping leading pairs until the line fits
 // width. Width 0 means unconstrained; the final pair always survives.
 func fitModalHints(pairs []string, width int) string {
-	for len(pairs) > 1 && width > 0 && lipgloss.Width(strings.Join(pairs, "  ")) > width {
-		pairs = pairs[1:]
+	if width <= 0 || len(pairs) <= 1 {
+		return strings.Join(pairs, "  ")
 	}
-	return strings.Join(pairs, "  ")
+	// Measure each pair once and drop leading pairs against the running
+	// total, instead of re-joining and re-measuring per dropped pair.
+	widths := make([]int, len(pairs))
+	total := 2 * (len(pairs) - 1) // two-space separators
+	for i, p := range pairs {
+		widths[i] = lipgloss.Width(p)
+		total += widths[i]
+	}
+	start := 0
+	for len(pairs)-start > 1 && total > width {
+		total -= widths[start] + 2
+		start++
+	}
+	return strings.Join(pairs[start:], "  ")
 }
 
 func (mo *modal) viewHelp() string {
@@ -114,7 +126,7 @@ func (mo *modal) viewRepoDetail(now time.Time) string {
 	lines = append(lines, "")
 
 	starsStr := styleRepoStars.Render(
-		fmt.Sprintf("%s %s", humanize.FormatStars(r.StargazerCount), starGlyph),
+		humanize.FormatStars(r.StargazerCount) + " " + starGlyph,
 	)
 	langStr := ""
 	if r.Language != "" {

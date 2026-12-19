@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -78,7 +78,7 @@ func (m model) renderRepoPane(w, h int) string {
 	// Selection state outranks the sort chip in the title row's right slot.
 	chip := m.sortChip(paneDetail)
 	if n := len(m.selected); n > 0 {
-		chip = fmt.Sprintf("%d selected", n)
+		chip = strconv.Itoa(n) + " selected"
 	}
 	out = append(
 		out,
@@ -99,7 +99,7 @@ func (m model) renderRepoPane(w, h int) string {
 		countW := 0
 		total := len(m.currentRepos())
 		displayed := len(m.displayedRepos)
-		candidate := fmt.Sprintf("%d/%d", displayed, total)
+		candidate := strconv.Itoa(displayed) + "/" + strconv.Itoa(total)
 		candidateW := lipgloss.Width(candidate)
 		// Show count only when at least 4 columns remain for the query after prefix + count + gap.
 		if prefixW+4+2+candidateW <= w {
@@ -116,18 +116,7 @@ func (m model) renderRepoPane(w, h int) string {
 			queryBudget = 0
 		}
 
-		qDisplay := m.repoSearchQuery
-		if lipgloss.Width(qDisplay) > queryBudget {
-			// Truncate from left.
-			tail := ""
-			for _, r := range qDisplay {
-				candidate := "..." + tail + string(r)
-				if lipgloss.Width(candidate) <= queryBudget {
-					tail += string(r)
-				}
-			}
-			qDisplay = "..." + tail
-		}
+		qDisplay := fitQueryDisplay(m.repoSearchQuery, queryBudget)
 
 		bar := prefix + qDisplay
 		if countStr != "" {
@@ -208,6 +197,9 @@ func (m model) renderRepoPane(w, h int) string {
 		repoRows[j] = repoToRow(m.displayedRepos[start+j])
 	}
 
+	// Star counts right-align within (repoStarWidth - 2), then " " + glyph.
+	countFieldW := max(repoStarWidth-2, 1)
+
 	for i, row := range repoRows {
 		isCursor := start+i == m.repoCursor
 		_, checked := m.selected[row.NameWithOwner]
@@ -239,10 +231,6 @@ func (m model) renderRepoPane(w, h int) string {
 		var starsStr string
 		if layout.showStars {
 			countRaw := humanize.FormatStars(row.StargazerCount)
-			// Right-align count within (repoStarWidth - 2) then append " " + glyph.
-			countFieldW := max(
-				// space + glyph
-				repoStarWidth-2, 1)
 			paddedCount := tuikit.PadLeft(countRaw, countFieldW)
 			starsStr = starStyle(row.StargazerCount).Render(paddedCount+" "+starGlyph) + "  "
 		}
@@ -254,15 +242,7 @@ func (m model) renderRepoPane(w, h int) string {
 			if lang == "" {
 				langStr = "  " + stylePaneSubtitle.Render(tuikit.PadLeft("-", langWidth))
 			} else {
-				lw := lipgloss.Width(lang)
-				if lw > langWidth {
-					// Truncate with ellipsis.
-					runes := []rune(lang)
-					for len(runes) > 0 && lipgloss.Width(string(runes))+3 > langWidth {
-						runes = runes[:len(runes)-1]
-					}
-					lang = string(runes) + "..."
-				}
+				lang = tuikit.TruncateToWidth(lang, langWidth)
 				langStr = "  " + styleRepoLanguage.Render(tuikit.PadLeft(lang, langWidth))
 			}
 		}
@@ -371,5 +351,3 @@ func repoToRow(repo domain.Repository) domain.RepoRow {
 		PushedAt:       repo.PushedAt,
 	}
 }
-
-// truncateToWidth truncates a raw (unstyled) string so its visual width is at

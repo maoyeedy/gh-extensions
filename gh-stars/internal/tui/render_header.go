@@ -13,7 +13,8 @@ func (m model) renderHeader() string {
 	if m.width <= 0 {
 		return ""
 	}
-	if lipgloss.Width(appName) > m.width {
+	appW := lipgloss.Width(appName)
+	if appW > m.width {
 		// The breadcrumb cannot start; the app name alone fills the row.
 		return styleAppTitle.Render(tuikit.TruncateToWidth(appName, m.width))
 	}
@@ -21,7 +22,6 @@ func (m model) renderHeader() string {
 		return styleAppTitle.Render(appName)
 	}
 
-	appW := lipgloss.Width(appName)
 	sep := styleSeparator.Render(" > ")
 	sepW := lipgloss.Width(sep)
 

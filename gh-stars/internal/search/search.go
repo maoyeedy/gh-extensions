@@ -7,6 +7,24 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
+// repoSortKey is the final tiebreaker key (score desc, stars desc, name asc).
+// Reuses the precomputed lowercase name when the GraphQL layer populated it;
+// falls back to lowercasing for repositories built outside that path.
+func repoSortKey(r domain.Repository) string {
+	if r.NormNameWithOwner != "" {
+		return r.NormNameWithOwner
+	}
+	return strings.ToLower(r.NameWithOwner)
+}
+
+// listSortKey mirrors repoSortKey for star lists.
+func listSortKey(l domain.StarList) string {
+	if l.NormName != "" {
+		return l.NormName
+	}
+	return strings.ToLower(l.Name)
+}
+
 // FilterRepositories returns repos matching query ranked by relevance
 // (score desc, stars desc, name asc). Returns repos unchanged if query is empty.
 func FilterRepositories(repos []domain.Repository, query string) []domain.Repository {
@@ -22,19 +40,25 @@ func FilterRepositories(repos []domain.Repository, query string) []domain.Reposi
 
 	var editPrev, editCurr []int
 
+	// Collect matching indices + scores + sort keys instead of copying whole
+	// domain.Repository structs; the output slice is built once at the end.
+	// The star count travels with the match so the sort comparator reads only
+	// the contiguous matches slice, never the (much larger) repos slice.
 	type repoMatch struct {
-		repo    domain.Repository
+		idx     int
 		score   int
+		stars   int
 		sortKey string
 	}
 	matches := make([]repoMatch, 0, len(repos))
-	for _, repo := range repos {
+	for i, repo := range repos {
 		score := scoreRepository(repo, terms, phrase, &editPrev, &editCurr)
 		if score > 0 {
 			matches = append(matches, repoMatch{
-				repo:    repo,
+				idx:     i,
 				score:   score,
-				sortKey: strings.ToLower(repo.NameWithOwner),
+				stars:   repo.StargazerCount,
+				sortKey: repoSortKey(repo),
 			})
 		}
 	}
@@ -42,14 +66,14 @@ func FilterRepositories(repos []domain.Repository, query string) []domain.Reposi
 		if a.score != b.score {
 			return b.score - a.score
 		}
-		if a.repo.StargazerCount != b.repo.StargazerCount {
-			return b.repo.StargazerCount - a.repo.StargazerCount
+		if a.stars != b.stars {
+			return b.stars - a.stars
 		}
 		return strings.Compare(a.sortKey, b.sortKey)
 	})
 	out := make([]domain.Repository, len(matches))
 	for i, m := range matches {
-		out[i] = m.repo
+		out[i] = repos[m.idx]
 	}
 	return out
 }
@@ -70,18 +94,18 @@ func FilterStarLists(lists []domain.StarList, query string) []domain.StarList {
 	var editPrev, editCurr []int
 
 	type listMatch struct {
-		list    domain.StarList
+		idx     int
 		score   int
 		sortKey string
 	}
 	matches := make([]listMatch, 0, len(lists))
-	for _, list := range lists {
+	for i, list := range lists {
 		score := scoreStarList(list, terms, phrase, &editPrev, &editCurr)
 		if score > 0 {
 			matches = append(matches, listMatch{
-				list:    list,
+				idx:     i,
 				score:   score,
-				sortKey: strings.ToLower(list.Name),
+				sortKey: listSortKey(list),
 			})
 		}
 	}
@@ -93,7 +117,7 @@ func FilterStarLists(lists []domain.StarList, query string) []domain.StarList {
 	})
 	out := make([]domain.StarList, len(matches))
 	for i, m := range matches {
-		out[i] = m.list
+		out[i] = lists[m.idx]
 	}
 	return out
 }

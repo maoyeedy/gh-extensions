@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -48,7 +47,7 @@ func (m model) renderListPane(w, h int) string {
 		// the virtual Unlisted row plus the real lists.
 		total := len(withVirtualLists(m.lists, m.unlistedRepoCount()))
 		displayed := len(m.displayedLists)
-		candidate := fmt.Sprintf("%d/%d", displayed, total)
+		candidate := strconv.Itoa(displayed) + "/" + strconv.Itoa(total)
 		candidateW := lipgloss.Width(candidate)
 		// Show count only when at least 4 columns remain for the query after prefix + count + gap.
 		if prefixW+4+2+candidateW <= w {
@@ -65,18 +64,7 @@ func (m model) renderListPane(w, h int) string {
 			queryBudget = 0
 		}
 
-		qDisplay := m.listSearchQuery
-		if lipgloss.Width(qDisplay) > queryBudget {
-			// Truncate from left.
-			tail := ""
-			for _, r := range qDisplay {
-				candidate := "..." + tail + string(r)
-				if lipgloss.Width(candidate) <= queryBudget {
-					tail += string(r)
-				}
-			}
-			qDisplay = "..." + tail
-		}
+		qDisplay := fitQueryDisplay(m.listSearchQuery, queryBudget)
 
 		bar := prefix + qDisplay
 		if countStr != "" {
@@ -153,18 +141,7 @@ func (m model) renderListPane(w, h int) string {
 		// Available for name: total - cursor - spacer(1) - count.
 		maxNameW := max(w-cursorWidth-1-countW, 1)
 
-		name := row.Name
-		nameW := lipgloss.Width(name)
-		if nameW > maxNameW {
-			// Truncate with ellipsis.
-			const ellipsis = "..."
-			ellipsisW := lipgloss.Width(ellipsis)
-			runes := []rune(name)
-			for len(runes) > 0 && lipgloss.Width(string(runes))+ellipsisW > maxNameW {
-				runes = runes[:len(runes)-1]
-			}
-			name = string(runes) + ellipsis
-		}
+		name := tuikit.TruncateToWidth(row.Name, maxNameW)
 
 		if isCursor {
 			cursor = "> "
@@ -186,6 +163,30 @@ func (m model) renderListPane(w, h int) string {
 	return strings.Join(out, "\n")
 }
 
+// fitQueryDisplay clips an over-budget search query for the search bar: it
+// prepends "..." and keeps as much of the query's left end as fits the
+// budget. Single pass -- the running width is tracked instead of
+// re-measuring "..."+tail per rune, which is quadratic in the query length.
+// For plain ASCII the result is exactly "..." plus the leading runes that
+// fit; wide or combining runes that do not fit are skipped, as before.
+func fitQueryDisplay(q string, budget int) string {
+	if lipgloss.Width(q) <= budget {
+		return q
+	}
+	var sb strings.Builder
+	sb.WriteString("...")
+	w := 3 // width of "..."
+	for _, r := range q {
+		rs := string(r)
+		cw := lipgloss.Width(rs)
+		if w+cw <= budget {
+			sb.WriteString(rs)
+			w += cw
+		}
+	}
+	return sb.String()
+}
+
 // paneTitle renders a pane's title row: focusGlyph + bold cyan when focused,
 // two spaces + faint otherwise, with an optional count and an optional
 // right-aligned faint chip (sort or selection state) that is dropped when the
@@ -193,7 +194,7 @@ func (m model) renderListPane(w, h int) string {
 func paneTitle(label string, count int, countShown bool, w int, focused bool, chip string) string {
 	title := label
 	if countShown {
-		title = fmt.Sprintf("%s (%d)", label, count)
+		title = label + " (" + strconv.Itoa(count) + ")"
 	}
 	var rendered string
 	if focused {
@@ -208,7 +209,7 @@ func paneTitle(label string, count int, countShown bool, w int, focused bool, ch
 	}
 	chipRendered := stylePaneSubtitle.Render(chip)
 	chipW := lipgloss.Width(chip)
-	if lipgloss.Width(tuikit.StripANSI(rendered))+1+chipW > w {
+	if lipgloss.Width(rendered)+1+chipW > w {
 		return tuikit.PadRight(rendered, w)
 	}
 	// Pad the title to w-chipW so the chip sits at the right edge with at
