@@ -18,6 +18,7 @@ type modal struct {
 	kind      modalKind
 	deleteIDs []string
 	bulk      bool
+	hidden    int // selected gists the search or filter does not show
 	subject   string
 	width     int
 	height    int
@@ -27,13 +28,14 @@ func newHelpModal() *modal {
 	return &modal{kind: modalHelp}
 }
 
-func newDeleteConfirmModal(ids []string, subject string, bulk bool) *modal {
+func newDeleteConfirmModal(ids []string, subject string, bulk bool, hidden int) *modal {
 	copied := make([]string, len(ids))
 	copy(copied, ids)
 	return &modal{
 		kind:      modalConfirmDelete,
 		deleteIDs: copied,
 		bulk:      bulk,
+		hidden:    hidden,
 		subject:   subject,
 	}
 }
@@ -47,26 +49,7 @@ func (mo *modal) view() string {
 		return title + "\n\n" + strings.Join(lines, "\n") + "\n\n" + footer
 	case modalConfirmDelete:
 		title := styleModalTitle.Render("Confirm Delete")
-		var prompt string
-		if mo.bulk {
-			prompt = fmt.Sprintf(
-				"Delete %d selected gists? This cannot be undone.",
-				len(mo.deleteIDs),
-			)
-		} else {
-			id := ""
-			if len(mo.deleteIDs) == 1 {
-				id = mo.deleteIDs[0]
-			}
-			prompt = fmt.Sprintf(
-				"Delete gist %q (%s)? This cannot be undone.",
-				mo.subject,
-				id,
-			)
-		}
-		if mo.width > 0 {
-			prompt = tuikit.TruncateToWidth(prompt, mo.width)
-		}
+		prompt := mo.deletePrompt()
 		footer := tuikit.RenderHint(
 			"y",
 			"confirm",
@@ -78,4 +61,34 @@ func (mo *modal) view() string {
 	default:
 		return ""
 	}
+}
+
+// deletePrompt puts the hidden count and the warning on their own lines, so a
+// long title never cuts them off. The title shrinks before the gist ID does.
+func (mo *modal) deletePrompt() string {
+	var lines []string
+	if mo.bulk {
+		lines = append(lines, fmt.Sprintf("Delete %d selected gists?", len(mo.deleteIDs)))
+		if mo.hidden > 0 {
+			lines = append(lines, fmt.Sprintf("%d hidden from view.", mo.hidden))
+		}
+	} else {
+		id := ""
+		if len(mo.deleteIDs) == 1 {
+			id = mo.deleteIDs[0]
+		}
+		subject := mo.subject
+		const minSubjectW = 4 // one character plus "..."
+		if room := mo.width - len(fmt.Sprintf("Delete gist %q (%s)?", "", id)); room >= minSubjectW {
+			subject = tuikit.TruncateToWidth(subject, room)
+		}
+		lines = append(lines, fmt.Sprintf("Delete gist %q (%s)?", subject, id))
+	}
+	lines = append(lines, "This cannot be undone.")
+	if mo.width > 0 {
+		for i := range lines {
+			lines[i] = tuikit.TruncateToWidth(lines[i], mo.width)
+		}
+	}
+	return strings.Join(lines, "\n")
 }

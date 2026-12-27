@@ -98,14 +98,14 @@ func (m model) triggerEdit() (tea.Model, tea.Cmd) {
 func (m model) triggerDeletePrompt() (tea.Model, tea.Cmd) {
 	if len(m.selected) > 0 {
 		ids := m.selectedIDsInOrder()
-		m.modal = newDeleteConfirmModal(ids, "", true)
+		m.modal = newDeleteConfirmModal(ids, "", true, m.hiddenSelectedCount())
 		return m, nil
 	}
 	g, ok := m.focusedGist()
 	if !ok {
 		return m, nil
 	}
-	m.modal = newDeleteConfirmModal([]string{g.ID}, g.DisplayTitle(), false)
+	m.modal = newDeleteConfirmModal([]string{g.ID}, g.DisplayTitle(), false, 0)
 	return m, nil
 }
 

@@ -252,6 +252,17 @@ func (m model) selectedIDsInOrder() []string {
 	return ids
 }
 
+// hiddenSelectedCount counts selected gists the search or filter does not show.
+func (m model) hiddenSelectedCount() int {
+	hidden := len(m.selected)
+	for _, g := range m.filtered {
+		if _, ok := m.selected[g.ID]; ok {
+			hidden--
+		}
+	}
+	return hidden
+}
+
 func (m model) currentPreviewWidth() int {
 	if m.width <= 0 {
 		return 80

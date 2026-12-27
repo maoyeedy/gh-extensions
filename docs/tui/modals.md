@@ -16,7 +16,7 @@ Shared dialog, overlay compositing, confirmation, and help-overlay contract for 
 ## Content, confirmations, and hints
 
 - Title is bold and names the dialog (`Delete List`, `Confirm Delete`, `Keybindings`, `Repo Details`, `List Details`).
-- Body names its subject and states irreversibility in words for every destructive delete.
+- Body names its subject and states irreversibility in words for every destructive delete. Truncating a long subject must never cut off that warning.
 - Hint line follows the footer `key action` grammar, least-important pair first and `esc` pair last, so a narrow box drops leading pairs and keeps the exit path.
 - Destructive confirmations require `y` to confirm and `n`/`esc` to cancel (never `enter`).
 - Async modal submissions (such as bulk removals in `gh-stars`) lock input (`submitting...`) and display inline errors or a partial-failure retry modal.
