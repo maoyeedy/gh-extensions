@@ -19,7 +19,7 @@ and upgrade/list command sections.
 
 Audience: someone landing on the monorepo to learn what these are and how to install them.
 
-- Sections, in order: `# gh-extensions`, `## Extensions`, `## Requirements`.
+- Sections, in order: `# gh-extensions` (with `icon.svg` inline before the name), `## Extensions`, `## Requirements`.
 - Title block: one first-person sentence ("My `gh` TUI extensions for viewing ...") framing them as viewers with a quick delete, then the header screenshot. "TUI" already says "from the terminal".
 - `## Extensions`: a table of Extension (linking `gh-<name>/README.md`), What it does (one line, verbs only), and Install (`gh extension install maoyeedy/gh-<name>`); nothing below the table.
 - `## Requirements`: `gh` login, and that these are full-screen TUIs for an interactive terminal only.

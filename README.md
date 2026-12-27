@@ -1,4 +1,4 @@
-# gh-extensions
+# <img src="icon.svg" width="44" height="44" align="absmiddle" alt=""> gh-extensions
 
 My `gh` TUI extensions for viewing my gists, repos and starred repos, with a quick delete when something has to go.
 
