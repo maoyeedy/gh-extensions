@@ -2,6 +2,7 @@ package tuikit
 
 import (
 	"strings"
+	"unicode"
 
 	lipgloss "charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -170,4 +171,22 @@ func TruncateCodeLine(line string, width int) string {
 		return line
 	}
 	return lipgloss.NewStyle().Inline(true).MaxWidth(width).Render(line)
+}
+
+// PasteLine reduces pasted text to what a single-line search takes: its first
+// non-empty line, without escape sequences or control characters.
+func PasteLine(s string) string {
+	s = strings.TrimLeft(StripANSI(s), "\r\n")
+	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
+		s = s[:i]
+	}
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\t':
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		}
+		return r
+	}, s)
 }

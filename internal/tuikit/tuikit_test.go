@@ -188,3 +188,24 @@ func TestTruncateToWidthTailGraphemeSafe(t *testing.T) {
 		})
 	}
 }
+
+func TestPasteLine(t *testing.T) {
+	t.Parallel()
+	tests := []struct{ name, in, want string }{
+		{"single line", "abc", "abc"},
+		{"first line only", "one\r\ntwo", "one"},
+		{"leading newline", "\n\none\n", "one"},
+		{"escape sequence", "\x1b[31mred\x1b[0m", "red"},
+		{"control characters", "a\tb\x00c", "a bc"},
+		{"CJK", "\u4e2d\u6587", "\u4e2d\u6587"},
+		{"only newlines", "\r\n", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := PasteLine(tt.in); got != tt.want {
+				t.Fatalf("PasteLine(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}

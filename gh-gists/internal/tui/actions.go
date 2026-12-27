@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -28,11 +29,28 @@ func (m *model) ensureFocusedDetailCmd() tea.Cmd {
 }
 
 func (m *model) loadDetailCmd(id string) tea.Cmd {
+	return m.loadDetailAfterEditCmd(id, nil)
+}
+
+// loadDetailAfterEditCmd reloads a gist and carries its pre-edit update time,
+// because gh exits 0 whether or not the editor changed anything.
+func (m *model) loadDetailAfterEditCmd(id string, editedFrom *time.Time) tea.Cmd {
 	m.detailLoading[id] = true
 	return tea.Batch(m.restartSpinner(), func() tea.Msg {
 		gist, err := m.app.GetGist(m.ctx, id)
-		return gistDetailLoadedMsg{id: id, gist: gist, err: err}
+		return gistDetailLoadedMsg{id: id, gist: gist, err: err, editedFrom: editedFrom}
 	})
+}
+
+// knownUpdatedAt is the newest update time already loaded for a gist.
+func (m model) knownUpdatedAt(id string) time.Time {
+	at := m.detailCache[id].UpdatedAt
+	for _, g := range m.gists {
+		if g.ID == id && g.UpdatedAt.After(at) {
+			at = g.UpdatedAt
+		}
+	}
+	return at
 }
 
 func (m model) triggerRefresh() (tea.Model, tea.Cmd) {

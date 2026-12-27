@@ -50,17 +50,29 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		tuikit.Matches(msg, keys.Home) || tuikit.Matches(msg, keys.End) {
 		return m.handleKey(msg)
 	}
-	if msg.Text != "" {
-		if activeList {
-			return m.setListQuery(m.listSearchQuery + msg.Text)
-		} else {
-			m.repoSearchQuery += msg.Text
-			m.repoCursor = 0
-			m.repoOffset = 0
-		}
-		m = m.rebuildDisplayed()
+	return m.typeSearch(msg.Text)
+}
+
+// typeSearch appends typed or pasted text to the focused pane's live query.
+func (m model) typeSearch(text string) (tea.Model, tea.Cmd) {
+	if text == "" {
+		return m, nil
 	}
-	return m, nil
+	if m.activePane == paneList {
+		return m.setListQuery(m.listSearchQuery + text)
+	}
+	m.repoSearchQuery += text
+	m.repoCursor = 0
+	m.repoOffset = 0
+	return m.rebuildDisplayed(), nil
+}
+
+// handlePaste feeds an active search; anywhere else a paste is ignored.
+func (m model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
+	if m.modal != nil || (!m.listSearchActive && !m.repoSearchActive) {
+		return m, nil
+	}
+	return m.typeSearch(tuikit.PasteLine(msg.Content))
 }
 
 func (m model) activateSearch() (tea.Model, tea.Cmd) {

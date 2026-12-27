@@ -133,7 +133,10 @@ func TestActionsCopyOpenEditAndDelete(t *testing.T) {
 				t.Fatalf("edit args = (%q, %q), want (g1, \"\")", gotID, gotFile)
 			}
 
-			// Simulate editor finishing successfully.
+			// Simulate the editor saving a change.
+			saved := svc.details["g1"]
+			saved.UpdatedAt = saved.UpdatedAt.Add(time.Hour)
+			svc.details["g1"] = saved
 			m = updateWithMsg(t, m, editDoneMsg{gistID: "g1", err: nil})
 			if svc.invalidated != 1 {
 				t.Fatalf("invalidated = %d, want 1", svc.invalidated)

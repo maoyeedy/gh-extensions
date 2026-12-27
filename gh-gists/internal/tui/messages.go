@@ -1,6 +1,10 @@
 package tui
 
-import "github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+import (
+	"time"
+
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+)
 
 type gistsLoadedMsg struct {
 	gists []domain.GistRow
@@ -11,6 +15,9 @@ type gistDetailLoadedMsg struct {
 	id   string
 	gist domain.GistRow
 	err  error
+	// editedFrom is the gist's update time before an external edit, set only
+	// on the reload that follows one.
+	editedFrom *time.Time
 }
 
 type openBrowserDoneMsg struct {

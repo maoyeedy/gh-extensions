@@ -62,6 +62,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return tuikit.SpinnerTickMsg{Tag: tag}
 		})
 
+	case tea.PasteMsg:
+		return m.handlePaste(msg)
+
 	case tea.KeyPressMsg:
 		if tuikit.Matches(msg, keys.Quit) {
 			return m, tea.Quit

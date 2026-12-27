@@ -50,11 +50,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		delete(m.detailLoading, msg.id)
 		if msg.err != nil {
 			m.detailErr[msg.id] = msg.err
+			if msg.editedFrom != nil {
+				return m, m.setStatus("reload after edit failed: "+msg.err.Error(), true)
+			}
 			return m, nil
 		}
 		delete(m.detailErr, msg.id)
 		m.detailCache[msg.id] = msg.gist
 		m.invalidatePreviewLines(msg.id)
+		if msg.editedFrom != nil {
+			if msg.gist.UpdatedAt.After(*msg.editedFrom) {
+				return m, m.setStatus("Updated gist "+msg.id+".", false)
+			}
+			return m, m.setStatus("No changes to gist "+msg.id+".", false)
+		}
 		return m, nil
 
 	case openBrowserDoneMsg:
@@ -68,16 +77,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.setStatus("edit failed: "+msg.err.Error(), true)
 		}
 		m.app.Invalidate()
+		editedFrom := m.knownUpdatedAt(msg.gistID)
 		delete(m.detailCache, msg.gistID)
 		delete(m.detailErr, msg.gistID)
 		m.invalidatePreviewLines(msg.gistID)
 		m.loading = true
-		statusCmd := m.setStatus("Updated gist "+msg.gistID+".", false)
 		return m, tea.Batch(
-			statusCmd,
 			m.restartSpinner(),
 			m.loadGistsCmd(),
-			m.loadDetailCmd(msg.gistID),
+			m.loadDetailAfterEditCmd(msg.gistID, &editedFrom),
 		)
 
 	case deleteDoneMsg:
@@ -95,6 +103,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
+
+	case tea.PasteMsg:
+		return m.handlePaste(msg)
 
 	case tea.MouseWheelMsg:
 		return m.handleWheel(msg)

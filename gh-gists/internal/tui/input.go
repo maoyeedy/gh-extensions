@@ -119,13 +119,26 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	default:
-		if msg.Text != "" {
-			m.searchQuery += msg.Text
-			m.applyFilter()
-			return m, m.ensureFocusedDetailCmd()
-		}
+		return m.typeSearch(msg.Text)
 	}
-	return m, nil
+}
+
+// typeSearch appends typed or pasted text to the live query.
+func (m model) typeSearch(text string) (tea.Model, tea.Cmd) {
+	if text == "" {
+		return m, nil
+	}
+	m.searchQuery += text
+	m.applyFilter()
+	return m, m.ensureFocusedDetailCmd()
+}
+
+// handlePaste feeds an active search; anywhere else a paste is ignored.
+func (m model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
+	if m.modal != nil || !m.searchActive {
+		return m, nil
+	}
+	return m.typeSearch(tuikit.PasteLine(msg.Content))
 }
 
 func (m model) handleEscape() (tea.Model, tea.Cmd) {
