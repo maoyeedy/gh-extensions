@@ -111,11 +111,7 @@ func (m model) handleBack() (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if m.listSearchQuery != "" {
-			m.listSearchQuery = ""
-			m.listCursor = 0
-			m.listOffset = 0
-			m = m.rebuildDisplayed()
-			return m, nil
+			return m.setListQuery("")
 		}
 		return m, nil
 	}
@@ -142,13 +138,15 @@ func (m model) activateRepoPane() (model, tea.Cmd) {
 	}
 	var cmd tea.Cmd
 	e := m.preloader.cache[m.displayedLists[m.listCursor].ID]
-	if e == nil || e.state == repoCacheIdle {
+	if !m.listFocusFrozen() && (e == nil || e.state == repoCacheIdle) {
 		// Not cached / idle: focusList triggers load. Its idle/default branch
 		// does NOT touch repoCursor/repoOffset.
 		cmd = (&m).focusList(m.listCursor)
+	} else {
+		// Cached: a no-op when the list is already open, which preserves
+		// repoCursor.
+		cmd = (&m).openHighlightedList()
 	}
-	// Cache-loaded branch: skip focusList -- displayedRepos is current and we
-	// want to preserve repoCursor.
 	m.activePane = paneDetail
 	return m, cmd
 }

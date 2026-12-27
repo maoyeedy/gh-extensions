@@ -17,9 +17,7 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case tuikit.Matches(msg, keys.Back):
 		if activeList {
 			m.listSearchActive = false
-			m.listSearchQuery = ""
-			m.listCursor = 0
-			m.listOffset = 0
+			return m.setListQuery("")
 		} else {
 			m.repoSearchActive = false
 			m.repoSearchQuery = ""
@@ -37,9 +35,7 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case msg.Code == tea.KeyBackspace || msg.Code == tea.KeyDelete:
 		if activeList {
-			m.listSearchQuery = dropLastRune(m.listSearchQuery)
-			m.listCursor = 0
-			m.listOffset = 0
+			return m.setListQuery(dropLastRune(m.listSearchQuery))
 		} else {
 			m.repoSearchQuery = dropLastRune(m.repoSearchQuery)
 			m.repoCursor = 0
@@ -56,9 +52,7 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 	if msg.Text != "" {
 		if activeList {
-			m.listSearchQuery += msg.Text
-			m.listCursor = 0
-			m.listOffset = 0
+			return m.setListQuery(m.listSearchQuery + msg.Text)
 		} else {
 			m.repoSearchQuery += msg.Text
 			m.repoCursor = 0
@@ -72,9 +66,7 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m model) activateSearch() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
 		m.listSearchActive = true
-		m.listSearchQuery = ""
-		m.listCursor = 0
-		m.listOffset = 0
+		return m.setListQuery("")
 	} else {
 		m.repoSearchActive = true
 		m.repoSearchQuery = ""
@@ -83,6 +75,39 @@ func (m model) activateSearch() (tea.Model, tea.Cmd) {
 	}
 	m = m.rebuildDisplayed()
 	return m, nil
+}
+
+// setListQuery narrows the list pane and keeps the open list on the highlighted
+// row: the best match while typing, the list already open once the query is
+// empty. A selection pins the open list, so only the cursor may move then.
+func (m model) setListQuery(query string) (tea.Model, tea.Cmd) {
+	m.listSearchQuery = query
+	m.listCursor = 0
+	m.listOffset = 0
+	m = m.rebuildDisplayed()
+	if m.focusedList != nil && (query == "" || m.listFocusFrozen()) {
+		for i := range m.displayedLists {
+			if m.displayedLists[i].ID == m.focusedList.ID {
+				m.listCursor = i
+				break
+			}
+		}
+	}
+	m = m.slideListOffset()
+	cmd := (&m).openHighlightedList()
+	return m, cmd
+}
+
+// openHighlightedList focuses the list under the cursor unless it is already
+// open or a selection pins the open one.
+func (m *model) openHighlightedList() tea.Cmd {
+	if m.listFocusFrozen() || m.listCursor >= len(m.displayedLists) {
+		return nil
+	}
+	if m.focusedList != nil && m.focusedList.ID == m.displayedLists[m.listCursor].ID {
+		return nil
+	}
+	return m.focusList(m.listCursor)
 }
 
 func (m model) rebuildDisplayed() model {

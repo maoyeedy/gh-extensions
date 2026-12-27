@@ -220,9 +220,10 @@ func TestSearchAcceptsJKAndEscClearsCommittedQuery(t *testing.T) {
 			}
 
 			m = updateWithMsg(m, keyPress('/'))
+			listStart := m.listCursor // the open list, not row 0
 			m = updateWithMsg(m, specialKey(tea.KeyDown))
-			if paneCase.pane == paneList && m.listCursor != 1 {
-				t.Fatalf("listCursor after down = %d, want 1", m.listCursor)
+			if paneCase.pane == paneList && m.listCursor != listStart+1 {
+				t.Fatalf("listCursor after down = %d, want %d", m.listCursor, listStart+1)
 			}
 			if paneCase.pane == paneDetail && m.repoCursor != 1 {
 				t.Fatalf("repoCursor after down = %d, want 1", m.repoCursor)

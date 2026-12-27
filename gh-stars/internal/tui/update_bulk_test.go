@@ -57,6 +57,7 @@ func TestBulkDoneMsgPartialFailureKeepsModalOpen(t *testing.T) {
 		m.ctx,
 		m.svc,
 		[]string{"owner/a-repo", "owner/b-repo"},
+		0,
 		m.focusedList.ID,
 		m.focusedList.Name,
 	)

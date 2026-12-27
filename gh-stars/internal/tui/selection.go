@@ -27,3 +27,14 @@ func (m model) handleSelect() (tea.Model, tea.Cmd) {
 func (m model) selectedNWOs() []string {
 	return slices.Sorted(maps.Keys(m.selected))
 }
+
+// hiddenSelectedCount counts selected repos the current search does not show.
+func (m model) hiddenSelectedCount() int {
+	hidden := len(m.selected)
+	for _, r := range m.displayedRepos {
+		if _, ok := m.selected[r.NameWithOwner]; ok {
+			hidden--
+		}
+	}
+	return hidden
+}

@@ -22,13 +22,18 @@ func newBulkRemoveModal(
 	ctx context.Context,
 	svc githubapi.Service,
 	nwos []string,
+	hidden int,
 	fromListID string,
 	fromListName string,
 ) *modal {
+	count := fmt.Sprintf("%d repos", len(nwos))
+	if hidden > 0 {
+		count += fmt.Sprintf(" (%d hidden by search)", hidden)
+	}
 	mo := &modal{
 		kind:  modalConfirmDelete,
 		title: "Remove from List",
-		body:  fmt.Sprintf("Remove %d repos from %q?", len(nwos), fromListName),
+		body:  fmt.Sprintf("Remove %s from %q?", count, fromListName),
 		ctx:   ctx,
 		svc:   svc,
 	}

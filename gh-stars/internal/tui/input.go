@@ -135,7 +135,8 @@ func (m model) handleDelete() (tea.Model, tea.Cmd) {
 	}
 	if len(m.selected) > 0 {
 		m.modal = newBulkRemoveModal(
-			m.ctx, m.svc, m.selectedNWOs(), m.focusedList.ID, m.focusedList.Name,
+			m.ctx, m.svc, m.selectedNWOs(), m.hiddenSelectedCount(),
+			m.focusedList.ID, m.focusedList.Name,
 		)
 	} else {
 		repo := m.displayedRepos[m.repoCursor]
@@ -149,9 +150,9 @@ func (m model) handleEnter() (tea.Model, tea.Cmd) {
 		if len(m.displayedLists) == 0 {
 			return m, nil
 		}
-		mo, cmd := m.activateRepoPane()
-		mo.selected = nil
-		return mo, cmd
+		// Opening a list drops the selection first, so it cannot pin the old one.
+		m.selected = nil
+		return m.activateRepoPane()
 	}
 	// paneDetail: open in browser
 	return m.openFocusedRepoURL()
