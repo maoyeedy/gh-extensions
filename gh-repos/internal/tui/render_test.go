@@ -14,7 +14,7 @@ import (
 func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
 	t.Parallel()
 
-	t.Run("100x24 shows visibility and stacks files above README", func(t *testing.T) {
+	t.Run("100x24 shows visibility and file tree without inlined README", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleRepoService(), 100, 24)
@@ -28,9 +28,9 @@ func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
 		if !strings.Contains(view, "cmd/") || !strings.Contains(view, "go.mod") {
 			t.Fatalf("expected root file tree in preview:\n%s", view)
 		}
-		if !strings.Contains(view, "README.md "+tuikit.PaneRuleGlyph) ||
-			!strings.Contains(view, "Usage instructions.") {
-			t.Fatalf("expected README section below the file tree:\n%s", view)
+		if strings.Contains(view, "README.md "+tuikit.PaneRuleGlyph) ||
+			strings.Contains(view, "Usage instructions.") {
+			t.Fatalf("README content must not be inlined below the tree:\n%s", view)
 		}
 		if strings.Contains(view, "[Files") || strings.Contains(view, "tab switch") {
 			t.Fatalf("preview must not render tabs or a tab hint:\n%s", view)
@@ -69,16 +69,19 @@ func TestRenderBreakpointsAndStackedPreview(t *testing.T) {
 		}
 	})
 
-	t.Run("truncated README shows banner", func(t *testing.T) {
+	t.Run("README is never inlined even when fetched", func(t *testing.T) {
 		t.Parallel()
 
 		m := newLoadedModel(t, sampleRepoService(), 80, 24)
 		m = updateWithMsg(t, m, keyMsg("down"))
 		m = updateWithMsg(t, m, keyMsg("down"))
 		view := stripANSI(m.renderContent())
-		if !strings.Contains(view, "Truncated (> 1 MB)") ||
-			!strings.Contains(view, "press o to open in browser") {
-			t.Fatalf("expected truncated banner with browser hint:\n%s", view)
+		if strings.Contains(view, "Truncated (> 1 MB)") ||
+			strings.Contains(view, "Truncated readme head") {
+			t.Fatalf("README content must not render inline:\n%s", view)
+		}
+		if !strings.Contains(view, "README.rst") {
+			t.Fatalf("tree entry README.rst should remain visible:\n%s", view)
 		}
 	})
 

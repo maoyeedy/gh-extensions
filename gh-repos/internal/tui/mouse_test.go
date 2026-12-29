@@ -11,9 +11,13 @@ import (
 	"github.com/maoyeedy/gh-extensions/internal/wheel"
 )
 
-// wheelService has 40 repos, each with a README far taller than the pane.
+// wheelService has 40 repos, each with a root tree far taller than the pane.
 func wheelService() *fakeTUIService {
 	svc := &fakeTUIService{details: map[string]domain.RepoDetail{}}
+	entries := make([]domain.RootEntry, 100)
+	for j := range entries {
+		entries[j] = domain.RootEntry{Name: fmt.Sprintf("file-%03d.txt", j), Type: "file", Size: int64(j + 1)}
+	}
 	for i := range 40 {
 		name := fmt.Sprintf("repo-%02d", i)
 		full := "alice/" + name
@@ -21,7 +25,7 @@ func wheelService() *fakeTUIService {
 			ID: int64(i + 1), Owner: "alice", Name: name, FullName: full, Visibility: "public",
 		})
 		svc.details[full] = domain.RepoDetail{
-			FullName: full, ReadmeName: "README.txt", ReadmeContent: longText(100),
+			FullName: full, RootEntries: entries,
 		}
 	}
 	return svc

@@ -26,7 +26,7 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 | Key | Action |
 |---|---|
-| `up` / `k`, `down` / `j` | Move in the repo list or scroll the preview (files, then README) |
+| `up` / `k`, `down` / `j` | Move in the repo list or scroll the file-tree preview |
 | `left` / `right` | Switch focus between repo list and preview |
 | `pgup` / `pgdn` | Page up / down |
 | `home` / `end` | Jump to top / bottom |
@@ -44,4 +44,3 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 ## Notes
 
 - **Requirements:** `gh` logged in (`gh auth login`); the extension uses that login and stores no tokens.
-- **Large READMEs (`> 1 MB`):** GitHub's REST API truncates files over 1 MB; press `o` to open the repository in your browser.

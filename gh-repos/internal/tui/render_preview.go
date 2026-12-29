@@ -7,7 +7,6 @@ import (
 	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
-	"github.com/maoyeedy/gh-extensions/internal/highlight"
 	"github.com/maoyeedy/gh-extensions/internal/humanize"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
@@ -188,42 +187,15 @@ func repoStarStyle(count int) lipgloss.Style {
 	}
 }
 
-// previewBodyLines stacks the root file tree and, when present, the README
-// under a section rule, so one scroll reads both without switching views.
+// previewBodyLines renders the root file tree only. README content is not
+// inlined: the tree already lists README.md, and repeating it as a section
+// made the pane look duplicated and long for no extra orientation.
 func (m model) previewBodyLines(width int) []string {
 	detail, ok := m.focusedDetail()
 	if !ok {
 		return nil
 	}
-	lines := renderRootTreeLines(detail.RootEntries, width)
-	if detail.ReadmeContent == "" {
-		return lines
-	}
-	name := detail.ReadmeName
-	if name == "" {
-		name = "README"
-	}
-	if len(lines) > 0 {
-		lines = append(lines, "")
-	}
-	lines = append(lines, tuikit.RenderSectionRule(name, width))
-	if detail.ReadmeTruncated {
-		lines = append(lines, styleWarning.Render(
-			tuikit.TruncateToWidth("! Truncated (> 1 MB); press o to open in browser", width)))
-	}
-	for _, line := range highlight.Code(detail.ReadmeContent, name, "markdown", m.noColor) {
-		lines = append(lines, wrapReadmeLine(line, width)...)
-	}
-	return lines
-}
-
-// wrapReadmeLine soft-wraps one highlighted README line at word boundaries
-// so prose stays readable in a narrow pane; styles carry across the break.
-func wrapReadmeLine(line string, width int) []string {
-	if width <= 0 || lipgloss.Width(line) <= width {
-		return []string{line}
-	}
-	return strings.Split(lipgloss.Wrap(line, width, ""), "\n")
+	return renderRootTreeLines(detail.RootEntries, width)
 }
 
 func renderRootTreeLines(entries []domain.RootEntry, width int) []string {
