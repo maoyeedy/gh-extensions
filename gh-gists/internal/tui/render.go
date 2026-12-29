@@ -62,12 +62,21 @@ func (m model) renderLayout() string {
 }
 
 func (m model) renderHeader() string {
+	if m.searchActive {
+		// Keep the prompt and the "_" cursor visible: an over-budget query
+		// keeps its typed tail behind "..." (docs/tui/layout.md).
+		prompt := styleSearchPrompt.Render("/ ")
+		budget := max(0, m.width-lipgloss.Width(prompt))
+		return prompt + tuikit.TruncateToWidthTail(m.searchQuery+"_", budget)
+	}
 	left := styleAppTitle.Render("gh gists")
 	if m.filterMode != app.FilterAll {
 		left += "  " + stylePaneSubtitle.Render("filter: "+m.filterMode.Label())
 	}
-	if !m.searchActive && m.searchQuery != "" {
+	if m.searchQuery != "" {
 		left += "  " + stylePaneSubtitle.Render(fmt.Sprintf("search: %q", m.searchQuery))
+	} else {
+		left += "  " + stylePaneSubtitle.Render("/ search...")
 	}
 	return tuikit.TruncateToWidth(left, m.width)
 }

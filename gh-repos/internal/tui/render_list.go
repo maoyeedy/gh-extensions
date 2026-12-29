@@ -17,6 +17,9 @@ func (m model) renderListPane(width, height int) string {
 	var lines []string
 
 	titleText := "Repos (" + strconv.Itoa(len(m.filtered)) + ")"
+	if len(m.filtered) != len(m.repos) {
+		titleText = "Repos (" + strconv.Itoa(len(m.filtered)) + "/" + strconv.Itoa(len(m.repos)) + ")"
+	}
 	var baseTitle string
 	if m.activePane == paneList {
 		baseTitle = stylePaneTitleFocused.Render(tuikit.FocusGlyph + " " + titleText)
@@ -40,18 +43,10 @@ func (m model) renderListPane(width, height int) string {
 	}
 	lines = append(lines, title)
 
-	if m.searchActive {
-		// Keep the prompt and the "_" cursor visible: an over-budget query
-		// keeps its typed tail behind "..." (docs/tui/layout.md).
-		prompt := styleSearchPrompt.Render("/ ")
-		budget := max(0, width-lipgloss.Width(prompt))
-		lines = append(lines, prompt+tuikit.TruncateToWidthTail(m.searchQuery+"_", budget))
-	} else {
-		lines = append(
-			lines,
-			styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, width))),
-		)
-	}
+	lines = append(
+		lines,
+		styleSeparator.Render(strings.Repeat(tuikit.PaneRuleGlyph, max(1, width))),
+	)
 
 	bodyH := max(1, height-len(lines))
 

@@ -253,7 +253,7 @@ func TestPreviewSingleFileSubtitleDeduplication(t *testing.T) {
 	mMulti = updateWithMsg(t, mMulti, keyMsg("f"))
 	filteredView := stripANSI(mMulti.renderContent())
 	if !strings.Contains(filteredView, "filter: public") ||
-		!strings.Contains(filteredView, "Gists (2)") {
+		!strings.Contains(filteredView, "Gists (2/3)") {
 		t.Fatalf("expected public filter header and count:\n%s", filteredView)
 	}
 
@@ -338,13 +338,8 @@ func TestSearchBarKeepsTypedTail(t *testing.T) {
 
 	// At 20 cols the "/ " prompt takes 2 cells, leaving an 18-cell budget
 	// for query + cursor; the kept tail is the last 15 cells of query+"_".
-	var bar string
-	for line := range strings.SplitSeq(stripANSI(m.renderListPane(20, 10)), "\n") {
-		if strings.HasPrefix(line, "/ ") {
-			bar = line
-			break
-		}
-	}
+	m.width = 20
+	bar := stripANSI(m.renderHeader())
 	if !strings.Contains(bar, "...wxyz0123456789_") {
 		t.Fatalf("search bar should keep the query tail and cursor; got %q", bar)
 	}

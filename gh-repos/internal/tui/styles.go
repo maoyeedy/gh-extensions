@@ -15,15 +15,15 @@ var (
 	styleSeparator        = tuikit.StyleSeparator
 
 	styleRowName            = lipgloss.NewStyle()
-	styleRowNameFocused     = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
+	styleRowNameFocused     = lipgloss.NewStyle().Foreground(tuikit.AccentColor)
 	styleRowNameSelectedDim = lipgloss.NewStyle().Bold(true)
 	styleRowMeta            = lipgloss.NewStyle().Faint(true)
-	styleRowPublic          = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
+	styleRowPublic          = lipgloss.NewStyle().Faint(true)
 	styleRowPrivate         = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 
 	styleRepoStars     = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 	styleRepoStarsHigh = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("3"))
-	styleRepoDir       = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
+	styleRepoDir       = lipgloss.NewStyle().Bold(true).Foreground(tuikit.AccentColor)
 
 	styleSearchPrompt = tuikit.StyleSearchPrompt
 	styleEmptyState   = tuikit.StyleEmptyState

@@ -46,7 +46,7 @@ func renderFooter(
 	width int,
 ) string {
 	if statusMsg != "" && now.Before(statusExpiry) {
-		return tuikit.RenderToast(statusMsg, statusIsErr, width)
+		return tuikit.RenderToastFooter(statusMsg, statusIsErr, footerRightHints(), width)
 	}
 	if searchActive {
 		return tuikit.RenderSearchFooter(width)

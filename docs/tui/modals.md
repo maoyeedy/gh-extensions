@@ -9,7 +9,7 @@ Shared dialog, overlay compositing, confirmation, and help-overlay contract for 
 
 ## Sizing, compositing, and modality
 
-- Build modal boxes via `tuikit.RenderModalBox`: rounded border, 1 row and 2 columns of padding, content-capped (never padded toward a wide terminal edge), and clamped to the terminal minus a margin (cap prose modals around 60-80% of terminal width, max ~80 columns).
+- Build modal boxes via `tuikit.RenderModalBox`: square single-line border tinted with `tuikit.AccentColor`, 1 row and 2 columns of padding, content-capped (never padded toward a wide terminal edge), and clamped to the terminal minus a margin (cap prose modals around 60-80% of terminal width, max ~80 columns).
 - Clear all cells behind the modal (opaque background) so underlying pane text or ANSI escapes cannot bleed through.
 - Do not rely on `Faint` background dimming alone for modality (terminals may ignore `faint`); border, title, and hint line must carry modality under `NO_COLOR`.
 

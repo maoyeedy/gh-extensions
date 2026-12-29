@@ -176,8 +176,9 @@ func TestFooterStatusToast(t *testing.T) {
 		fixedTestNow(),
 		80,
 	)
-	if want := tuikit.CheckGlyph + " 2 repos removed from ai-agents."; stripANSI(footer) != want {
-		t.Errorf("toast = %q, want %q", stripANSI(footer), want)
+	if got := stripANSI(footer); !strings.HasPrefix(got, tuikit.CheckGlyph+" 2 repos removed from ai-agents.") ||
+		!strings.HasSuffix(got, "? help  ctrl+q quit") {
+		t.Errorf("toast = %q, want message plus pinned right hints", got)
 	}
 
 	m.statusMsg = "0123456789012345678901234567890123456789"
@@ -217,8 +218,9 @@ func TestFooterErrorToast(t *testing.T) {
 		fixedTestNow(),
 		80,
 	))
-	if want := "error: 2 repos removed, 1 failed (a/b)"; footer != want {
-		t.Errorf("error toast = %q, want %q", footer, want)
+	if !strings.HasPrefix(footer, "error: 2 repos removed, 1 failed (a/b)") ||
+		!strings.HasSuffix(footer, "? help  ctrl+q quit") {
+		t.Errorf("error toast = %q, want message plus pinned right hints", footer)
 	}
 	if strings.Contains(footer, tuikit.CheckGlyph) {
 		t.Errorf("error toast = %q, must not carry the success check mark", footer)

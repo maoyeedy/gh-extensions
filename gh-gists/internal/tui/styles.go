@@ -15,9 +15,9 @@ var (
 	styleSeparator        = tuikit.StyleSeparator
 
 	styleRowName            = lipgloss.NewStyle()
-	styleRowNameFocused     = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
+	styleRowNameFocused     = lipgloss.NewStyle().Foreground(tuikit.AccentColor)
 	styleRowNameSelectedDim = lipgloss.NewStyle().Bold(true)
-	styleRowPublic          = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
+	styleRowPublic          = lipgloss.NewStyle().Faint(true)
 	styleRowSecret          = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 
 	styleSearchPrompt = tuikit.StyleSearchPrompt

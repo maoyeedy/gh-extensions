@@ -86,6 +86,22 @@ func RenderToast(msg string, isErr bool, width int) string {
 	return StyleSuccess.Render(CheckGlyph + " " + TruncateToWidth(msg, max(1, width-2)))
 }
 
+// RenderToastFooter puts a status toast in the left zone while keeping the
+// pinned right-zone hints alive at the terminal edge. When the terminal is too
+// narrow for both, it falls back to the full-width toast so the message wins.
+func RenderToastFooter(msg string, isErr bool, right []string, width int) string {
+	rightStr := JoinHints(right)
+	rightW := HintLineWidth(right)
+	avail := width - rightW - 2
+	if avail < 12 {
+		return RenderToast(msg, isErr, width)
+	}
+	left := RenderToast(msg, isErr, avail)
+	leftW := lipgloss.Width(left)
+	gap := max(2, width-leftW-rightW)
+	return left + strings.Repeat(" ", gap) + rightStr
+}
+
 // ToastDuration returns the status-toast lifetime by kind: errors linger
 // longer (4s) than confirmations (2s).
 func ToastDuration(isErr bool) time.Duration {

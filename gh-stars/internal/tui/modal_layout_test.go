@@ -25,8 +25,9 @@ func TestModalTooSmallNotice(t *testing.T) {
 	if want := "terminal too small (needs 40x20)"; !strings.Contains(view, want) {
 		t.Errorf("too-small view = %q, want notice %q", view, want)
 	}
-	// U+256D: the rounded border's top-left corner, escaped like starGlyph.
-	if strings.Contains(view, "\u256d") {
+	// U+250C / U+256D: square border corners are the default; no dialog box
+	// (rounded or square) may render below the floor.
+	if strings.Contains(view, "\u250c") || strings.Contains(view, "\u256d") {
 		t.Errorf("too-small view = %q, no dialog box below the floor", view)
 	}
 

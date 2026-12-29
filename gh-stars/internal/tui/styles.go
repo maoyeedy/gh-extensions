@@ -6,8 +6,8 @@ import (
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
-// Semantic color roles: cyan is reserved for interactive focus (the cursor
-// row, the search prompt); weight and dimness carry hierarchy (bold = live
+// Semantic color roles: blue accent is reserved for interactive focus (the
+// cursor row, the search prompt); weight and dimness carry hierarchy (bold = live
 // context, faint = chrome and metadata); color only ever means something
 // (yellow stars, green success, red error).
 var (
@@ -22,7 +22,7 @@ var (
 	// plus the cyan focus accent); weight stays reserved for titles and
 	// live context.
 	styleRepoName        = lipgloss.NewStyle()
-	styleRepoNameFocused = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
+	styleRepoNameFocused = lipgloss.NewStyle().Foreground(tuikit.AccentColor)
 	styleRepoOwner       = lipgloss.NewStyle().Faint(true)
 	styleRepoStars       = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 	styleRepoStarsHigh   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("3"))
