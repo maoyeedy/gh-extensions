@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "gopls": {
+      "type": "stdio",
+      "command": "gopls",
+      "args": [
+        "mcp"
+      ],
+      "alwaysLoad": true,
+      "codemode": false,
+      "exposure": "direct"
+    }
+  }
+}
