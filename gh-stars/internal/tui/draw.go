@@ -307,12 +307,12 @@ func (m model) drawStarsFooter(f *ui.Frame) {
 			tuikit.NewBinding([]string{"enter"}, "enter", "done", "commit search"),
 		}
 	case m.activePane == paneList:
-		hints = []tuikit.Binding{keys.Search, keys.Sort, keys.Delete, keys.Preview}
+		hints = []tuikit.Binding{keys.Enter, keys.Search, keys.Delete, keys.Preview}
 	default:
 		if len(m.selected) > 0 {
-			hints = []tuikit.Binding{keys.Delete, keys.Select, keys.Back, keys.CopyURL}
+			hints = []tuikit.Binding{keys.Delete.WithWord("remove"), keys.Select, keys.Back}
 		} else {
-			hints = []tuikit.Binding{keys.Search, keys.Sort, keys.Select, keys.Delete}
+			hints = []tuikit.Binding{keys.Enter, keys.Search, keys.Select, keys.Delete.WithWord("remove")}
 		}
 	}
 	hs := make([]ui.Hint, 0, len(hints)+1)

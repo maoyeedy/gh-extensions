@@ -5,7 +5,6 @@ import "github.com/maoyeedy/gh-extensions/internal/tuikit"
 type command struct {
 	id    string
 	label string
-	hint  string
 	keys  tuikit.Binding
 }
 
@@ -25,15 +24,15 @@ const (
 )
 
 var commands = []command{
-	{id: cmdOpen, label: "Open", hint: "open", keys: keys.Open},
-	{id: cmdCopyURL, label: "Copy URL", hint: "copy", keys: keys.CopyURL},
-	{id: cmdSearch, label: "Search repositories", hint: "search", keys: keys.Search},
-	{id: cmdFilter, label: "Filter", hint: "filter", keys: keys.Filter},
-	{id: cmdSort, label: "Sort", hint: "sort", keys: keys.Sort},
-	{id: cmdPreview, label: "Details", hint: "details", keys: keys.Preview},
-	{id: cmdRefresh, label: "Refresh", hint: "refresh", keys: keys.Refresh},
-	{id: cmdHelp, label: "Help", hint: "help", keys: keys.Help},
-	{id: cmdQuit, label: "Quit", hint: "quit", keys: keys.Quit},
+	{id: cmdOpen, label: "Open", keys: keys.Open},
+	{id: cmdCopyURL, label: "Copy URL", keys: keys.CopyURL},
+	{id: cmdSearch, label: "Search repositories", keys: keys.Search},
+	{id: cmdFilter, label: "Filter", keys: keys.Filter},
+	{id: cmdSort, label: "Sort", keys: keys.Sort},
+	{id: cmdPreview, label: "Details", keys: keys.Preview},
+	{id: cmdRefresh, label: "Refresh", keys: keys.Refresh},
+	{id: cmdHelp, label: "Help", keys: keys.Help},
+	{id: cmdQuit, label: "Quit", keys: keys.Quit},
 }
 
 func lookup(id string) command {

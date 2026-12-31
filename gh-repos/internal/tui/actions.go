@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // nextReq numbers every request so an older answer can be dropped.
@@ -60,33 +61,27 @@ func (m model) triggerRefresh() (tea.Model, tea.Cmd) {
 func (m model) triggerCopyURL() (tea.Model, tea.Cmd) {
 	r, ok := m.focusedRepo()
 	if !ok {
-		return m, m.setStatus("No repository selected.", true)
+		return m, m.setStatus("No repository selected", true)
 	}
 	if r.HTMLURL == "" {
-		return m, m.setStatus("This repository has no URL.", true)
+		return m, m.setStatus("This repository has no URL", true)
 	}
-	if m.opts.CopyClipboard == nil {
-		return m, m.setStatus("clipboard is not configured", true)
-	}
-	if err := m.opts.CopyClipboard(r.HTMLURL); err != nil {
-		return m, m.setStatus(err.Error(), true)
-	}
-	return m, m.setStatus("Copied repo URL.", false)
+	return m, tuikit.Copy(m.opts.CopyClipboard, r.HTMLURL, "URL")
 }
 
 func (m model) triggerOpenBrowser() (tea.Model, tea.Cmd) {
 	r, ok := m.focusedRepo()
 	if !ok {
-		return m, m.setStatus("No repository selected.", true)
+		return m, m.setStatus("No repository selected", true)
 	}
 	if m.opening {
-		return m, m.setStatus("The browser is already opening.", false)
+		return m, m.setStatus("The browser is already opening", false)
 	}
 	if r.HTMLURL == "" {
-		return m, m.setStatus("This repository has no URL.", true)
+		return m, m.setStatus("This repository has no URL", true)
 	}
 	if m.opts.OpenBrowser == nil {
-		return m, m.setStatus("browser launcher is not configured", true)
+		return m, m.setStatus("Could not open the browser", true)
 	}
 	fn, url := m.opts.OpenBrowser, r.HTMLURL
 	m.opening = true

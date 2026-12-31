@@ -3,26 +3,26 @@
     Repository                           Visibility   Stars    Pushed ▾ │  alice/alpha-cli
 ────────────────────────────────────────────────────────────────────────│  Fast CLI tool
     alpha-cli                                           120      2h ago │  Public  Go  MIT  50.0 KB
-    beta-vault                           Private          3      2d ago │
-    gamma-fork                            ┌─────────────────────────────────┐pen   Copy URL
-                                          │  Shortcuts                      │
-                                          │                                 │─────────────────────────────────────────
-                                          │  /        search repositories   │d/
-                                          │  s        cycle sort order      │ADME.md                              34 B
-                                          │  f        cycle filter          │.mod                                240 B
-                                          │  ctrl+r   refresh repositories  │
-                                          │  ?        show shortcuts        │
-                                          │  ctrl+q   quit                  │
-                                          │                                 │
-                                          │  enter    open in browser       │
-                                          │  ctrl+y   copy repository url   │
-                                          │  p        repository details    │
-                                          │  esc      back / clear          │
-                                          │                                 │
-                                          │  ?/esc  close                   │
-                                          └─────────────────────────────────┘
-                                                                        │
-                                                                        │
+    beta-vault                           P┌──────────────────────────────────┐
+    gamma-fork                            │ Shortcuts                        │en   Copy URL
+                                          │                                  │
+                                          │ /        Search repositories     │────────────────────────────────────────
+                                          │ s        Change sort order       │/
+                                          │ f        Change filter           │DME.md                              34 B
+                                          │ ctrl+r   Refresh                 │mod                                240 B
+                                          │ ?        Help                    │
+                                          │ ctrl+q   Quit                    │
+                                          │                                  │
+                                          │ enter    Open in browser         │
+                                          │ ctrl+y   Copy URL                │
+                                          │ p        Details                 │
+                                          │ esc      Go back or clear        │
+                                          │                                  │
+                                          │ Double-click opens a repository. │
+                                          │ Click a column title to sort.    │
+                                          │                                  │
+                                          │                                  │
+                                          └──────────────────────────────────┘
                                                                         │
                                                                         │
                                                                         │

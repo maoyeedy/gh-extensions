@@ -12,12 +12,10 @@ import (
 	"testing"
 )
 
-// TestOnlyTheKitDraws keeps the apps alike: colours, styles, lines and escapes
-// come from this package, so changing it here changes every app. When this
-// fails, use the part the kit has; when it has none, add one to the kit in the
-// farm. A file with hues that belong to the app's data, such as one per coding
-// agent, says so in a line "//ui:hues <what they mean>".
-func TestOnlyTheKitDraws(t *testing.T) {
+// eachLine calls fn with every line of the packages that draw, outside the kit,
+// tests and comments.
+func eachLine(t *testing.T, fn func(src, where, line string)) {
+	t.Helper()
 	root, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -32,17 +30,7 @@ func TestOnlyTheKitDraws(t *testing.T) {
 		}
 		root = filepath.Dir(root)
 	}
-	rules := []struct {
-		re   *regexp.Regexp
-		hue  bool // allowed in a file marked //ui:hues
-		want string
-	}{
-		{regexp.MustCompile(`lipgloss\.(Color|ANSIColor|RGBColor|Red|Green|Yellow|Blue|Magenta|Cyan|Black|White|Bright\w+)\b`), true, "a colour role of Theme"},
-		{regexp.MustCompile(`lipgloss\.NewStyle\(`), false, "a style of Theme"},
-		{regexp.MustCompile(`\.(Faint|Reverse|Blink|Underline|Border\w*)\(`), false, "a style of Theme"},
-		{regexp.MustCompile(`\\u25[0-7][0-9a-f]|[\x{2500}-\x{257f}]`), false, "Rule, Divider, Outline or ScrollMark"},
-		{regexp.MustCompile(`textinput\.New\(`), false, "NewInput"},
-	}
+	draws := map[string]bool{} // by folder: whether a source there draws
 	err = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -61,26 +49,84 @@ func TestOnlyTheKitDraws(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if !strings.Contains(string(src), "charm.land/") && !strings.Contains(string(src), `/ui"`) {
+		dir := filepath.Dir(path)
+		if _, known := draws[dir]; !known {
+			all, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+			for _, p := range all {
+				s, _ := os.ReadFile(p)
+				draws[dir] = draws[dir] || !strings.HasSuffix(p, "_test.go") && (strings.Contains(string(s), "charm.land/") || strings.Contains(string(s), `/ui"`))
+			}
+		}
+		if !draws[dir] {
 			return nil
 		}
-		hues := strings.Contains(string(src), "//ui:hues ")
 		rel, _ := filepath.Rel(root, path)
 		for n, line := range strings.Split(string(src), "\n") {
 			if strings.HasPrefix(strings.TrimSpace(line), "//") {
 				continue
 			}
-			for _, r := range rules {
-				if m := r.re.FindString(line); m != "" && !(r.hue && hues) {
-					t.Errorf("%s:%d: %s: use %s from the kit", filepath.ToSlash(rel), n+1, m, r.want)
-				}
-			}
+			fn(string(src), fmt.Sprintf("%s:%d", filepath.ToSlash(rel), n+1), line)
 		}
 		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// TestOnlyTheKitDraws keeps the apps alike: colours, styles, lines and escapes
+// come from this package, so changing it here changes every app. When this
+// fails, use the part the kit has; when it has none, add one to the kit in the
+// farm. A file with hues that belong to the app's data, such as one per coding
+// agent, says so in a line "//ui:hues <what they mean>".
+func TestOnlyTheKitDraws(t *testing.T) {
+	rules := []struct {
+		re   *regexp.Regexp
+		hue  bool // allowed in a file marked //ui:hues
+		want string
+	}{
+		{regexp.MustCompile(`lipgloss\.(Color|ANSIColor|RGBColor|Red|Green|Yellow|Blue|Magenta|Cyan|Black|White|Bright\w+)\b`), true, "a colour role of Theme"},
+		{regexp.MustCompile(`lipgloss\.NewStyle\(`), false, "a style of Theme"},
+		{regexp.MustCompile(`\.(Faint|Reverse|Blink|Underline|Border\w*)\(`), false, "a style of Theme"},
+		{regexp.MustCompile(`\\u25[0-7][0-9a-f]|[\x{2500}-\x{257f}]`), false, "Rule, Divider, Outline or ScrollMark"},
+		{regexp.MustCompile(`textinput\.New\(`), false, "NewInput"},
+	}
+	eachLine(t, func(src, where, line string) {
+		for _, r := range rules {
+			if m := r.re.FindString(line); m != "" && !(r.hue && strings.Contains(src, "//ui:hues ")) {
+				t.Errorf("%s: %s: use %s from the kit", where, m, r.want)
+			}
+		}
+	})
+}
+
+// TestWording finds the phrases that "Wording" in the design page replaces.
+// Made-up data in a demo.go may say anything.
+func TestWording(t *testing.T) {
+	quoted := regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
+	rules := []struct {
+		re   *regexp.Regexp
+		want string
+	}{
+		{regexp.MustCompile(`\w\(s\)`), "count and write 1 gist or 3 gists"},
+		{regexp.MustCompile(`(?i)\b(failed to|unable to|failed:)`), "Could not ..., then why"},
+		{regexp.MustCompile(`(?i)successfully`), "say only what was done"},
+		{regexp.MustCompile(`(?i)are you sure`), "ask about the thing by name"},
+		{regexp.MustCompile(`(?i)(key ?binding|hotkey)`), "Shortcuts"},
+		{regexp.MustCompile(`(?i)\burls?\b`), "URL"},
+	}
+	eachLine(t, func(_, where, line string) {
+		if strings.Contains(where, "demo.go:") {
+			return
+		}
+		for _, s := range quoted.FindAllString(line, -1) {
+			for _, r := range rules {
+				if m := r.re.FindString(s); m != "" && m != r.want && strings.Contains(s, " ") {
+					t.Errorf("%s: %q in %s: %s", where, m, s, r.want)
+				}
+			}
+		}
+	})
 }
 
 // TestThisCopyIsNotEdited fails when a file here was changed in one app only.

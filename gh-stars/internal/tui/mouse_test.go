@@ -32,7 +32,7 @@ func TestClickListWhileSelectionFrozenKeepsTarget(t *testing.T) {
 	if m.listCursor != 1 {
 		t.Fatalf("listCursor = %d, want 1", m.listCursor)
 	}
-	if m.statusMsg == "" || !m.statusIsErr || !strings.Contains(m.statusMsg, "selected") {
+	if m.statusMsg == "" || !m.statusIsErr || !strings.Contains(m.statusMsg, "selection") {
 		t.Fatalf("status = %q (err=%v), want a reason mentioning the selection", m.statusMsg, m.statusIsErr)
 	}
 	if len(m.selected) != 1 {
@@ -44,8 +44,8 @@ func TestClickListWhileSelectionFrozenKeepsTarget(t *testing.T) {
 	if m.modal == nil {
 		t.Fatal("ctrl+d should open the bulk remove dialog")
 	}
-	if m.modal.list.ID != "UL_1" || !strings.Contains(m.modal.body, `from "zeta"`) {
-		t.Fatalf("modal targets %q / %q, want UL_1 zeta", m.modal.list.ID, m.modal.body)
+	if m.modal.list.ID != "UL_1" || !strings.Contains(m.modal.title, `from "zeta"`) {
+		t.Fatalf("modal targets %q / %q, want UL_1 zeta", m.modal.list.ID, m.modal.title)
 	}
 }
 

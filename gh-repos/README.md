@@ -23,7 +23,7 @@ gh repos
 
 Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
-## Keybindings
+## Shortcuts
 
 | Key | Action |
 |---|---|
@@ -36,10 +36,10 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 | `f` | Cycle visibility/type filter (`all`, `public`, `private`, `fork`, `archived`) |
 | `p` | Show focused repository details (URL, forks, issues, branch, topics, dates) |
 | `enter` / `o` | Open focused repository in your browser |
-| `ctrl+y` | Copy repository URL to clipboard |
+| `ctrl+y` | Copy the URL of the repository |
 | `ctrl+r` | Refetch repositories and invalidate session cache |
 | `esc` | Close overlay, focus list, or clear search/filter |
-| `?` | Toggle keybindings help overlay |
+| `?` | Show the shortcuts; any key closes them |
 | `ctrl+q` / `ctrl+c` | Quit |
 
 ## Notes

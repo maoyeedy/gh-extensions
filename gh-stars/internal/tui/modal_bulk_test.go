@@ -135,8 +135,8 @@ func TestBulkRemoveModalOpenedWithSelection(t *testing.T) {
 	if m2.modal.kind != modalConfirmDelete {
 		t.Errorf("modal.kind = %v, want modalConfirmDelete", m2.modal.kind)
 	}
-	if !strings.Contains(m2.modal.body, "1 repos") {
-		t.Errorf("modal.body = %q, want to contain '1 repos'", m2.modal.body)
+	if !strings.Contains(m2.modal.title, "Remove 1 repository from") {
+		t.Errorf("modal.title = %q, want it to name 1 repository", m2.modal.title)
 	}
 }
 
@@ -203,7 +203,7 @@ func TestBulkFailureDialogFitsTerminal(t *testing.T) {
 				}
 			}
 			plain := stripFrame(content)
-			if !strings.Contains(plain, "Remove failed") {
+			if !strings.Contains(plain, "Could not remove 20 repositories") {
 				t.Errorf("missing title:\n%s", plain)
 			}
 			if !strings.Contains(plain, "invented-owner-00/") {
@@ -215,14 +215,11 @@ func TestBulkFailureDialogFitsTerminal(t *testing.T) {
 			if strings.Contains(plain, "invented-owner-19/") {
 				t.Errorf("final repo should be clipped at offset 0:\n%s", plain)
 			}
-			if !strings.Contains(plain, "retry") || !strings.Contains(plain, "close") {
-				t.Errorf("close hint hidden:\n%s", plain)
+			if !strings.Contains(plain, "Try again") || !strings.Contains(plain, "Close") {
+				t.Errorf("a button is hidden:\n%s", plain)
 			}
 			if !strings.Contains(plain, "\u2514") {
 				t.Errorf("dialog bottom border missing:\n%s", plain)
-			}
-			if tc.w == 40 && strings.Contains(plain, "j/k scroll") {
-				t.Errorf("scroll hint should drop first at 40 cols:\n%s", plain)
 			}
 
 			m = updateWithMsg(m, keyPress('j'))

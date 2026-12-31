@@ -128,13 +128,13 @@ var fxDoc = strings.Join([]string{
 	"",
 }, "\n")
 
-// fxReadme is the fixture README: the `## Keybindings` table is where every
+// fxReadme is the fixture README: the `## Shortcuts` table is where every
 // binding is documented, so each fixture hint needs a row and each row needs a
 // binding.
 var fxReadme = strings.Join([]string{
 	"# gh-fx",
 	"",
-	"## Keybindings",
+	"## Shortcuts",
 	"",
 	"| Key | Action |",
 	"|---|---|",
@@ -184,8 +184,8 @@ func TestCheckPinsStatechartsToTheCode(t *testing.T) {
 		},
 		{
 			name:    "README without a key table",
-			readme:  [2]string{"## Keybindings", "## Keys"},
-			wantErr: "no `## Keybindings` table row found",
+			readme:  [2]string{"## Shortcuts", "## Keys"},
+			wantErr: "no `## Shortcuts` table row found",
 		},
 		{
 			name:    "label names a key no binding owns",

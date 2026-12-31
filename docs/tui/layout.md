@@ -46,7 +46,7 @@ regions). This file records what is particular to each app.
 ## Details
 
 - Title `Strong`, buttons for the few things people come for (`Open`,
-  `Copy URL`; `gh-gists` adds `Edit`), one facts line the row cannot fit
+  `Copy URL`; `gh-gists` adds `Copy content` and `Edit`), one facts line the row cannot fit
   (visibility in full, language/license/size or files/size), a rule, then the
   content. `Open` is the one accent-filled button; it does not share a row with
   the selected row.

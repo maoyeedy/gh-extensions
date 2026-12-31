@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -9,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 // nextReq numbers every request so an older answer can be dropped.
@@ -111,33 +114,27 @@ func (m model) triggerRefresh() (tea.Model, tea.Cmd) {
 func (m model) triggerCopyURL() (tea.Model, tea.Cmd) {
 	g, ok := m.focusedGist()
 	if !ok {
-		return m, m.setStatus("No gist selected.", true)
+		return m, m.setStatus("No gist selected", true)
 	}
 	if g.HTMLURL == "" {
-		return m, m.setStatus("This gist has no URL.", true)
+		return m, m.setStatus("This gist has no URL", true)
 	}
-	if m.opts.CopyClipboard == nil {
-		return m, m.setStatus("clipboard is not configured", true)
-	}
-	if err := m.opts.CopyClipboard(g.HTMLURL); err != nil {
-		return m, m.setStatus(err.Error(), true)
-	}
-	return m, m.setStatus("Copied gist URL.", false)
+	return m, tuikit.Copy(m.opts.CopyClipboard, g.HTMLURL, "URL")
 }
 
 func (m model) triggerOpenBrowser() (tea.Model, tea.Cmd) {
 	g, ok := m.focusedGist()
 	if !ok {
-		return m, m.setStatus("No gist selected.", true)
+		return m, m.setStatus("No gist selected", true)
 	}
 	if m.opening {
-		return m, m.setStatus("The browser is already opening.", false)
+		return m, m.setStatus("The browser is already opening", false)
 	}
 	if g.HTMLURL == "" {
-		return m, m.setStatus("This gist has no URL.", true)
+		return m, m.setStatus("This gist has no URL", true)
 	}
 	if m.opts.OpenBrowser == nil {
-		return m, m.setStatus("browser launcher is not configured", true)
+		return m, m.setStatus("Could not open the browser", true)
 	}
 	fn, url := m.opts.OpenBrowser, g.HTMLURL
 	m.opening = true
@@ -149,10 +146,10 @@ func (m model) triggerOpenBrowser() (tea.Model, tea.Cmd) {
 func (m model) triggerEdit() (tea.Model, tea.Cmd) {
 	g, ok := m.focusedGist()
 	if !ok {
-		return m, m.setStatus("No gist selected.", true)
+		return m, m.setStatus("No gist selected", true)
 	}
 	if len(g.Files) == 0 {
-		return m, m.setStatus("This gist has no files to edit.", true)
+		return m, m.setStatus("This gist has no files", true)
 	}
 	filename := ""
 	if len(g.Files) == 1 {
@@ -167,18 +164,18 @@ func (m model) triggerEdit() (tea.Model, tea.Cmd) {
 
 func (m model) triggerDeletePrompt() (tea.Model, tea.Cmd) {
 	if m.deleting {
-		return m, m.setStatus("A delete is already running.", true)
+		return m, m.setStatus("Still deleting", true)
 	}
 	if len(m.selected) > 0 {
 		ids := m.selectedIDsInOrder()
-		m.modal = newDeleteConfirmModal(ids, "", true, m.hiddenSelectedCount())
+		m.modal = newDeleteConfirmModal(ids, "", m.hiddenSelectedCount())
 		return m, nil
 	}
 	g, ok := m.focusedGist()
 	if !ok {
-		return m, m.setStatus("No gist selected.", true)
+		return m, m.setStatus("No gist selected", true)
 	}
-	m.modal = newDeleteConfirmModal([]string{g.ID}, g.DisplayTitle(), false, 0)
+	m.modal = newDeleteConfirmModal([]string{g.ID}, cleanSingleLine(g.DisplayTitle()), 0)
 	return m, nil
 }
 
@@ -187,7 +184,7 @@ func (m model) executeDelete(ids []string, bulk bool) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if m.deleting {
-		return m, m.setStatus("A delete is already running.", true)
+		return m, m.setStatus("Still deleting", true)
 	}
 	m.deleting = true
 	return m, tea.Batch(m.spin.Tick, func() tea.Msg {
@@ -202,15 +199,20 @@ func (m model) executeDelete(ids []string, bulk bool) (tea.Model, tea.Cmd) {
 	})
 }
 
+func gistCount(n int) string {
+	if n == 1 {
+		return "1 gist"
+	}
+	return strconv.Itoa(n) + " gists"
+}
+
 func formatDeleteSummary(deleted []string, failed map[string]error) string {
 	if len(failed) == 0 {
-		if len(deleted) == 1 {
-			return "Deleted gist " + deleted[0] + "."
-		}
-		return fmt.Sprintf("Deleted %d gists.", len(deleted))
+		return "Deleted " + gistCount(len(deleted))
 	}
+	reason := failed[slices.Min(slices.Collect(maps.Keys(failed)))].Error()
 	if len(deleted) == 0 {
-		return fmt.Sprintf("Failed to delete %d gist(s).", len(failed))
+		return "Could not delete " + gistCount(len(failed)) + ": " + reason
 	}
-	return fmt.Sprintf("Deleted %d, failed %d gist(s).", len(deleted), len(failed))
+	return fmt.Sprintf("Deleted %d, could not delete %d: %s", len(deleted), len(failed), reason)
 }

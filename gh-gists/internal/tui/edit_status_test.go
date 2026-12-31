@@ -25,18 +25,18 @@ func TestEditStatusReportsWhatChanged(t *testing.T) {
 			g := s.details["g1"]
 			g.UpdatedAt = g.UpdatedAt.Add(time.Second)
 			s.details = map[string]domain.GistRow{"g1": g}
-		}, "Updated gist g1.", false, 0},
+		}, "Updated alpha.go", false, 0},
 		{"content changed in the same second", func(s *fakeTUIService) {
 			g := s.details["g1"]
 			files := append([]domain.GistFile(nil), g.Files...)
 			files[0].Content = "changed in the same second\n"
 			g.Files = files
 			s.details = map[string]domain.GistRow{"g1": g}
-		}, "Updated gist g1.", false, 0},
-		{"closed without a change", func(*fakeTUIService) {}, "No changes to gist g1.", false, 3},
+		}, "Updated alpha.go", false, 0},
+		{"closed without a change", func(*fakeTUIService) {}, "No changes to alpha.go", false, 3},
 		{"reload fails", func(s *fakeTUIService) {
 			s.getErr = errors.New("offline")
-		}, "reload after edit failed: offline", true, 0},
+		}, "Could not load the edited gist: offline", true, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -105,7 +105,7 @@ func TestEditRetriesWithoutCachingOldContent(t *testing.T) {
 			}
 		}
 	}
-	if m.statusMsg != "No changes to gist g1." || m.statusIsErr {
+	if m.statusMsg != "No changes to alpha.go" || m.statusIsErr {
 		t.Fatalf("final status = %q (err=%v)", m.statusMsg, m.statusIsErr)
 	}
 	if m.detailLoading["g1"] {

@@ -23,7 +23,7 @@ gh stars
 
 Set `NO_COLOR=1` to disable terminal colors.
 
-## Keybindings
+## Shortcuts
 
 | Key | Action |
 |---|---|
@@ -36,11 +36,11 @@ Set `NO_COLOR=1` to disable terminal colors.
 | `space` | Toggle selection for bulk remove |
 | `s` | Cycle sort order |
 | `p` | Show details for the focused item |
-| `ctrl+y` | Copy focused URL to clipboard |
+| `ctrl+y` | Copy the URL of the focused list or repository |
 | `ctrl+d` | Delete focused list, or remove focused/selected repos (`y` confirms, `n`/`esc` cancels) |
 | `ctrl+r` | Refetch and invalidate session cache |
 | `esc` | Close overlay, clear search/selection, or return to lists pane |
-| `?` | Toggle keybindings help overlay |
+| `?` | Show the shortcuts; any key closes them |
 | `ctrl+q` / `ctrl+c` | Quit |
 
 ## Notes

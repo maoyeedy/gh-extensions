@@ -3,26 +3,26 @@
     Repository                           Visibility   Stars    Pushed ▾ │  alice/alpha-cli
 ────────────────────────────────────────────────────────────────────────│  Fast CLI tool
     alpha-cli                                           120      2h ago │  Public  Go  MIT  50.0 KB
-    beta-vault                 ┌────────────────────────────────────────────────────────┐
-    gamma-fork                 │  Repository details                                    │RL
-                               │                                                        │
-                               │  alice/alpha-cli                                       │─────────────────────────────
-                               │  Fast CLI tool                                         │
-                               │                                                        │                         34 B
-                               │  Visibility  Public                                    │                        240 B
-                               │  Stars       120                                       │
-                               │  Forks       0                                         │
-                               │  Issues      0                                         │
-                               │  Language    Go                                        │
-                               │  License     MIT                                       │
-                               │  URL         https://github.com/alice/alpha-cli        │
-                               │  Topics      cli, go                                   │
-                               │  Created     -                                         │
-                               │  Updated     3h ago                                    │
-                               │                                                        │
-                               │                                                        │
-                               │  p/esc  close                                          │
-                               └────────────────────────────────────────────────────────┘
+    beta-vault                           Private          3      2d ago │
+    gamma-fork                  ┌──────────────────────────────────────────────────────┐URL
+                                │ Repository details                                   │
+                                │                                                      │──────────────────────────────
+                                │ alice/alpha-cli                                      │
+                                │ Fast CLI tool                                        │                          34 B
+                                │                                                      │                         240 B
+                                │ Visibility  Public                                   │
+                                │ Stars       120                                      │
+                                │ Forks       0                                        │
+                                │ Issues      0                                        │
+                                │ Language    Go                                       │
+                                │ License     MIT                                      │
+                                │ URL         https://github.com/alice/alpha-cli       │
+                                │ Topics      cli, go                                  │
+                                │                                                      │
+                                │  Open   Close                                        │
+                                └──────────────────────────────────────────────────────┘
+                                                                        │
+                                                                        │
                                                                         │
                                                                         │
                                                                         │

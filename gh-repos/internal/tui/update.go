@@ -3,6 +3,8 @@ package tui
 import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -57,12 +59,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if r, ok := m.focusedRepo(); ok && r.FullName == msg.fullName {
 			m.previewOffset = 0
 		}
+	case tuikit.CopiedMsg:
+		return m, m.setStatus(msg.Status())
 	case openBrowserDoneMsg:
 		m.opening = false
 		if msg.err != nil {
-			return m, m.setStatus(msg.err.Error(), true)
+			return m, m.setStatus("Could not open the browser: "+msg.err.Error(), true)
 		}
-		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening." {
+		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening" {
 			m.statusMsg = ""
 		}
 	case tea.KeyPressMsg:

@@ -55,7 +55,11 @@
 
 ## Clipboard and external handoff
 
-- `ctrl+y` copies the focused URL through `internal/clipboard`.
+- `ctrl+y` copies the focused URL and, in `gh-gists`, `c` the content of a file,
+  both with `tuikit.Copy`, a `tea.Cmd`. The content is the source as GitHub has
+  it, never the preview's lines. Several files open a menu, and a file over 1 MB
+  is refused because GitHub sends only its start. `atotto/clipboard` writes
+  Unicode; `clip.exe` reads its input in the system code page.
 - Interactive external commands (`gh-gists` `e` -> `gh gist edit`) use
   `tea.ExecProcess(exec.Command(...), callback)` with nil stdio so GUI editors
   do not hang; the callback reloads and invalidates caches. Single-file gists

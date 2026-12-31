@@ -47,7 +47,7 @@ func TestRepoDetailsModalDispatch(t *testing.T) {
 			o.OpenBrowser = func(u string) error { opened = append(opened, u); return nil }
 		})
 		m = updateWithMsg(t, m, keyMsg("p"))
-		for _, k := range []string{"o", "enter", "/", "f", "s", "?"} {
+		for _, k := range []string{"o", "/", "f", "s", "?"} {
 			m = updateWithMsg(t, m, keyMsg(k))
 		}
 		if m.modal == nil || m.modal.kind != modalRepoDetail {
@@ -55,6 +55,9 @@ func TestRepoDetailsModalDispatch(t *testing.T) {
 		}
 		if len(opened) != 0 {
 			t.Fatalf("browser opened from inside modal: %v", opened)
+		}
+		if m = updateWithMsg(t, m, keyMsg("enter")); len(opened) != 1 || m.modal == nil {
+			t.Fatalf("enter should open the page and keep the dialog: opened=%v modal=%v", opened, m.modal)
 		}
 		if m.searchActive() || m.filterMode != app.FilterAll || m.sortKey != sortPushed {
 			t.Fatalf("modal leaked keys: search=%v filter=%v sort=%v", m.searchActive(), m.filterMode, m.sortKey)
@@ -96,7 +99,8 @@ func TestRepoDetailsModalView(t *testing.T) {
 		"Topics      cli, go",
 		"Updated     3h ago",
 		"Fast CLI tool",
-		"p/esc  close",
+		" Open ",
+		"Close",
 	} {
 		if !strings.Contains(view, want) {
 			t.Errorf("details view missing %q:\n%s", want, view)
@@ -135,7 +139,7 @@ func TestRepoDetailsDialogFitsShortTerminal(t *testing.T) {
 	m := newLoadedModel(t, svc, 100, 20)
 	m = updateWithMsg(t, m, keyMsg("p"))
 	view := stripFrame(m.View().Content)
-	if !strings.Contains(view, "alice/full") || !strings.Contains(view, "p/esc  close") {
+	if !strings.Contains(view, "alice/full") || !strings.Contains(view, "Close") {
 		t.Errorf("short dialog lost subject or close hint:\n%s", view)
 	}
 }

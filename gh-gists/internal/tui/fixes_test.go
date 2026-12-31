@@ -49,13 +49,13 @@ func TestFooterRowHasSurfaceBackground(t *testing.T) {
 
 func TestFooterMessagesRightAndDurations(t *testing.T) {
 	f := newFixture(t, sampleGistService(), 120, 30, lightColors)
-	f.m.setStatus("Copied gist URL.", false)
+	f.m.setStatus("Copied URL", false)
 	line := gFooterLine(f)
-	if !strings.HasSuffix(strings.TrimRight(line, " "), "Copied gist URL.") ||
+	if !strings.HasSuffix(strings.TrimRight(line, " "), "Copied URL") ||
 		!strings.Contains(line, "/ search") || !strings.Contains(line, "? help") {
 		t.Fatalf("footer = %q", line)
 	}
-	if strings.Index(line, "? help") > strings.Index(line, "Copied gist URL.") {
+	if strings.Index(line, "? help") > strings.Index(line, "Copied URL") {
 		t.Errorf("message should sit after the hints: %q", line)
 	}
 	f.m.setStatus("Could not open browser: no browser.", true)
@@ -366,7 +366,7 @@ func TestGoldensShowTheirName(t *testing.T) {
 		"filter-secret": {"Secret", "huge.txt"},
 		"selection":     {"[x]"},
 		"help":          {"Shortcuts", "help"},
-		"delete":        {"Delete gist?", "This cannot be undone.", "Delete", "Cancel"},
+		"delete":        {"Delete \"alpha.go\"?", "This cannot be undone.", "Delete", "Cancel"},
 		"too-small":     {"Window too small (40x20 needed)"},
 	}
 	for name, wants := range checks {

@@ -189,8 +189,8 @@ func TestUnlistedVirtualEntry(t *testing.T) {
 	if next.modal != nil {
 		t.Fatalf("ctrl+d opened modal for virtual list")
 	}
-	if !strings.Contains(next.statusMsg, "virtual list") {
-		t.Fatalf("ctrl+d statusMsg = %q, want virtual-list explanation", next.statusMsg)
+	if !strings.Contains(next.statusMsg, "is not a list on GitHub") {
+		t.Fatalf("ctrl+d statusMsg = %q, want the reason", next.statusMsg)
 	}
 }
 

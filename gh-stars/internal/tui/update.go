@@ -44,15 +44,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case bulkDoneMsg:
 		return m.handleBulkDone(msg)
 
+	case tuikit.CopiedMsg:
+		return m, m.setStatus(msg.Status())
+
 	case browserDoneMsg:
 		m.opening = false
 		if m.modal != nil {
 			m.modal.opening = false
 		}
 		if msg.err != nil {
-			return m, m.setStatus(msg.err.Error(), true)
+			return m, m.setStatus("Could not open the browser: "+msg.err.Error(), true)
 		}
-		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening." {
+		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening" {
 			m.statusMsg = ""
 		}
 		return m, nil
@@ -136,7 +139,9 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 			return m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
 		case m.modal.kind == modalConfirmDelete && arg == "no":
 			return m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-		case arg == "close" || arg == "cancel":
+		case arg == "open" || arg == "retry":
+			return m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+		case arg == "close":
 			return m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		}
 		return m, nil
@@ -156,7 +161,7 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		i := atoiStar(arg)
 		if i < len(m.displayedLists) && m.listCursor != i {
 			if m.listFocusFrozen() {
-				return m, m.setStatus("Cannot change lists while repos are selected.", true)
+				return m, m.setStatus("Clear the selection to change lists", true)
 			}
 			cmd := (&m).focusList(i)
 			m = m.slideListOffset()

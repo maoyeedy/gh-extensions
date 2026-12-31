@@ -91,15 +91,23 @@ func TestBulkRemoveDisclosesHiddenSelection(t *testing.T) {
 		selected []string
 		query    string
 		want     string
+		note     string
 	}{
-		{"none hidden", []string{"owner/a-repo"}, "", "Remove 1 repos from \"zeta\"?"},
+		{"none hidden", []string{"owner/a-repo"}, "", "Remove 1 repository from \"zeta\"?", ""},
 		{
 			"one hidden",
 			[]string{"owner/a-repo", "other/zzqux"},
 			"/zzqux",
-			"Remove 2 repos (1 hidden by search) from \"zeta\"?",
+			"Remove 2 repositories from \"zeta\"?",
+			"1 of them is hidden by the search.",
 		},
-		{"all hidden", []string{"owner/a-repo"}, "/zzqux", "Remove 1 repos (1 hidden by search) from \"zeta\"?"},
+		{
+			"all hidden",
+			[]string{"owner/a-repo"},
+			"/zzqux",
+			"Remove 1 repository from \"zeta\"?",
+			"1 of them is hidden by the search.",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -119,8 +127,11 @@ func TestBulkRemoveDisclosesHiddenSelection(t *testing.T) {
 			if m.modal == nil {
 				t.Fatal("ctrl+d should open the confirm modal")
 			}
-			if got := strings.TrimSpace(m.modal.body); got != tt.want {
-				t.Fatalf("body = %q, want %q", got, tt.want)
+			if m.modal.title != tt.want {
+				t.Fatalf("title = %q, want %q", m.modal.title, tt.want)
+			}
+			if !strings.Contains(m.modal.body, tt.note) || tt.note == "" && strings.Contains(m.modal.body, "hidden") {
+				t.Fatalf("body = %q, want %q", m.modal.body, tt.note)
 			}
 		})
 	}

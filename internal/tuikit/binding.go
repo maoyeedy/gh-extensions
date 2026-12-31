@@ -5,6 +5,7 @@ package tuikit
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -34,6 +35,12 @@ func NewBinding(keys []string, helpKey, short, help string) Binding {
 // WithFootKey shows a shorter key in the footer while help keeps the full one.
 func (b Binding) WithFootKey(k string) Binding {
 	b.footKey = k
+	return b
+}
+
+// WithWord shows another word in the footer, where the key does something else.
+func (b Binding) WithWord(w string) Binding {
+	b.short = w
 	return b
 }
 
@@ -162,4 +169,12 @@ func StripANSI(s string) string {
 		return s
 	}
 	return ansi.Strip(s)
+}
+
+// HiddenNote says in a confirmation that n selected rows are not on screen.
+func HiddenNote(n int, by string) string {
+	if n == 1 {
+		return "1 of them is hidden by the " + by + "."
+	}
+	return strconv.Itoa(n) + " of them are hidden by the " + by + "."
 }

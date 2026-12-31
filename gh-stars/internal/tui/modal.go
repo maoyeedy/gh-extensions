@@ -27,11 +27,10 @@ type modal struct {
 	onConfirm func(mo *modal) tea.Cmd
 	bulkRetry func(failedNWOs []string) tea.Cmd
 
-	submitting   bool
-	submitErr    string
-	bulkFailure  *bulkFailureState
-	scrollOffset int
-	height       int
+	submitting  bool
+	submitErr   string
+	bulkFailure *bulkFailureState
+	height      int
 	// Bound when the confirmation opens, so later changes behind the dialog
 	// cannot retarget the mutation.
 	targets      []string

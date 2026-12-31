@@ -6,6 +6,8 @@ import (
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -16,6 +18,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
+		if m.modal != nil && m.modal.kind == modalCopyFile {
+			m.modal = nil // it was placed for the old size
+		}
 		m.fit()
 	case tea.InterruptMsg:
 		return m, tea.Quit
@@ -71,7 +76,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case editDoneMsg:
 		if msg.err != nil {
-			return m, m.setStatus("edit failed: "+msg.err.Error(), true)
+			return m, m.setStatus("Could not edit: "+msg.err.Error(), true)
 		}
 		m.app.Invalidate()
 		from := m.knownUpdatedAt(msg.gistID)
@@ -119,12 +124,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		statusCmd := m.setStatus(formatDeleteSummary(msg.deleted, msg.failed), len(msg.failed) > 0)
 		listCmd := m.startListLoad()
 		return m, tea.Batch(statusCmd, m.spin.Tick, listCmd)
+	case tuikit.CopiedMsg:
+		return m, m.setStatus(msg.Status())
 	case openBrowserDoneMsg:
 		m.opening = false
 		if msg.err != nil {
-			return m, m.setStatus(msg.err.Error(), true)
+			return m, m.setStatus("Could not open the browser: "+msg.err.Error(), true)
 		}
-		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening." {
+		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening" {
 			m.statusMsg = ""
 		}
 	case tea.KeyPressMsg:
@@ -151,7 +158,7 @@ func (m model) applyEditDetail(msg gistDetailLoadedMsg) (tea.Model, tea.Cmd) {
 		delete(m.detailErr, msg.id)
 		delete(m.detailSeq, msg.id)
 		m.invalidatePreviewLines(msg.id)
-		return m, m.setStatus("reload after edit failed: "+msg.err.Error(), true)
+		return m, m.setStatus("Could not load the edited gist: "+msg.err.Error(), true)
 	}
 	changed := (edit.hasFrom && msg.gist.UpdatedAt.After(edit.from)) ||
 		(edit.hasBaseline && gistContent(msg.gist) != edit.baseline)
@@ -160,7 +167,7 @@ func (m model) applyEditDetail(msg gistDetailLoadedMsg) (tea.Model, tea.Cmd) {
 		delete(m.detailErr, msg.id)
 		m.detailCache[msg.id] = msg.gist
 		m.invalidatePreviewLines(msg.id)
-		return m, m.setStatus("Updated gist "+msg.id+".", false)
+		return m, m.setStatus("Updated "+cleanSingleLine(msg.gist.DisplayTitle()), false)
 	}
 	if edit.tries < 3 {
 		edit.tries++
@@ -174,5 +181,5 @@ func (m model) applyEditDetail(msg gistDetailLoadedMsg) (tea.Model, tea.Cmd) {
 	delete(m.detailErr, msg.id)
 	m.detailCache[msg.id] = msg.gist
 	m.invalidatePreviewLines(msg.id)
-	return m, m.setStatus("No changes to gist "+msg.id+".", false)
+	return m, m.setStatus("No changes to "+cleanSingleLine(msg.gist.DisplayTitle()), false)
 }

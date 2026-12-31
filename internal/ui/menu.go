@@ -77,8 +77,13 @@ func (m *Menu) Draw(f *Frame, t Theme) {
 	f.Outline(t, "menu", m.rect)
 	x, w := m.rect.Min.X+1, m.rect.Dx()-2
 	pad := m.rect.Min.X + menuPad - x
+	// A menu taller than the screen scrolls to keep the selection in view.
+	off := max(0, m.Sel-(m.rect.Dy()-2)+1)
 	for i, it := range m.Items {
-		y := m.rect.Min.Y + 1 + i
+		y := m.rect.Min.Y + 1 + i - off
+		if i < off {
+			continue
+		}
 		if y >= m.rect.Max.Y-1 {
 			break
 		}

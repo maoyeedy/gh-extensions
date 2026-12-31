@@ -88,8 +88,8 @@ func TestDeleteListVirtualBlocked(t *testing.T) {
 	if m2.modal != nil {
 		t.Error("ctrl+d on virtual list must not open delete modal")
 	}
-	if !strings.Contains(m2.statusMsg, "virtual list") {
-		t.Errorf("statusMsg = %q, want virtual list notice", m2.statusMsg)
+	if !strings.Contains(m2.statusMsg, "is not a list on GitHub") {
+		t.Errorf("statusMsg = %q, want the reason", m2.statusMsg)
 	}
 	if !m2.statusIsErr {
 		t.Error("statusIsErr = false, want true for virtual list refusal toast")

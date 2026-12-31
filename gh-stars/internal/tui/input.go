@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"fmt"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
@@ -98,20 +96,13 @@ func (m model) handleCopyURL() (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		url = m.displayedRepos[m.repoCursor].URL
-		target = "repo"
+		target = "repository"
 	}
 	if url == "" {
-		cmd := m.setStatus(fmt.Sprintf("No URL for this %s.", target), true)
+		cmd := m.setStatus("This "+target+" has no URL", true)
 		return m, cmd
 	}
-	if m.copyClipboard != nil {
-		if err := m.copyClipboard(url); err != nil {
-			cmd := m.setStatus(fmt.Sprintf("Copy failed: %v", err), true)
-			return m, cmd
-		}
-	}
-	cmd := m.setStatus(fmt.Sprintf("Copied %s URL.", target), false)
-	return m, cmd
+	return m, tuikit.Copy(m.copyClipboard, url, "URL")
 }
 
 func (m model) handleDelete() (tea.Model, tea.Cmd) {
@@ -130,7 +121,7 @@ func (m model) handleDelete() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if !canMutate(*m.focusedList) {
-		cmd := m.setStatus("Cannot remove repos from Unlisted.", true)
+		cmd := m.setStatus("Repositories in Unlisted are in no list", true)
 		return m, cmd
 	}
 	if len(m.selected) > 0 {
@@ -160,17 +151,17 @@ func (m model) handleEnter() (tea.Model, tea.Cmd) {
 
 func (m model) openFocusedRepoURL() (tea.Model, tea.Cmd) {
 	if len(m.displayedRepos) == 0 {
-		return m, m.setStatus("No repository selected.", true)
+		return m, m.setStatus("No repository selected", true)
 	}
 	if m.opening {
-		return m, m.setStatus("The browser is already opening.", false)
+		return m, m.setStatus("The browser is already opening", false)
 	}
 	url := m.displayedRepos[m.repoCursor].URL
 	if url == "" {
-		return m, m.setStatus("This repository has no URL.", true)
+		return m, m.setStatus("This repository has no URL", true)
 	}
 	if m.openBrowser == nil {
-		return m, m.setStatus("browser launcher is not configured", true)
+		return m, m.setStatus("Could not open the browser", true)
 	}
 	m.opening = true
 	return m, tea.Batch(m.setStatus("Opening in browser...", false), openBrowserCmd(m.openBrowser, url))
@@ -190,6 +181,6 @@ func canMutate(list domain.StarList) bool {
 }
 
 func (m model) announceListMutationBlocked(list domain.StarList) (model, tea.Cmd) {
-	cmd := m.setStatus(list.Name+" is a virtual list and cannot be deleted.", true)
+	cmd := m.setStatus(list.Name+" is not a list on GitHub", true)
 	return m, cmd
 }

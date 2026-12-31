@@ -2,7 +2,9 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
@@ -12,64 +14,48 @@ type modalKind int
 const (
 	modalHelp modalKind = iota
 	modalConfirmDelete
+	modalCopyFile
 )
 
 type modal struct {
 	kind      modalKind
 	deleteIDs []string
 	bulk      bool
-	hidden    int
-	subject   string
 	confirm   ui.Confirm
+	files     []domain.GistFile
+	menu      *ui.Menu
 }
 
 func newHelpModal() *modal { return &modal{kind: modalHelp} }
 
-func newDeleteConfirmModal(ids []string, subject string, bulk bool, hidden int) *modal {
-	copied := make([]string, len(ids))
-	copy(copied, ids)
-	mo := &modal{kind: modalConfirmDelete, deleteIDs: copied, bulk: bulk, hidden: hidden, subject: subject}
-	mo.confirm = ui.Confirm{
-		Title:  "Delete gist?",
-		Lines:  deletePromptLines(copied, subject, bulk, hidden, 0),
-		Action: "Delete",
-	}
-	return mo
-}
-
-// deletePromptLines names the gist (or count) and states irreversibility. When
-// width is set, only the subject shortens so the gist ID, the "?" and the
-// warning always survive.
-func deletePromptLines(ids []string, subject string, bulk bool, hidden, width int) []string {
-	var lines []string
-	if bulk {
-		lines = append(lines, fmt.Sprintf("Delete %d selected gists?", len(ids)))
+// newDeleteConfirmModal asks about one gist by its title, or about the
+// selection when title is empty. The ID tells gists with the same file name
+// apart.
+func newDeleteConfirmModal(ids []string, title string, hidden int) *modal {
+	mo := &modal{kind: modalConfirmDelete, deleteIDs: slices.Clone(ids), bulk: title == ""}
+	mo.confirm.Action = "Delete"
+	if mo.bulk {
+		mo.confirm.Title = "Delete " + gistCount(len(ids)) + "?"
 		if hidden > 0 {
-			lines = append(lines, fmt.Sprintf("%d hidden from view.", hidden))
+			mo.confirm.Lines = []string{tuikit.HiddenNote(hidden, "search or filter")}
 		}
 	} else {
-		id := ""
-		if len(ids) == 1 {
-			id = ids[0]
-		}
-		line := fmt.Sprintf("Delete gist %q (%s)?", subject, id)
-		if width > 0 && ui.Width(line) > width {
-			fixed := ui.Width(fmt.Sprintf("Delete gist %q (%s)?", "", id))
-			if room := width - fixed; room >= 4 {
-				line = fmt.Sprintf("Delete gist %q (%s)?", ui.Truncate(subject, room), id)
-			}
-		}
-		lines = append(lines, line)
+		mo.confirm.Title = fmt.Sprintf("Delete %q?", title)
+		mo.confirm.Lines = []string{"ID " + ids[0]}
 	}
-	lines = append(lines, "This cannot be undone.")
-	return lines
+	mo.confirm.Lines = append(mo.confirm.Lines, "This cannot be undone.")
+	return mo
 }
 
 func (mo *modal) draw(f *ui.Frame, m model) {
 	if mo.kind == modalHelp {
-		f.Help(m.theme, tuikit.HelpHints(keys.helpGroups()), "?/esc  close")
+		f.Help(
+			m.theme,
+			tuikit.HelpHints(keys.helpGroups()),
+			"Double-click opens a gist.",
+			"Click a column title to sort.",
+		)
 		return
 	}
-	mo.confirm.Lines = deletePromptLines(mo.deleteIDs, mo.subject, mo.bulk, mo.hidden, max(1, f.PanelWidth()))
 	mo.confirm.Draw(f, m.theme)
 }

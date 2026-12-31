@@ -94,9 +94,8 @@ func TestHelpModalFitsDefaultHeight(t *testing.T) {
 	}
 }
 
-// TestBulkFailureHintDropsScrollFirst: a narrow failure dialog keeps retry and
-// close and drops the j/k scroll pair first.
-func TestBulkFailureHintDropsScrollFirst(t *testing.T) {
+// TestBulkFailureButtonsFitNarrow: a narrow failure dialog keeps both buttons.
+func TestBulkFailureButtonsFitNarrow(t *testing.T) {
 	t.Parallel()
 	failed := make([]string, 20)
 	for i := range failed {
@@ -113,11 +112,7 @@ func TestBulkFailureHintDropsScrollFirst(t *testing.T) {
 		},
 	}
 	view := stripFrame(m.View().Content)
-	if !strings.Contains(view, "enter/r") || !strings.Contains(view, "retry") ||
-		!strings.Contains(view, "esc") || !strings.Contains(view, "close") {
-		t.Errorf("narrow hint = %q, want retry and escape pairs to survive", view)
-	}
-	if strings.Contains(view, "j/k scroll") {
-		t.Errorf("narrow hint = %q, the scroll pair drops first", view)
+	if !strings.Contains(view, "Try again") || !strings.Contains(view, "Close") {
+		t.Errorf("a button is missing:\n%s", view)
 	}
 }

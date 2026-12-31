@@ -124,3 +124,47 @@ func TestConfirmFitsEveryWindow(t *testing.T) {
 		}
 	}
 }
+
+func TestPanelSpacing(t *testing.T) {
+	th := themeOf("latte")
+	// Gaps sit between title, body and buttons; one cell beside the text, and
+	// buttons on the last row inside the border. A low window drops the gaps first.
+	for _, h := range []int{40, 12, 11, 10, 9, 8} {
+		f := NewFrame(80, h)
+		c := Confirm{Title: "Delete \"notes.md\"?", Lines: []string{"This cannot be undone."}, Action: "Delete"}
+		c.Draw(f, th)
+		box, _ := f.Find("dialog")
+		no, _ := f.Find("dialog:no")
+		yes, _ := f.Find("dialog:yes")
+		lines := strings.Split(ansi.Strip(f.String()), "\n")
+		row := func(y int) string { return strings.TrimSpace(ansi.Strip(ansi.Cut(lines[y], box.Min.X+1, box.Max.X-1))) }
+		if h >= 10 {
+			if row(box.Min.Y+1) != "Delete \"notes.md\"?            "[:18] && strings.TrimSpace(row(box.Min.Y+1)) != "Delete \"notes.md\"?" {
+				t.Errorf("%d rows: title row is %q", h, row(box.Min.Y+1))
+			}
+			if row(box.Min.Y+2) != "" || row(box.Min.Y+3) != "This cannot be undone." || row(box.Min.Y+4) != "" || no.Min.Y != box.Min.Y+5 {
+				t.Errorf("%d rows: want title, blank, line, blank, buttons\n%s", h, strings.Join(lines[box.Min.Y:box.Max.Y], "\n"))
+			}
+		}
+		if no.Max.Y != box.Max.Y-1 || yes.Min.X != box.Min.X+2 || yes.Min.Y != no.Min.Y || yes.Max.X > box.Max.X-2 {
+			t.Errorf("%d rows: buttons at %v inside %v", h, no, box)
+		}
+	}
+}
+
+func TestLongMenuShowsTheSelection(t *testing.T) {
+	th := themeOf("latte")
+	items := make([]MenuItem, 40)
+	for i := range items {
+		items[i] = MenuItem{ID: fmt.Sprint(i), Label: fmt.Sprintf("file-%02d", i)}
+	}
+	m := NewMenu(items, 0, 3, 80, 20)
+	for i := range items {
+		f := NewFrame(80, 20)
+		m.Draw(f, th)
+		if r, ok := f.Find(fmt.Sprintf("menu:%d", i)); !ok || f.Hit(r.Min.X, r.Min.Y) != fmt.Sprintf("menu:%d", i) {
+			t.Fatalf("row %d is selected but not on screen", i)
+		}
+		m.Move(1)
+	}
+}

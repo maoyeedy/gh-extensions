@@ -673,7 +673,7 @@ func bindingKeys(expr ast.Expr) ([]string, error) {
 	return keys, nil
 }
 
-// checkReadme pins one extension's `## Keybindings` table to keys.go. Per-key
+// checkReadme pins one extension's `## Shortcuts` table to keys.go. Per-key
 // documentation lives there, so both directions are its contract: a binding
 // the user cannot look up, and a documented key that no binding handles.
 func checkReadme(root, ext string, st *extState) []string {
@@ -741,7 +741,7 @@ func hintTokens(hint string) []string {
 }
 
 // readmeKeys returns every key named in the first column of a README's
-// `## Keybindings` table: one entry per backticked token, split on "/" so a
+// `## Shortcuts` table: one entry per backticked token, split on "/" so a
 // cell may pair an alias (`ctrl+q` / `ctrl+c`).
 func readmeKeys(path string) ([]string, error) {
 	raw, err := os.ReadFile(path)
@@ -755,7 +755,7 @@ func readmeKeys(path string) ([]string, error) {
 	for line := range strings.SplitSeq(string(raw), "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "## ") {
-			inTable = line == "## Keybindings"
+			inTable = line == "## Shortcuts"
 			continue
 		}
 		if !inTable || !strings.HasPrefix(line, "|") {
@@ -770,7 +770,7 @@ func readmeKeys(path string) ([]string, error) {
 		}
 	}
 	if len(keys) == 0 {
-		return nil, errors.New("no `## Keybindings` table row found")
+		return nil, errors.New("no `## Shortcuts` table row found")
 	}
 	return keys, nil
 }

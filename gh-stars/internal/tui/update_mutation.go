@@ -43,7 +43,7 @@ func (m model) handleMutationDone(msg mutationDoneMsg) (tea.Model, tea.Cmd) {
 	}
 	statusMsg := msg.statusMsg
 	if statusMsg == "" {
-		statusMsg = "Done."
+		statusMsg = "Done"
 	}
 	m.listsLoading = true
 	m.listsGen++
@@ -138,17 +138,11 @@ func (m model) handleBulkDone(msg bulkDoneMsg) (tea.Model, tea.Cmd) {
 				len(names)-3,
 			)
 		}
-		m.statusMsg = fmt.Sprintf(
-			"%d %s, %d failed%s",
-			msg.succeeded,
-			msg.verb,
-			msg.failed,
-			failDetail,
-		)
+		m.statusMsg = fmt.Sprintf("Removed %d, could not remove %d%s", msg.succeeded, msg.failed, failDetail)
 		m.statusIsErr = true
 	default:
 		m.modal = nil
-		m.statusMsg = fmt.Sprintf("%d repos %s.", msg.succeeded, msg.verb)
+		m.statusMsg = "Removed " + repoCountLabel(msg.succeeded)
 	}
 	var cmds []tea.Cmd
 	if m.statusMsg != "" {

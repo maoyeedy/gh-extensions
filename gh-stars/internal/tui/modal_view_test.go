@@ -43,14 +43,14 @@ func TestConfirmDialogNamesSubjectAndButtons(t *testing.T) {
 	}
 }
 
-// TestSubmittingIndicator pins the in-flight line: plain "submitting...", no
+// TestSubmittingIndicator pins the in-flight line: plain "Removing...", no
 // stray leading spaces, and the buttons are off while input is locked.
 func TestSubmittingIndicator(t *testing.T) {
 	t.Parallel()
 	mo := &modal{
 		kind:       modalConfirmDelete,
-		title:      "Remove from List",
-		body:       "Remove owner/b-repo from \"zeta\"?",
+		title:      "Remove owner/b-repo from \"zeta\"?",
+		body:       "It stays starred and in your other lists.",
 		submitting: true,
 	}
 	m := newTestModel(&fakeService{})
@@ -58,10 +58,10 @@ func TestSubmittingIndicator(t *testing.T) {
 	m.modal = mo
 	view := stripFrame(m.View().Content)
 
-	if !strings.Contains(view, "submitting...") {
+	if !strings.Contains(view, "ing...") {
 		t.Errorf("submitting line missing; got:\n%s", view)
 	}
-	if strings.Contains(view, "... submitting") {
+	if strings.Contains(view, "... Removing") {
 		t.Errorf("submitting line must not carry stray leading dots/spaces; got:\n%s", view)
 	}
 	for _, zone := range []string{"dialog:yes", "dialog:no"} {
@@ -91,7 +91,7 @@ func TestFailedMutationDrawsDangerLine(t *testing.T) {
 				m.listCursor = 1
 				return m
 			},
-			want: "Could not delete list",
+			want: "Could not delete: ",
 		},
 		{
 			name: "remove repo",
@@ -101,7 +101,7 @@ func TestFailedMutationDrawsDangerLine(t *testing.T) {
 				m.repoCursor = 0
 				return m
 			},
-			want: "Could not remove from list",
+			want: "Could not remove: ",
 		},
 	}
 	for _, tt := range tests {
@@ -117,7 +117,7 @@ func TestFailedMutationDrawsDangerLine(t *testing.T) {
 			if cmd == nil || m.modal == nil || !m.modal.submitting {
 				t.Fatalf("submit: cmd=%v modal=%+v", cmd, m.modal)
 			}
-			if out := stripFrame(m.View().Content); !strings.Contains(out, "submitting...") {
+			if out := stripFrame(m.View().Content); !strings.Contains(out, "ing...") {
 				t.Errorf("submitting state not drawn:\n%s", out)
 			}
 
@@ -173,7 +173,7 @@ func TestRepoDetailContent(t *testing.T) {
 	}
 	for _, want := range []string{
 		"A lean single-line summary", "License", "MIT", "Pushed", "Starred",
-		"enter open", "esc/p close",
+		"Open", "Close",
 	} {
 		if !strings.Contains(view, want) {
 			t.Errorf("repo detail missing %q; got:\n%s", want, view)
@@ -181,24 +181,23 @@ func TestRepoDetailContent(t *testing.T) {
 	}
 }
 
-// TestModalHints pins the dialog hint line for help, repo details and list details.
+// TestModalHints pins the way out of help, repo details and list details.
 func TestModalHints(t *testing.T) {
 	t.Parallel()
 	svc := threeListsSvc()
-	if view := renderModal(t, newHelpModal()); !strings.Contains(view, "Shortcuts") ||
-		!strings.Contains(view, "?/esc") || !strings.Contains(view, "close") {
-		t.Errorf("help dialog missing close hint:\n%s", view)
-	}
-	if view := renderModal(
-		t,
-		newRepoDetailModal(svc.repos[0], nil),
-	); !strings.Contains(
-		view,
-		"enter open  esc/p close",
-	) {
-		t.Errorf("repo detail hint missing:\n%s", view)
-	}
-	if view := renderModal(t, newListDetailModal(svc.lists[0])); !strings.Contains(view, "esc/p close") {
-		t.Errorf("list detail hint missing:\n%s", view)
+	for _, tc := range []struct {
+		mo   *modal
+		want []string
+	}{
+		{newHelpModal(), []string{"Shortcuts", "Double-click"}},
+		{newRepoDetailModal(svc.repos[0], nil), []string{"Open", "Close"}},
+		{newListDetailModal(svc.lists[0]), []string{"Close"}},
+	} {
+		view := renderModal(t, tc.mo)
+		for _, want := range tc.want {
+			if !strings.Contains(view, want) {
+				t.Errorf("dialog missing %q:\n%s", want, view)
+			}
+		}
 	}
 }

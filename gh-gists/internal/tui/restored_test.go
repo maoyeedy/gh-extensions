@@ -281,7 +281,7 @@ func TestBulkDeletePartialFailure(t *testing.T) {
 	m = updateWithMsg(t, m, keyMsg("down"))
 	m = updateWithMsg(t, m, keyMsg("space"))
 	m = updateWithMsg(t, m, keyMsg("ctrl+d"))
-	if m.modal == nil || !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "Delete 2 selected gists?") {
+	if m.modal == nil || !strings.Contains(m.modal.confirm.Title, "Delete 2 gists?") {
 		t.Fatalf("bulk confirm missing: %+v", m.modal)
 	}
 	m = updateWithMsg(t, m, keyMsg("y"))
@@ -294,7 +294,7 @@ func TestBulkDeletePartialFailure(t *testing.T) {
 	if _, ok := m.selected["g3"]; ok {
 		t.Error("deleted g3 should leave the selection")
 	}
-	if !m.statusIsErr || m.statusMsg != "Deleted 1, failed 1 gist(s)." {
+	if !m.statusIsErr || m.statusMsg != "Deleted 1, could not delete 1: forbidden" {
 		t.Fatalf("status = %q (err=%v)", m.statusMsg, m.statusIsErr)
 	}
 	for _, g := range m.filtered {
@@ -398,7 +398,7 @@ func TestSecondDeleteWhileRunningIsRefused(t *testing.T) {
 	if m.modal != nil || cmd2 != nil {
 		t.Fatal("a second delete was allowed while one is running")
 	}
-	if !m.statusIsErr || !strings.Contains(m.statusMsg, "already") {
+	if !m.statusIsErr || !strings.Contains(m.statusMsg, "Still deleting") {
 		t.Fatalf("no refusal message: %q", m.statusMsg)
 	}
 }

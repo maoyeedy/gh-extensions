@@ -7,24 +7,37 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// Space inside a dialog comes from groups, not from the border: one empty
+// cell beside the text, one blank row between title, body and buttons. The
+// border never counts as padding. A low window drops the blank rows first.
 const (
-	panelPadX = 3
-	panelPadY = 1
+	panelPadX = 1
+	panelGap  = 1
 )
 
-// Panel draws a dialog's box and title and returns the area for a content of
-// w by h cells. The box answers to "dialog". Call Recede first.
+// Panel draws a dialog's box and its title, wrapped to w cells, with one empty
+// cell on each side. It returns the content area of w by h cells below one
+// blank row under the title. Put one blank row after the body's lines and the
+// buttons on the last row of the area (h = body rows + 2). The box answers to
+// "dialog". Call Recede first.
 func (f *Frame) Panel(t Theme, title string, w, h int) image.Rectangle {
-	r := f.Center(w+2*panelPadX, h+2*panelPadY+2)
+	titles := strings.Split(ansi.Wrap(title, w, ""), "\n")
+	gap := panelGap
+	if len(titles)+h+gap+2 > f.H {
+		gap = 0
+	}
+	r := f.Center(w+2*panelPadX+2, len(titles)+gap+h+2)
 	f.Outline(t, "dialog", r)
-	in := image.Rect(r.Min.X+panelPadX, r.Min.Y+panelPadY, r.Max.X-panelPadX, r.Max.Y-panelPadY)
-	f.Put(in.Min.X, in.Min.Y, t.Strong(None).Render(Truncate(title, in.Dx())))
-	in.Min.Y += 2
-	return in
+	x := r.Min.X + 1 + panelPadX
+	for i, line := range titles {
+		f.Put(x, r.Min.Y+1+i, t.Strong(None).Render(Truncate(line, w)))
+	}
+	top := r.Min.Y + 1 + len(titles) + gap
+	return image.Rect(x, top, x+w, top+h)
 }
 
 // PanelWidth is the widest content a dialog can have in this window.
-func (f *Frame) PanelWidth() int { return max(1, f.W-2*panelPadX-2) }
+func (f *Frame) PanelWidth() int { return max(1, f.W-2*panelPadX-4) }
 
 // Answer is what the user decided in a dialog.
 type Answer int
@@ -48,8 +61,9 @@ type Confirm struct {
 	Working string   // what is going on; the buttons are off meanwhile
 }
 
-// Draw draws the dialog. Long lines wrap, so a name is never cut unseen. In a
-// low window Lines give way first, then the end of the title.
+// Draw draws the dialog: title, a blank row, the lines, a blank row and the
+// buttons. Long lines wrap, so a name is never cut unseen. In a low window
+// Lines give way first, then the end of the title.
 func (c Confirm) Draw(f *Frame, t Theme) {
 	w := max(Width(c.Title), Width(c.Action)+Width("Cancel")+5)
 	for _, s := range append([]string{c.Failed, c.Working}, c.Lines...) {
@@ -69,43 +83,35 @@ func (c Confirm) Draw(f *Frame, t Theme) {
 		return lines
 	}
 	news := append(wrap(c.Failed, true), wrap(c.Working, false)...)
-	// Around the lines: the box, a gap and the buttons. The first title line is
-	// part of the box.
-	room := f.H - 2*panelPadY - 4
-	title := strings.Split(ansi.Wrap(c.Title, w, ""), "\n")
-	if most := max(1, room-len(news)); len(title) > most {
-		title = title[:most]
-		title[most-1] = Truncate(title[most-1]+"...", w)
-	}
 	var lines []line
 	for _, s := range c.Lines {
 		lines = append(lines, wrap(s, false)...)
 	}
-	if most := max(0, room-len(news)-len(title)+1); len(lines) > most {
+	title := strings.Split(ansi.Wrap(c.Title, w, ""), "\n")
+	room := f.H - len(title) - 5 // 2 borders, a gap under the title and one above the buttons, 1 button row
+	if room < 2 {
+		room = max(2, f.H-len(title)-3)
+	}
+	if most := max(1, room-len(news)); len(title) > most {
+		title = title[:most]
+		title[most-1] = Truncate(title[most-1]+"...", w)
+	}
+	room = f.H - len(title) - 5
+	if most := max(0, room-len(news)); len(lines) > most {
 		lines = lines[:most]
 		if most > 0 {
 			lines[most-1].text = Truncate(lines[most-1].text+"...", w)
 		}
 	}
 	lines = append(lines, news...)
-	in := f.Panel(t, title[0], w, len(title)-1+len(lines)+2)
-	y := in.Min.Y
-	if len(title) > 1 {
-		y--
-		for _, s := range title[1:] {
-			f.Put(in.Min.X, y, t.Strong(None).Render(s))
-			y++
-		}
-		y++
-	}
-	for _, l := range lines {
+	in := f.Panel(t, strings.Join(title, "\n"), w, len(lines)+2)
+	for i, l := range lines {
 		st := t.Text(None)
 		if l.bad {
 			st = t.Tone(t.Danger, None)
 		}
-		if y < in.Max.Y-1 {
+		if y := in.Min.Y + i; y < in.Max.Y-2 {
 			f.Put(in.Min.X, y, st.Render(l.text))
-			y++
 		}
 	}
 	yes, no := Secondary, Primary
@@ -167,7 +173,7 @@ func (f *Frame) Help(t Theme, groups [][]Hint, notes ...string) {
 	}
 	keyW += 3
 	colW := keyW + wordW
-	room := f.H - 2*panelPadY - 4
+	room := f.H - 6 // borders, two gaps and a last row
 	cols := [][][]Hint{groups}
 	if total > room && len(groups) > 1 && 2*colW+4 <= f.PanelWidth() {
 		n, at := 0, 0
@@ -186,7 +192,7 @@ func (f *Frame) Help(t Theme, groups [][]Hint, notes ...string) {
 		tall = max(tall, n)
 	}
 	w, h := len(cols)*(colW+4)-4, tall
-	if len(notes) > 0 && tall+1+len(notes) <= room {
+	if len(notes) > 0 && tall+1+len(notes)+2 <= f.H-4 {
 		h += 1 + len(notes)
 		for _, s := range notes {
 			w = max(w, Width(s))
@@ -195,12 +201,12 @@ func (f *Frame) Help(t Theme, groups [][]Hint, notes ...string) {
 		notes = nil
 	}
 	w = min(w, f.PanelWidth())
-	in := f.Panel(t, "Shortcuts", w, h)
+	in := f.Panel(t, "Shortcuts", w, h+2)
 	for i, col := range cols {
 		x, y := in.Min.X+i*(colW+4), in.Min.Y
 		for _, g := range col {
 			for _, hint := range g {
-				if y < in.Max.Y {
+				if y < in.Max.Y-1 {
 					f.Put(x, y, Line(min(colW, in.Max.X-x), t.Text(None), Seg{Text: hint.Key, Style: t.Strong(None)}, Seg{X: keyW, Text: hint.Word, Style: t.Text(None)}))
 				}
 				y++

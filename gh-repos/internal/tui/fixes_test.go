@@ -49,13 +49,13 @@ func TestFooterRowHasSurfaceBackground(t *testing.T) {
 
 func TestFooterMessagesRightAndDurations(t *testing.T) {
 	f := newFixture(t, sampleRepoService(), 120, 30, lightColors)
-	f.m.setStatus("Copied repo URL.", false)
+	f.m.setStatus("Copied URL", false)
 	line := rFooterLine(f)
-	if !strings.HasSuffix(strings.TrimRight(line, " "), "Copied repo URL.") ||
+	if !strings.HasSuffix(strings.TrimRight(line, " "), "Copied URL") ||
 		!strings.Contains(line, "/ search") || !strings.Contains(line, "? help") {
 		t.Fatalf("footer = %q", line)
 	}
-	if strings.Index(line, "? help") > strings.Index(line, "Copied repo URL.") {
+	if strings.Index(line, "? help") > strings.Index(line, "Copied URL") {
 		t.Errorf("message should sit after hints: %q", line)
 	}
 	f.m.setStatus("Could not load repositories: offline", true)
@@ -364,7 +364,7 @@ func TestGoldensShowTheirName(t *testing.T) {
 		"search":         {"/ alp", "1 of 3"},
 		"filter-private": {"Private", "beta-vault"},
 		"help":           {"Shortcuts", "help"},
-		"details":        {"Repository details", "Visibility", "esc"},
+		"details":        {"Repository details", "Visibility", "Close"},
 		"too-small":      {"Window too small (40x20 needed)"},
 	}
 	for name, wants := range checks {

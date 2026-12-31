@@ -154,54 +154,6 @@ func TestHelpToggle(t *testing.T) {
 	}
 }
 
-// TestHelpModalScrolls verifies that line keys and page keys scroll the help
-// modal content and clamp at the top.
-func TestHelpModalScrolls(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name string
-		key  tea.KeyPressMsg
-		back tea.KeyPressMsg
-		want int
-	}{
-		{"line keys", specialKey(tea.KeyDown), specialKey(tea.KeyUp), 1},
-		{"page keys", specialKey(tea.KeyPgDown), specialKey(tea.KeyPgUp), 20},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			svc := &fakeService{}
-			m := newTestModel(svc)
-			m.modal = newHelpModal()
-
-			if m.modal.scrollOffset != 0 {
-				t.Errorf("initial scrollOffset = %d, want 0", m.modal.scrollOffset)
-			}
-
-			down, _ := m.modal.update(tt.key)
-			if down.scrollOffset != tt.want {
-				t.Errorf(
-					"after %s: scrollOffset = %d, want %d",
-					tt.name,
-					down.scrollOffset,
-					tt.want,
-				)
-			}
-
-			up, _ := down.update(tt.back)
-			if up.scrollOffset != 0 {
-				t.Errorf("after %s back: scrollOffset = %d, want 0", tt.name, up.scrollOffset)
-			}
-
-			// Back at the top stays at the top.
-			clamped, _ := up.update(tt.back)
-			if clamped.scrollOffset != 0 {
-				t.Errorf("%s at 0: scrollOffset = %d, want 0", tt.name, clamped.scrollOffset)
-			}
-		})
-	}
-}
-
 // TestPrunedKeysAreNoOps verifies that pruned CRUD/vim/legacy keys do nothing
 // in either pane.
 func TestPrunedKeysAreNoOps(t *testing.T) {
@@ -264,7 +216,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			pane:       paneList,
 			listCursor: 1, // UL_1
 			wantCopied: "https://example.com/1",
-			wantToast:  "Copied list URL.",
+			wantToast:  "Copied URL",
 			wantIsErr:  false,
 		},
 		{
@@ -272,7 +224,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			pane:       paneDetail,
 			listCursor: 1,
 			wantCopied: "https://github.com/owner/b-repo",
-			wantToast:  "Copied repo URL.",
+			wantToast:  "Copied URL",
 			wantIsErr:  false,
 		},
 		{
@@ -280,7 +232,7 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			pane:       paneList,
 			listCursor: 0, // Unlisted
 			wantCopied: "",
-			wantToast:  "No URL for this list.",
+			wantToast:  "This list has no URL",
 			wantIsErr:  true,
 		},
 	}
@@ -297,7 +249,11 @@ func TestCopyURLContextSensitive(t *testing.T) {
 			m.activePane = tt.pane
 			m.listCursor = tt.listCursor
 
-			m2 := updateWithMsg(m, ctrlKey('y'))
+			next, cmd := m.Update(ctrlKey('y'))
+			m2 := next.(model)
+			if tt.wantCopied != "" {
+				m2 = updateWithMsg(m2, cmd())
+			}
 
 			if copied != tt.wantCopied {
 				t.Errorf("copied = %q, want %q", copied, tt.wantCopied)

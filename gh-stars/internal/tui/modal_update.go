@@ -18,7 +18,7 @@ func (mo *modal) update(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 	case modalConfirmDelete:
 		return mo.updateConfirmYesNo(msg)
 	case modalHelp:
-		return mo.updateHelp(msg)
+		return nil, nil
 	case modalRepoDetail:
 		return mo.updateRepoDetail(msg)
 	case modalListDetail:
@@ -29,31 +29,6 @@ func (mo *modal) update(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 		}
 		return mo, nil
 	}
-}
-
-func (mo *modal) updateHelp(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
-	switch msg.String() {
-	case "esc", "?":
-		return nil, nil
-	case "up", "k":
-		if mo.scrollOffset > 0 {
-			mo.scrollOffset--
-		}
-		return mo, nil
-	case "down", "j":
-		mo.scrollOffset++
-		return mo, nil
-	case "pgup":
-		mo.scrollOffset -= 20
-		if mo.scrollOffset < 0 {
-			mo.scrollOffset = 0
-		}
-		return mo, nil
-	case "pgdown":
-		mo.scrollOffset += 20
-		return mo, nil
-	}
-	return mo, nil
 }
 
 func (mo *modal) updateRepoDetail(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
@@ -75,7 +50,7 @@ func (mo *modal) updateRepoDetail(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 
 func (mo *modal) updateListDetail(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 	switch msg.String() {
-	case "esc", "p":
+	case "esc", "p", "enter":
 		return nil, nil
 	}
 	return mo, nil

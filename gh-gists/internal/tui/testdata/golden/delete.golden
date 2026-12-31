@@ -4,19 +4,19 @@
 ──────────────────────────────────────────────────────│  First multi-file gist
     alpha.go                                   2h ago │  Public  2 files  184 B
     huge.txt                   Secret          2d ago │
-    run.sh                                     3d ago │   Open   Copy URL   Edit
+    run.sh                                     3d ago │   Open   Copy content   Copy URL   Edit
                                                       │
                                                       │  ─────────────────────────────────────────────────────────────
                                                       │  alpha.go ────────────────────────────────────────────────────
                                                       │  package main
-                                           ┌────────────────────────────────┐
-                                           │  Delete gist?                  │
-                                           │                                │
-                                           │  Delete gist "alpha.go" (g1)?  │
-                                           │  This cannot be undone.        │
-                                           │                                │─────────────────────────────────────────
-                                           │   Delete   Cancel              │
-                                           └────────────────────────────────┘
+                                               ┌────────────────────────┐
+                                               │ Delete "alpha.go"?     │
+                                               │                        │)
+                                               │ ID g1                  │
+                                               │ This cannot be undone. │
+                                               │                        │─────────────────────────────────────────────
+                                               │  Delete   Cancel       │
+                                               └────────────────────────┘
                                                       │
                                                       │  Second file content.
                                                       │

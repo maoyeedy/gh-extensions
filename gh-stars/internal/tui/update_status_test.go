@@ -69,7 +69,7 @@ func TestStatusToastDurations(t *testing.T) {
 	m := newTestModel(&fakeService{})
 
 	ok := m
-	ok.setStatus("Copied repo URL.", false)
+	ok.setStatus("Copied URL", false)
 	if want := fixedTestNow().Add(3 * time.Second); !ok.statusExpiry.Equal(want) {
 		t.Errorf("toast expiry = %v, want %v", ok.statusExpiry, want)
 	}
@@ -100,7 +100,7 @@ func TestStatusClearSchedulesContractDurations(t *testing.T) {
 		{
 			name: "success toast",
 			apply: func(m model) model {
-				m.setStatus("Copied repo URL.", false)
+				m.setStatus("Copied URL", false)
 				return m
 			},
 			want: 3 * time.Second,
@@ -148,7 +148,7 @@ func TestStatusClearFiresEndToEnd(t *testing.T) {
 		return func() tea.Msg { return f(time.Now()) }
 	}
 
-	cmd := m.setStatus("Copied repo URL.", false)
+	cmd := m.setStatus("Copied URL", false)
 	if m.statusMsg == "" {
 		t.Fatal("toast should be set before its clear fires")
 	}

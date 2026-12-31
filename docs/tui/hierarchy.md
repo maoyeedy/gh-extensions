@@ -24,7 +24,7 @@ Mode inventory per extension: two pane states (`paneList`, `paneDetail`), zero o
 - The diagram is the mode map, not the key list: draw an edge only where a key changes mode, and never draw a pane's ordinary keys as self-loops. A self-loop is reserved for a state that changes what a key means (a detail modal's `enter` opens the browser, `ctrl+d` on a confirmation runs the mutation). An edge naming a key that no longer exists still fails.
 - Modal exit edges are drawn to every pane state the modal can return to, because a modal returns to the pane that opened it; a modal opened from both panes gets both targets.
 - Legend columns are `State | Go anchor | Meaning`: every anchor identifier must exist in that extension's `internal/tui`, every `new*Modal` constructor must anchor a modal state, and the legend's states must match the diagram's states exactly.
-- Per-key documentation lives in each extension's `## Keybindings` table in `gh-<name>/README.md`, and the check pins it to `keys.go` in both directions: every binding hint needs a row, and every key in a row must be a key or hint the code has. The README is what a user reads; the diagram is what the code must stack.
+- Per-key documentation lives in each extension's `## Shortcuts` table in `gh-<name>/README.md`, and the check pins it to `keys.go` in both directions: every binding hint needs a row, and every key in a row must be a key or hint the code has. The README is what a user reads; the diagram is what the code must stack.
 
 ## gh-gists
 
@@ -35,8 +35,9 @@ Left pane: gist list. Right pane: file preview of the focused gist. One search b
 | paneList | paneList | focus in the gist list; cursor, selection, and the focused gist |
 | paneDetail | paneDetail | focus in the preview; scrolling the file stack |
 | search | searchActive | typing in the list search bar; focus is forced to the list |
-| modalHelp | modalHelp, newHelpModal | `?` keybindings overlay |
+| modalHelp | modalHelp, newHelpModal | `?` shortcuts |
 | modalConfirmDelete | modalConfirmDelete, newDeleteConfirmModal | `ctrl+d` delete confirmation, single or bulk selection |
+| modalCopyFile | modalCopyFile, newCopyFileModal | `c` on a gist with several files: a menu of them; one file is copied without it |
 
 ```mermaid
 stateDiagram-v2
@@ -61,6 +62,12 @@ state app {
     modalConfirmDelete --> paneDetail : y confirm delete
     modalConfirmDelete --> paneList : n/esc cancel
     modalConfirmDelete --> paneDetail : n/esc cancel
+    paneList --> modalCopyFile : c copy content of several files
+    paneDetail --> modalCopyFile : c copy content of several files
+    modalCopyFile --> paneList : enter copy the file
+    modalCopyFile --> paneDetail : enter copy the file
+    modalCopyFile --> paneList : esc close
+    modalCopyFile --> paneDetail : esc close
 }
 app --> [*] : ctrl+q quit
 ```
@@ -74,7 +81,7 @@ Left pane: repo list. Right pane: metadata, root files and README of the focused
 | paneList | paneList | focus in the repo list; cursor and the focused repo |
 | paneDetail | paneDetail | focus in the preview; scrolling the root files and the README |
 | search | searchActive | typing in the list search bar; focus is forced to the list |
-| modalHelp | newHelpModal | `?` keybindings overlay (no `modalKind` zero sentinel: help is the zero kind) |
+| modalHelp | newHelpModal | `?` shortcuts (no `modalKind` zero sentinel: help is the zero kind) |
 | modalRepoDetail | modalRepoDetail, openRepoDetails | `p` repo details: metadata the panes do not carry (URL, forks, issues, branch, topics, homepage, dates) |
 
 ```mermaid
@@ -96,6 +103,7 @@ state app {
     modalHelp --> paneDetail : ? or esc close
     paneList --> modalRepoDetail : p repo details
     paneDetail --> modalRepoDetail : p repo details
+    modalRepoDetail --> modalRepoDetail : enter open in browser
     modalRepoDetail --> paneList : p or esc close
     modalRepoDetail --> paneDetail : p or esc close
 }
@@ -112,7 +120,7 @@ Left pane: Star Lists (including the virtual read-only `Unlisted`). Right pane: 
 | paneDetail | paneDetail | focus in the repos pane of the focused list |
 | listSearch | listSearchActive | typing in the lists search bar |
 | repoSearch | repoSearchActive | typing in the repos search bar |
-| modalHelp | modalHelp, newHelpModal | `?` overlay; scrolls `j`/`k`, `pgup`/`pgdn` |
+| modalHelp | modalHelp, newHelpModal | `?` shortcuts |
 | modalConfirmDelete | modalConfirmDelete, newDeleteListModal, newRemoveRepoModal, newBulkRemoveModal | delete list, remove repo, or bulk-remove confirmations; `y` runs async and locks input until the mutation completes |
 | modalRepoDetail | modalRepoDetail, newRepoDetailModal | `p` repo details; `enter` opens the repo in the browser and keeps the modal open |
 | modalListDetail | modalListDetail, newListDetailModal | `p` list details |

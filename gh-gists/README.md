@@ -23,7 +23,7 @@ gh gists
 
 Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
-## Keybindings
+## Shortcuts
 
 | Key | Action |
 |---|---|
@@ -36,11 +36,12 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 | `f` | Cycle visibility filter (`all`, `public`, `secret`) |
 | `e` | Edit via `gh gist edit` (prompts for the file in multi-file gists) |
 | `enter` / `o` | Open focused gist in your browser |
-| `ctrl+y` | Copy gist URL to clipboard |
-| `ctrl+d` | Delete focused or selected gist(s) (`y` confirms, `n`/`esc` cancels) |
+| `c` | Copy the content of a file; a gist with several files asks which one |
+| `ctrl+y` | Copy the URL of the gist |
+| `ctrl+d` | Delete the focused gist or the selected ones (`y` confirms, `n`/`esc` cancels) |
 | `ctrl+r` | Refetch gists and invalidate session cache |
 | `esc` | Close overlay, focus list, clear search/filter, or clear selection |
-| `?` | Toggle keybindings help overlay |
+| `?` | Show the shortcuts; any key closes them |
 | `ctrl+q` / `ctrl+c` | Quit |
 
 ## Notes

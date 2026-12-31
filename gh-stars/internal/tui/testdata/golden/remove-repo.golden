@@ -9,14 +9,13 @@
                               │      loom/ui-kit                                             C#                   950
                               │
                               │
-                              │     ┌─────────────────────────────────────────────┐
-                              │     │  Remove from List                           │
-                              │     │                                             │
-                              │     │  Remove north/vertex-tools from "Unity"?    │
-                              │     │  It stays starred and in your other lists.  │
-                              │     │                                             │
-                              │     │   Remove   Cancel                           │
-                              │     └─────────────────────────────────────────────┘
+                              │      ┌───────────────────────────────────────────┐
+                              │      │ Remove north/vertex-tools from "Unity"?   │
+                              │      │                                           │
+                              │      │ It stays starred and in your other lists. │
+                              │      │                                           │
+                              │      │  Remove   Cancel                          │
+                              │      └───────────────────────────────────────────┘
                               │
                               │
                               │
@@ -27,4 +26,5 @@
                               │
                               │
                               │
-  / search   s sort   space select   ctrl+d delete   ? help
+                              │
+  enter open   / search   space select   ctrl+d remove   ? help

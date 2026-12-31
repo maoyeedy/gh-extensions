@@ -6,12 +6,12 @@ import (
 	"io"
 	"os"
 
+	"github.com/atotto/clipboard"
 	"github.com/cli/go-gh/v2/pkg/browser"
 	ghterm "github.com/cli/go-gh/v2/pkg/term"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/githubapi"
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/tui"
-	"github.com/maoyeedy/gh-extensions/internal/clipboard"
 	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
@@ -26,7 +26,7 @@ func defaultRunTUI(ctx context.Context, svc githubapi.Service) error {
 		OpenBrowser: func(url string) error {
 			return browser.New("", io.Discard, io.Discard).Browse(url)
 		},
-		CopyClipboard: clipboard.CopyToClipboard,
+		CopyClipboard: clipboard.WriteAll,
 	})
 }
 

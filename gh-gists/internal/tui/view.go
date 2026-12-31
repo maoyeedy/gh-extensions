@@ -54,7 +54,11 @@ func (m model) frame() *ui.Frame {
 	m.drawList(f, lay)
 	m.drawDetails(f, lay)
 	m.drawFooter(f)
-	if m.modal != nil {
+	switch {
+	case m.modal == nil:
+	case m.modal.kind == modalCopyFile:
+		m.modal.menu.Draw(f, m.theme)
+	default:
 		f.Recede(m.theme)
 		m.modal.draw(f, m)
 	}
@@ -259,6 +263,7 @@ func (m model) drawDetailButtons(f *ui.Frame, lay ui.Layout, y int) int {
 	}
 	x := lay.Detail.Min.X
 	x = f.Button(m.theme, x, y, "cmd:"+cmdOpen, lookup(cmdOpen).label, primary) + 1
+	x = f.Button(m.theme, x, y, "cmd:"+cmdCopyContent, lookup(cmdCopyContent).label, ui.Secondary) + 1
 	x = f.Button(m.theme, x, y, "cmd:"+cmdCopyURL, lookup(cmdCopyURL).label, ui.Secondary) + 1
 	f.Button(m.theme, x, y, "cmd:"+cmdEdit, lookup(cmdEdit).label, ui.Secondary)
 	return y + 2

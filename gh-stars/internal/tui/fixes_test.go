@@ -72,13 +72,13 @@ func TestFooterRowHasSurfaceBackground(t *testing.T) {
 
 func TestFooterMessagesRightAndDurations(t *testing.T) {
 	m := starLit(t, threeListsSvc(), 120, 30)
-	m.setStatus("Copied list URL.", false)
+	m.setStatus("Copied URL", false)
 	line := sFooterLine(m)
-	if !strings.HasSuffix(strings.TrimRight(line, " "), "Copied list URL.") ||
+	if !strings.HasSuffix(strings.TrimRight(line, " "), "Copied URL") ||
 		!strings.Contains(line, "/ search") || !strings.Contains(line, "? help") {
 		t.Fatalf("footer = %q", line)
 	}
-	if strings.Index(line, "? help") > strings.Index(line, "Copied list URL.") {
+	if strings.Index(line, "? help") > strings.Index(line, "Copied URL") {
 		t.Errorf("message should sit after hints: %q", line)
 	}
 	m.setStatus("Could not load lists: offline", true)
@@ -358,7 +358,7 @@ func TestGoldensShowTheirName(t *testing.T) {
 		"sort-stars":  {"Stars \u25be"},
 		"selection":   {"[x]"},
 		"help":        {"Shortcuts", "help"},
-		"remove-repo": {"Remove from List", "It stays starred"},
+		"remove-repo": {"Remove ", " from ", "It stays starred"},
 		"too-small":   {"Window too small (40x20 needed)"},
 	}
 	for name, wants := range checks {

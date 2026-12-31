@@ -2,28 +2,28 @@
 
     Gist                       Visibility   Updated ▾ │  alpha.go
 ──────────────────────────────────────────────────────│  First multi-file gist
-    alpha.go                                   2h ago │  Public  2 files  184 B
-    huge.txt                   Secret          2d ago │
-    run.sh                                 ┌───────────────────────────────┐Edit
-                                           │  Shortcuts                    │
-                                           │                               │──────────────────────────────────────────
-                                           │  /        search gists        │──────────────────────────────────────────
-                                           │  f        cycle filter        │
-                                           │  ctrl+r   refresh gists       │
-                                           │  ?        show shortcuts      │
-                                           │  ctrl+q   quit                │
+    alpha.go                               ┌───────────────────────────────┐4 B
+    huge.txt                   Secret      │ Shortcuts                     │
+    run.sh                                 │                               │t   Copy URL   Edit
+                                           │ /        Search gists         │
+                                           │ f        Change filter        │──────────────────────────────────────────
+                                           │ ctrl+r   Refresh              │──────────────────────────────────────────
+                                           │ ?        Help                 │
+                                           │ ctrl+q   Quit                 │
                                            │                               │
-                                           │  enter    open in browser     │
-                                           │  ctrl+y   copy gist url       │──────────────────────────────────────────
-                                           │  e        edit gist in gh     │
-                                           │  space    select gist (bulk)  │
-                                           │  ctrl+d   delete gist(s)      │
-                                           │  esc      back / clear        │.
+                                           │ enter    Open in browser      │
+                                           │ c        Copy content         │
+                                           │ ctrl+y   Copy URL             │
+                                           │ e        Edit                 │──────────────────────────────────────────
+                                           │ space    Select               │
+                                           │ ctrl+d   Delete               │
+                                           │ esc      Go back or clear     │
+                                           │                               │.
+                                           │ Double-click opens a gist.    │
+                                           │ Click a column title to sort. │
                                            │                               │
-                                           │  ?/esc  close                 │
+                                           │                               │
                                            └───────────────────────────────┘
-                                                      │
-                                                      │
                                                       │
                                                       │
                                                       │

@@ -180,7 +180,7 @@ func TestDeleteConfirmAndBulkHidden(t *testing.T) {
 	if m.modal == nil || m.modal.kind != modalConfirmDelete {
 		t.Fatal("ctrl+d should open confirm")
 	}
-	if !strings.Contains(m.modal.confirm.Lines[0], `Delete gist "alpha.go" (g1)?`) {
+	if !strings.Contains(m.modal.confirm.Title, `Delete "alpha.go"?`) {
 		t.Fatalf("prompt = %q", m.modal.confirm.Lines)
 	}
 	if !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "This cannot be undone.") {
@@ -209,10 +209,10 @@ func TestDeleteConfirmAndBulkHidden(t *testing.T) {
 		t.Fatalf("marked row should show [x]:\n%s", view)
 	}
 	m = updateWithMsg(t, m, keyMsg("ctrl+d"))
-	if m.modal == nil || !strings.Contains(m.modal.confirm.Lines[0], "Delete 2 selected gists?") {
+	if m.modal == nil || !strings.Contains(m.modal.confirm.Title, "Delete 2 gists?") {
 		t.Fatalf("bulk prompt = %+v", m.modal)
 	}
-	if !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "1 hidden from view.") {
+	if !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "1 of them is hidden by the search or filter.") {
 		t.Fatalf("hidden line missing: %q", m.modal.confirm.Lines)
 	}
 }
@@ -223,7 +223,7 @@ func TestActionsCopyOpenEditAndWheel(t *testing.T) {
 		o.CopyClipboard = func(s string) error { copied = s; return nil }
 	})
 	m = updateWithMsg(t, m, keyMsg("ctrl+y"))
-	if copied != "https://gist.github.com/g1" || m.statusMsg != "Copied gist URL." {
+	if copied != "https://gist.github.com/g1" || m.statusMsg != "Copied URL" {
 		t.Fatalf("copied=%q status=%q", copied, m.statusMsg)
 	}
 

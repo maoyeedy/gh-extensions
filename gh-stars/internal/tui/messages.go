@@ -127,7 +127,7 @@ func deleteListCmd(ctx context.Context, svc githubapi.Service, listID string) te
 		err := svc.DeleteStarList(ctx, listID)
 		return mutationDoneMsg{
 			kind:          modalConfirmDelete,
-			statusMsg:     "Deleted list.",
+			statusMsg:     "Deleted list",
 			err:           err,
 			removedListID: listID,
 		}
@@ -149,7 +149,7 @@ func removeRepoFromListCmd(
 		)
 		return mutationDoneMsg{
 			kind:              modalConfirmDelete,
-			statusMsg:         "Removed from list.",
+			statusMsg:         "Removed " + nameWithOwner,
 			err:               err,
 			removedRepoNWO:    nameWithOwner,
 			removedFromListID: fromListID,

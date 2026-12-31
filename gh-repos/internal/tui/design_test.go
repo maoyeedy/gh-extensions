@@ -71,8 +71,8 @@ func TestSelectionSpansRowAndAccentOnlyOnEnter(t *testing.T) {
 		t.Error("Open should be the accent-filled button")
 	}
 	f.keys("p")
-	if n := count(); n != 0 {
-		t.Errorf("dialog: %d accent rows, want none", n)
+	if n := count(); n != 1 {
+		t.Errorf("dialog: %d accent rows, want only its Open", n)
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
+	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 type bulkFailureState struct {
@@ -25,14 +26,17 @@ func newBulkRemoveModal(
 	fromListID string,
 	fromListName string,
 ) *modal {
-	count := fmt.Sprintf("%d repos", len(nwos))
+	body := "They stay starred and in your other lists."
+	if len(nwos) == 1 {
+		body = "It stays starred and in your other lists."
+	}
 	if hidden > 0 {
-		count += fmt.Sprintf(" (%d hidden by search)", hidden)
+		body = tuikit.HiddenNote(hidden, "search") + "\n" + body
 	}
 	mo := &modal{
 		kind:  modalConfirmDelete,
-		title: "Remove from List",
-		body:  fmt.Sprintf("Remove %s from %q?", count, fromListName),
+		title: fmt.Sprintf("Remove %s from %q?", repoCountLabel(len(nwos)), fromListName),
+		body:  body,
 		ctx:   ctx,
 		svc:   svc,
 		list:  domain.StarList{ID: fromListID, Name: fromListName},
@@ -91,5 +95,5 @@ func (mo *modal) bulkFailureVisible() int {
 	if mo.height <= 0 {
 		return bulkFailureMaxVisible
 	}
-	return clampInt(mo.height-12, 3, bulkFailureMaxVisible)
+	return clampInt(mo.height-16, 3, bulkFailureMaxVisible)
 }

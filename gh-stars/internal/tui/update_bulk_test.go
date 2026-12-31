@@ -18,7 +18,7 @@ func TestBulkDoneMsgClearsSelectionAndSetsToast(t *testing.T) {
 		"owner/b-repo": {},
 	}
 
-	m2 := updateWithMsg(m, bulkDoneMsg{verb: "added", succeeded: 2, failed: 0})
+	m2 := updateWithMsg(m, bulkDoneMsg{verb: "removed", succeeded: 2, failed: 0})
 
 	if len(m2.selected) != 0 {
 		t.Errorf("selected should be cleared after bulkDoneMsg, got %d", len(m2.selected))
@@ -26,8 +26,8 @@ func TestBulkDoneMsgClearsSelectionAndSetsToast(t *testing.T) {
 	if m2.statusMsg == "" {
 		t.Error("statusMsg should be set after bulkDoneMsg")
 	}
-	if !strings.Contains(m2.statusMsg, "added") {
-		t.Errorf("statusMsg = %q, want to contain 'added'", m2.statusMsg)
+	if !strings.Contains(m2.statusMsg, "Removed 2 repositories") {
+		t.Errorf("statusMsg = %q, want to contain the count", m2.statusMsg)
 	}
 }
 
@@ -38,8 +38,8 @@ func TestBulkDoneMsgPartialFailureToast(t *testing.T) {
 
 	m2 := updateWithMsg(m, bulkDoneMsg{verb: "removed", succeeded: 1, failed: 1})
 
-	if !strings.Contains(m2.statusMsg, "failed") {
-		t.Errorf("statusMsg = %q, want to contain 'failed'", m2.statusMsg)
+	if !strings.Contains(m2.statusMsg, "could not remove 1") {
+		t.Errorf("statusMsg = %q, want to contain the failed count", m2.statusMsg)
 	}
 	if !m2.statusIsErr {
 		t.Error("statusIsErr = false, want a failed bulk toast rendered as an error")
@@ -94,7 +94,7 @@ func TestBulkDoneMsgPartialFailureKeepsModalOpen(t *testing.T) {
 	if !strings.Contains(rendered, "owner/b-repo") {
 		t.Errorf("modal view = %q, want failed repo name", rendered)
 	}
-	if !strings.Contains(rendered, "retry") {
-		t.Errorf("modal view = %q, want retry hint", rendered)
+	if !strings.Contains(rendered, "Try again") {
+		t.Errorf("modal view = %q, want a button to try again", rendered)
 	}
 }

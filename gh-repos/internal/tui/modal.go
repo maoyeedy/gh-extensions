@@ -27,7 +27,12 @@ func newHelpModal() *modal { return &modal{kind: modalHelp} }
 func (mo *modal) draw(f *ui.Frame, m model) {
 	t := m.theme
 	if mo.kind == modalHelp {
-		f.Help(t, tuikit.HelpHints(keys.helpGroups()), "?/esc  close")
+		f.Help(
+			t,
+			tuikit.HelpHints(keys.helpGroups()),
+			"Double-click opens a repository.",
+			"Click a column title to sort.",
+		)
 		return
 	}
 	r := mo.repo
@@ -63,7 +68,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 		{"Created", humanize.ShortAge(r.CreatedAt, m.now())},
 		{"Updated", humanize.ShortAge(r.UpdatedAt, m.now())},
 	} {
-		if fd.value != "" {
+		if fd.value != "" && fd.value != "-" {
 			facts = append(facts, ui.Fact{Label: fd.label, Value: fd.value})
 		}
 	}
@@ -73,7 +78,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 	}
 	w := max(52, ui.Width(r.FullName), ui.Width(desc))
 	markLine := strings.Join(marks, "  ")
-	fixedRows := 3
+	fixedRows := 2
 	if markLine != "" {
 		w = max(w, ui.Width(markLine))
 		fixedRows += 2
@@ -81,8 +86,8 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 	for _, fact := range facts {
 		w = max(w, labelW+ui.Width(fact.Value))
 	}
-	contentRows := min(fixedRows+len(facts), max(1, f.H-7))
-	in := f.Panel(t, "Repository details", min(w, f.PanelWidth()), contentRows+3)
+	contentRows := min(fixedRows+len(facts), max(1, f.H-10))
+	in := f.Panel(t, "Repository details", min(w, f.PanelWidth()), contentRows+2)
 	y := in.Min.Y
 	f.Put(in.Min.X, y, t.Strong(ui.None).Render(ui.Truncate(r.FullName, in.Dx())))
 	y++
@@ -93,10 +98,6 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 		y += 2
 	}
 	f.Facts(t, in.Min.X, y, in.Dx(), in.Min.Y+contentRows, facts...)
-	f.Zone(
-		"dialog:close",
-		in.Min.X,
-		in.Max.Y-1,
-		t.Strong(ui.None).Render("p/esc")+"  "+t.Muted(ui.None).Render("close"),
-	)
+	x := f.Button(t, in.Min.X, in.Max.Y-1, "dialog:open", "Open", ui.Primary)
+	f.Button(t, x+1, in.Max.Y-1, "dialog:close", "Close", ui.Secondary)
 }

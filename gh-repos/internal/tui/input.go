@@ -126,12 +126,13 @@ func (m *model) movePreview(d int) {
 func (m model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch m.modal.kind {
 	case modalHelp:
-		if k := msg.String(); k == "esc" || k == "?" || k == "q" {
-			m.modal = nil
-		}
+		m.modal = nil
 	case modalRepoDetail:
-		if k := msg.String(); k == "esc" || k == "p" {
+		switch msg.String() {
+		case "esc", "p":
 			m.modal = nil
+		case "enter":
+			return m.triggerOpenBrowser()
 		}
 	}
 	return m, nil
@@ -235,8 +236,11 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		if msg.Button != tea.MouseLeft {
 			return m, nil
 		}
-		if m.modal.kind == modalHelp || arg == "close" || arg == "cancel" {
+		switch {
+		case m.modal.kind == modalHelp, arg == "close":
 			m.modal = nil
+		case arg == "open":
+			return m.triggerOpenBrowser()
 		}
 		return m, nil
 	}

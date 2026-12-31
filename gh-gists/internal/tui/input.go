@@ -121,9 +121,9 @@ func (m *model) movePreview(d int) {
 func (m model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch m.modal.kind {
 	case modalHelp:
-		if k := msg.String(); k == "esc" || k == "?" || k == "q" {
-			m.modal = nil
-		}
+		m.modal = nil
+	case modalCopyFile:
+		return m.handleCopyFileKey(msg.String())
 	case modalConfirmDelete:
 		switch m.modal.confirm.Key(msg.String()) {
 		case ui.Yes:
@@ -184,6 +184,8 @@ func (m model) run(id string) (tea.Model, tea.Cmd) {
 	switch id {
 	case cmdOpen:
 		return m.triggerOpenBrowser()
+	case cmdCopyContent:
+		return m.triggerCopyContent()
 	case cmdCopyURL:
 		return m.triggerCopyURL()
 	case cmdEdit:
@@ -273,6 +275,12 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		if msg.Button != tea.MouseLeft {
 			return m, nil
 		}
+		if m.modal.kind == modalCopyFile {
+			if kind != "menu" {
+				arg = ""
+			}
+			return m.pickCopyFile(arg)
+		}
 		if m.modal.kind == modalHelp {
 			m.modal = nil
 			return m, nil
@@ -357,7 +365,13 @@ func (m *model) handleHover(x, y int) {
 		return
 	}
 	m.hover = m.frame().Hit(x, y)
+	if m.modal != nil && m.modal.kind == modalCopyFile {
+		if id, ok := strings.CutPrefix(m.hover, "menu:"); ok {
+			m.modal.menu.Select(id)
+		}
+	}
 }
+
 func clampInt(v, lo, hi int) int { return max(lo, min(v, hi)) }
 
 func atoi(s string) int {
