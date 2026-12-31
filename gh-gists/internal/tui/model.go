@@ -76,10 +76,7 @@ type model struct {
 	statusExpiry time.Time
 	statusSeq    int
 
-	lastClick struct {
-		zone string
-		at   time.Time
-	}
+	clicks ui.Clicks
 }
 
 func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {

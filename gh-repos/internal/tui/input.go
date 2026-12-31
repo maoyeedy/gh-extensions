@@ -2,7 +2,6 @@ package tui
 
 import (
 	"strings"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -227,24 +226,19 @@ func (m model) run(id string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-const doubleClick = 400 * time.Millisecond
-
-func (m *model) isDoubleClick(zone string) bool {
-	now := m.now()
-	double := zone == m.lastClick.zone && now.Sub(m.lastClick.at) <= doubleClick
-	m.lastClick.zone, m.lastClick.at = zone, now
-	if double {
-		m.lastClick.zone = ""
-	}
-	return double
-}
-
 func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 	if m.layout().TooSmall {
 		return m, nil
 	}
 	zone := m.frame().Hit(msg.X, msg.Y)
 	kind, arg, _ := strings.Cut(zone, ":")
+	double := false
+	if msg.Button == tea.MouseLeft {
+		var ok bool
+		if double, ok = m.clicks.Press(zone, msg.X, msg.Y, m.now()); !ok {
+			return m, nil
+		}
+	}
 	if m.modal != nil {
 		if msg.Button != tea.MouseLeft {
 			return m, nil
@@ -280,7 +274,7 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		m.fit()
 		m.focus = paneList
 		m.setSearchFocus(false)
-		if m.isDoubleClick("repo:" + arg) {
+		if double {
 			return m.run(cmdOpen)
 		}
 		return m, m.ensureFocusedDetailCmd()
@@ -289,7 +283,7 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	lay := m.layout()
-	if lay.Side && msg.X > lay.ListW || !lay.Side && msg.Y >= lay.Detail.Min.Y {
+	if lay.OverDetails(msg.X, msg.Y) {
 		m.focus = paneDetail
 		m.setSearchFocus(false)
 		return m, m.ensureFocusedDetailCmd()
@@ -313,7 +307,7 @@ func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	lay := m.layout()
-	if lay.Side && msg.X > lay.ListW || !lay.Side && msg.Y >= lay.Detail.Min.Y {
+	if lay.OverDetails(msg.X, msg.Y) {
 		m.movePreview(sign * wheel.Step(m.opts.WheelLines, m.previewBodyHeight()))
 		return m, nil
 	}

@@ -101,8 +101,8 @@ func (m *Menu) Draw(f *Frame, t Theme) {
 			label = t.Tone(t.Danger, None)
 		}
 		f.Zone("menu:"+it.ID, x, y, Line(w, base,
-			Seg{pad, it.Label, label},
-			Seg{w - pad - Width(it.Key), it.Key, hint},
+			Seg{X: pad, Text: it.Label, Style: label},
+			Seg{X: w - pad - Width(it.Key), Text: it.Key, Style: hint},
 		))
 	}
 }

@@ -109,6 +109,7 @@ func columnsFor(w int) repoCols {
 func (m model) drawList(f *ui.Frame, lay ui.Layout) {
 	t := m.theme
 	cols := columnsFor(lay.ListW)
+	terms := app.SearchTerms(m.input.Value())
 	title, pushedID := "Pushed", sortColumnID(sortPushed)
 	switch m.sortKey {
 	case sortLanguage:
@@ -141,9 +142,8 @@ func (m model) drawList(f *ui.Frame, lay ui.Layout) {
 		case sortLanguage:
 			stamp = r.Language
 		}
-		segs := []ui.Seg{
-			{X: cols.name.X, Text: ui.Truncate(r.DisplayTitle(), cols.name.W), Style: base},
-		}
+		name := ui.Truncate(r.DisplayTitle(), cols.name.W)
+		segs := []ui.Seg{{X: cols.name.X, Text: name, Style: base, Marks: ui.Marks(name, terms...)}}
 		if cols.vis.W > 0 {
 			segs = append(
 				segs,

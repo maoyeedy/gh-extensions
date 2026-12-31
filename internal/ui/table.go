@@ -109,8 +109,8 @@ func (f *Frame) Facts(t Theme, x, y, w, end int, facts ...Fact) int {
 			continue
 		}
 		f.Put(x, y, Line(w, t.Text(None),
-			Seg{0, fact.Label, t.Muted(None)},
-			Seg{labelW, Truncate(fact.Value, w-labelW), t.Text(None)},
+			Seg{Text: fact.Label, Style: t.Muted(None)},
+			Seg{X: labelW, Text: Truncate(fact.Value, w-labelW), Style: t.Text(None)},
 		))
 		y++
 	}

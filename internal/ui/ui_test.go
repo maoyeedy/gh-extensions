@@ -86,7 +86,7 @@ func TestPartsWithoutColours(t *testing.T) {
 
 func TestLineCutsAtTheNextSegment(t *testing.T) {
 	st := lipgloss.NewStyle()
-	got := Line(12, st, Seg{1, "abcdefgh", st}, Seg{6, "\u9879\u76ee", st})
+	got := Line(12, st, Seg{X: 1, Text: "abcdefgh", Style: st}, Seg{X: 6, Text: "\u9879\u76ee", Style: st})
 	if want := " ab... \u9879\u76ee  "; ansi.StringWidth(got) != 12 || !strings.HasPrefix(got, " ab...\u9879") {
 		t.Errorf("got %q (%d cells), like %q", got, ansi.StringWidth(got), want)
 	}

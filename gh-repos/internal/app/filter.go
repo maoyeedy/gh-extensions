@@ -71,6 +71,10 @@ func parseQuery(query string) parsedQuery {
 	return pq
 }
 
+// SearchTerms returns the words of query that are looked for in the text of a
+// repository, without its is: and lang: filters.
+func SearchTerms(query string) []string { return parseQuery(query).terms }
+
 // FilterRepos returns repos matching mode and query. Query supports tokens
 // (is:public, is:private, is:internal, is:archived, is:active, is:fork,
 // is:source, lang:<name>, language:<name>) plus case-insensitive substring

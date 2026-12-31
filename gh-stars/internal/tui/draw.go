@@ -153,8 +153,10 @@ func (m model) drawListRows(f *ui.Frame, x, w int, lay layout) {
 		} else if l.RepoCount >= 0 {
 			right = strconv.Itoa(l.RepoCount)
 		}
+		label := ui.Truncate(l.Name, name.W)
+		marks := ui.Marks(label, strings.Fields(m.listSearchQuery)...)
 		segs := []ui.Seg{
-			{X: name.X, Text: ui.Truncate(l.Name, name.W), Style: base},
+			{X: name.X, Text: label, Style: base, Marks: marks},
 			{X: count.X, Text: ui.PadLeft(ui.Truncate(right, count.W), count.W), Style: cell},
 		}
 		f.Zone("list:"+strconv.Itoa(i), x, y, ui.Line(w, base, segs...))
@@ -180,6 +182,7 @@ func (m model) drawListRows(f *ui.Frame, x, w int, lay layout) {
 
 func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 	t := m.theme
+	terms := repoSearchTerms(m.repoSearchQuery)
 	hasSel := len(m.selected) > 0
 	timeMode := ""
 	rightTitle, rightID := "Stars", repoSortID(sortReposStars)
@@ -233,27 +236,20 @@ func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 			}
 			segs = append(segs, ui.Seg{X: ui.MarkX, Text: mark, Style: base})
 		}
-		if _, _, hasSep := strings.Cut(r.NameWithOwner, "/"); hasSep {
-			cut := ui.Truncate(r.NameWithOwner, name.W)
-			o, rest, ok := strings.Cut(cut, "/")
-			if ok {
-				segs = append(segs, ui.Seg{X: name.X, Text: o, Style: muted})
-				segs = append(segs, ui.Seg{X: name.X + ui.Width(o), Text: "/" + rest, Style: base})
-			} else {
-				segs = append(segs, ui.Seg{X: name.X, Text: cut, Style: base})
-			}
-		} else {
-			segs = append(segs, ui.Seg{X: name.X, Text: ui.Truncate(r.NameWithOwner, name.W), Style: base})
-		}
-		if lang.W > 0 {
+		cut := ui.Truncate(r.NameWithOwner, name.W)
+		if o, rest, ok := strings.Cut(cut, "/"); ok {
+			rest = "/" + rest
 			segs = append(
 				segs,
-				ui.Seg{
-					X:     lang.X,
-					Text:  ui.PadRight(ui.Truncate(r.Language, lang.W), lang.W),
-					Style: cell,
-				},
+				ui.Seg{X: name.X, Text: o, Style: muted, Marks: ui.Marks(o, terms...)},
+				ui.Seg{X: name.X + ui.Width(o), Text: rest, Style: base, Marks: ui.Marks(rest, terms...)},
 			)
+		} else {
+			segs = append(segs, ui.Seg{X: name.X, Text: cut, Style: base, Marks: ui.Marks(cut, terms...)})
+		}
+		if lang.W > 0 {
+			label := ui.Truncate(r.Language, lang.W)
+			segs = append(segs, ui.Seg{X: lang.X, Text: label, Style: cell, Marks: ui.Marks(label, terms...)})
 		}
 		right := ""
 		switch timeMode {
@@ -325,4 +321,10 @@ func (m model) drawStarsFooter(f *ui.Frame) {
 	}
 	hs = append(hs, keys.Help.Hint())
 	f.Footer(m.theme, hs, msg, fail)
+}
+
+// repoSearchTerms returns the words to mark. An owner and a name are drawn
+// apart, so "owner/name" counts as two words.
+func repoSearchTerms(query string) []string {
+	return strings.FieldsFunc(query, func(r rune) bool { return r == ' ' || r == '/' })
 }

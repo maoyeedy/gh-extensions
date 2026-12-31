@@ -14,6 +14,7 @@ type Seg struct {
 	X     int
 	Text  string
 	Style lipgloss.Style
+	Marks []Span // the cells of Text that match a search
 }
 
 // Line lays segments over a w-cell row filled with base. Segments are in
@@ -33,7 +34,7 @@ func Line(w int, base lipgloss.Style, segs ...Seg) string {
 			b.WriteString(base.Render(strings.Repeat(" ", s.X-at)))
 		}
 		cut := Truncate(s.Text, end-s.X)
-		b.WriteString(s.Style.Render(cut))
+		b.WriteString(marked(cut, s.Style, s.Marks))
 		at = s.X + Width(cut)
 	}
 	if at < w {
@@ -105,10 +106,10 @@ func (t Theme) Field(w int, mark, note string, focused bool) string {
 	}
 	noteX := max(2, w-2-Width(note))
 	return Line(w, t.Text(t.Control),
-		Seg{0, left, t.Text(t.Control)},
-		Seg{1, mark, markStyle},
-		Seg{noteX, note, t.Muted(t.Control)},
-		Seg{w - 1, right, t.Text(t.Control)},
+		Seg{Text: left, Style: t.Text(t.Control)},
+		Seg{X: 1, Text: mark, Style: markStyle},
+		Seg{X: noteX, Text: note, Style: t.Muted(t.Control)},
+		Seg{X: w - 1, Text: right, Style: t.Text(t.Control)},
 	)
 }
 

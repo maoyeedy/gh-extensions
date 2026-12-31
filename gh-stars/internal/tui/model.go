@@ -82,10 +82,7 @@ type model struct {
 	spin       spinner.Model
 	hover      string
 	wheelLines int
-	lastClick  struct {
-		zone string
-		at   time.Time
-	}
+	clicks     ui.Clicks
 }
 
 func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {

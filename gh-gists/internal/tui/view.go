@@ -127,10 +127,9 @@ func (m model) drawList(f *ui.Frame, lay ui.Layout) {
 			}
 			segs = append(segs, ui.Seg{X: ui.MarkX, Text: mark, Style: base})
 		}
-		segs = append(
-			segs,
-			ui.Seg{X: cols.name.X, Text: ui.Truncate(g.DisplayTitle(), cols.name.W), Style: base},
-		)
+		name := ui.Truncate(g.DisplayTitle(), cols.name.W)
+		marks := ui.Marks(name, strings.TrimSpace(m.input.Value()))
+		segs = append(segs, ui.Seg{X: cols.name.X, Text: name, Style: base, Marks: marks})
 		if cols.vis.W > 0 {
 			segs = append(
 				segs,

@@ -117,6 +117,13 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 	}
 	zone := m.frame().Hit(msg.X, msg.Y)
 	kind, arg, _ := strings.Cut(zone, ":")
+	double := false
+	if msg.Button == tea.MouseLeft {
+		var ok bool
+		if double, ok = m.clicks.Press(zone, msg.X, msg.Y, m.now()); !ok {
+			return m, nil
+		}
+	}
 	if m.modal != nil {
 		if msg.Button != tea.MouseLeft {
 			return m, nil
@@ -154,13 +161,13 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 			cmd := (&m).focusList(i)
 			m = m.slideListOffset()
 			m.activePane = paneList
-			if m.doubleClick(zone) {
+			if double {
 				return m.activateRepoPaneWith(cmd)
 			}
 			return m, cmd
 		}
 		m.activePane = paneList
-		if m.doubleClick(zone) {
+		if double {
 			cmd := (&m).focusList(i)
 			m = m.slideListOffset()
 			return m.activateRepoPaneWith(cmd)
@@ -171,7 +178,7 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		m.activePane = paneDetail
 		m.recordRepoCursor(i)
 		m = m.slideRepoOffset()
-		if m.doubleClick(zone) {
+		if double {
 			return m.openFocusedRepoURL()
 		}
 		return m, nil
@@ -234,17 +241,6 @@ func (m model) clickSort(arg string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	return m, nil
-}
-
-func (m model) doubleClick(zone string) bool {
-	now := m.now()
-	ok := zone == m.lastClick.zone && now.Sub(m.lastClick.at) <= 400_000_000_000
-	m.lastClick.zone = zone
-	m.lastClick.at = now
-	if ok {
-		m.lastClick.zone = ""
-	}
-	return ok
 }
 
 func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {

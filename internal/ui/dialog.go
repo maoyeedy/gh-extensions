@@ -48,7 +48,8 @@ type Confirm struct {
 	Working string   // what is going on; the buttons are off meanwhile
 }
 
-// Draw draws the dialog. Long lines wrap, so a name is never cut unseen.
+// Draw draws the dialog. Long lines wrap, so a name is never cut unseen. In a
+// low window Lines give way first, then the end of the title.
 func (c Confirm) Draw(f *Frame, t Theme) {
 	w := max(Width(c.Title), Width(c.Action)+Width("Cancel")+5)
 	for _, s := range append([]string{c.Failed, c.Working}, c.Lines...) {
@@ -59,20 +60,34 @@ func (c Confirm) Draw(f *Frame, t Theme) {
 		text string
 		bad  bool
 	}
-	var lines []line
-	wrap := func(s string, bad bool) {
+	wrap := func(s string, bad bool) (lines []line) {
 		if s != "" {
 			for _, part := range strings.Split(ansi.Wrap(s, w, ""), "\n") {
 				lines = append(lines, line{part, bad})
 			}
 		}
+		return lines
 	}
+	news := append(wrap(c.Failed, true), wrap(c.Working, false)...)
+	// Around the lines: the box, a gap and the buttons. The first title line is
+	// part of the box.
+	room := f.H - 2*panelPadY - 4
 	title := strings.Split(ansi.Wrap(c.Title, w, ""), "\n")
-	for _, s := range c.Lines {
-		wrap(s, false)
+	if most := max(1, room-len(news)); len(title) > most {
+		title = title[:most]
+		title[most-1] = Truncate(title[most-1]+"...", w)
 	}
-	wrap(c.Failed, true)
-	wrap(c.Working, false)
+	var lines []line
+	for _, s := range c.Lines {
+		lines = append(lines, wrap(s, false)...)
+	}
+	if most := max(0, room-len(news)-len(title)+1); len(lines) > most {
+		lines = lines[:most]
+		if most > 0 {
+			lines[most-1].text = Truncate(lines[most-1].text+"...", w)
+		}
+	}
+	lines = append(lines, news...)
 	in := f.Panel(t, title[0], w, len(title)-1+len(lines)+2)
 	y := in.Min.Y
 	if len(title) > 1 {
@@ -186,7 +201,7 @@ func (f *Frame) Help(t Theme, groups [][]Hint, notes ...string) {
 		for _, g := range col {
 			for _, hint := range g {
 				if y < in.Max.Y {
-					f.Put(x, y, Line(min(colW, in.Max.X-x), t.Text(None), Seg{0, hint.Key, t.Strong(None)}, Seg{keyW, hint.Word, t.Text(None)}))
+					f.Put(x, y, Line(min(colW, in.Max.X-x), t.Text(None), Seg{Text: hint.Key, Style: t.Strong(None)}, Seg{X: keyW, Text: hint.Word, Style: t.Text(None)}))
 				}
 				y++
 			}

@@ -315,3 +315,17 @@ func TestMouseAndSortClick(t *testing.T) {
 		t.Fatalf("sort click = %v", f.m.sortLists)
 	}
 }
+
+func TestDoubleClickEntersAList(t *testing.T) {
+	f := newStarFixture(t, 120, 30, lightColors)
+	r := f.zone("list:2")
+	press := tea.MouseClickMsg{X: r.Min.X + 2, Y: r.Min.Y, Button: tea.MouseLeft}
+	f.send(press)
+	if f.m.activePane != paneList {
+		t.Fatal("one click stays in the lists")
+	}
+	f.send(press)
+	if f.m.activePane != paneDetail {
+		t.Error("a double click goes to the repositories")
+	}
+}
