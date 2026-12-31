@@ -42,33 +42,19 @@ func TestSortRepos(t *testing.T) {
 	tests := []struct {
 		name string
 		key  sortKey
+		desc bool
 		want []string
 	}{
-		{
-			name: "pushed desc",
-			key:  sortPushed,
-			want: []string{"zebra", "middle", "alpha"},
-		},
-		{
-			name: "updated desc",
-			key:  sortUpdated,
-			want: []string{"middle", "zebra", "alpha"},
-		},
-		{
-			name: "stars desc",
-			key:  sortStars,
-			want: []string{"alpha", "middle", "zebra"},
-		},
-		{
-			name: "name asc",
-			key:  sortName,
-			want: []string{"alpha", "middle", "zebra"},
-		},
-		{
-			name: "language asc with empty last",
-			key:  sortLanguage,
-			want: []string{"middle", "alpha", "zebra"},
-		},
+		{"pushed desc", sortPushed, true, []string{"zebra", "middle", "alpha"}},
+		{"pushed asc", sortPushed, false, []string{"alpha", "middle", "zebra"}},
+		{"updated desc", sortUpdated, true, []string{"middle", "zebra", "alpha"}},
+		{"updated asc", sortUpdated, false, []string{"alpha", "zebra", "middle"}},
+		{"stars desc", sortStars, true, []string{"alpha", "middle", "zebra"}},
+		{"stars asc", sortStars, false, []string{"zebra", "middle", "alpha"}},
+		{"name asc", sortName, false, []string{"alpha", "middle", "zebra"}},
+		{"name desc", sortName, true, []string{"zebra", "middle", "alpha"}},
+		{"language asc with empty last", sortLanguage, false, []string{"middle", "alpha", "zebra"}},
+		{"language desc with empty last", sortLanguage, true, []string{"alpha", "middle", "zebra"}},
 	}
 
 	for _, tc := range tests {
@@ -76,13 +62,13 @@ func TestSortRepos(t *testing.T) {
 			t.Parallel()
 			rows := make([]domain.RepoRow, len(fixture))
 			copy(rows, fixture)
-			sortRepos(rows, tc.key)
+			sortRepos(rows, tc.key, tc.desc)
 			got := make([]string, len(rows))
 			for i, r := range rows {
 				got[i] = r.Name
 			}
 			if !slices.Equal(got, tc.want) {
-				t.Fatalf("sortRepos(%v) = %v, want %v", tc.key, got, tc.want)
+				t.Fatalf("sortRepos(%v, desc=%v) = %v, want %v", tc.key, tc.desc, got, tc.want)
 			}
 		})
 	}

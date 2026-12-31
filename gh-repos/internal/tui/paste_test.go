@@ -6,8 +6,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// TestPasteFillsActiveSearch: a paste extends the live query, never acts as a
-// key, and is ignored outside search (docs/tui/interaction.md).
 func TestPasteFillsActiveSearch(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -31,9 +29,9 @@ func TestPasteFillsActiveSearch(t *testing.T) {
 				m = updateWithMsg(t, m, keyMsg(k))
 			}
 			m = updateWithMsg(t, m, tea.PasteMsg{Content: tt.paste})
-			if m.searchQuery != tt.wantQuery || m.searchActive != tt.wantActive {
+			if m.input.Value() != tt.wantQuery || m.searchActive() != tt.wantActive {
 				t.Fatalf("query = %q (active=%v), want %q (active=%v)",
-					m.searchQuery, m.searchActive, tt.wantQuery, tt.wantActive)
+					m.input.Value(), m.searchActive(), tt.wantQuery, tt.wantActive)
 			}
 		})
 	}

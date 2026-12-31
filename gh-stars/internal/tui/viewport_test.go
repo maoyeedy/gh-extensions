@@ -14,7 +14,7 @@ func TestViewportPgDnMovesReposCursorByPageHeight(t *testing.T) {
 	t.Parallel()
 	svc := largeSvc(50)
 	m := newTestModel(svc)
-	m.height = 25 // contentH = 23, paneH = 21 -> step = 20
+	m.height = 25 // layout rows = 20 -> step = 19
 	m = updateWithMsg(m, listsLoadedMsg{lists: svc.lists})
 	m.activePane = paneDetail
 	m.focusedList = &m.lists[0]
@@ -22,9 +22,9 @@ func TestViewportPgDnMovesReposCursorByPageHeight(t *testing.T) {
 
 	m2 := updateWithMsg(m, specialKey(tea.KeyPgDown))
 
-	// height 25 -> pane height 21; a page step is 20 rows.
-	if m2.repoCursor != 20 {
-		t.Errorf("repoCursor = %d, want 20 after PgDn", m2.repoCursor)
+	// height 25 -> pane height 20; a page step is 19 rows.
+	if m2.repoCursor != 19 {
+		t.Errorf("repoCursor = %d, want 19 after PgDn", m2.repoCursor)
 	}
 }
 
@@ -67,9 +67,9 @@ func TestViewportEndJumpsToBottom(t *testing.T) {
 	if m2.repoCursor != 49 {
 		t.Errorf("End: repoCursor = %d, want 49", m2.repoCursor)
 	}
-	// height 25 -> pane height 21; the offset slides so rows 29..49 show.
-	if m2.repoOffset != 29 {
-		t.Errorf("End: repoOffset = %d, want 29", m2.repoOffset)
+	// height 25 -> pane height 20; the offset slides so rows 30..49 show.
+	if m2.repoOffset != 30 {
+		t.Errorf("End: repoOffset = %d, want 30", m2.repoOffset)
 	}
 }
 
@@ -79,7 +79,7 @@ func TestViewportOffsetSlidesToKeepCursorVisible(t *testing.T) {
 	t.Parallel()
 	svc := largeSvc(50)
 	m := newTestModel(svc)
-	m.height = 10 // contentH = 8, paneH = 7
+	m.height = 10 // layout rows = 5
 	m = updateWithMsg(m, listsLoadedMsg{lists: svc.lists})
 	m.activePane = paneDetail
 	m.focusedList = &m.lists[0]
@@ -97,7 +97,7 @@ func TestViewportOffsetSlidesToKeepCursorVisible(t *testing.T) {
 		t.Errorf("repoOffset should have slid, still 0")
 	}
 	// cursor must be within [offset, offset+paneH-1]
-	paneH := m.height - 4
+	paneH := m.layout().rows
 	if m.repoCursor < m.repoOffset || m.repoCursor >= m.repoOffset+paneH {
 		t.Errorf(
 			"cursor %d not in visible window [%d, %d)",
@@ -146,11 +146,36 @@ func TestViewportListPanePgDn(t *testing.T) {
 	m2 := updateWithMsg(m, specialKey(tea.KeyPgDown))
 
 	// The first real list sits at cursor 1 (index 0 is the virtual
-	// Unlisted entry); height 12 -> pane height 8 -> step 7.
-	if m2.listCursor != 8 {
-		t.Errorf("listCursor = %d after PgDn, want 8", m2.listCursor)
+	// Unlisted entry); height 12 -> pane height 7 -> step 6.
+	if m2.listCursor != 7 {
+		t.Errorf("listCursor = %d after PgDn, want 7", m2.listCursor)
 	}
-	if m2.listOffset == 0 && m2.listCursor >= 8 {
+	if m2.listOffset == 0 && m2.listCursor >= 7 {
 		t.Errorf("listOffset should have slid, still 0 with cursor %d", m2.listCursor)
+	}
+}
+
+// TestLastRowReachableAt120x24 reproduces the off-by-one viewport height:
+// 40 repos, 39 downs, the last row must be drawn above the footer.
+func TestLastRowReachableAt120x24(t *testing.T) {
+	t.Parallel()
+	svc := largeSvc(40)
+	m := newTestModel(svc)
+	m.width, m.height = 120, 24
+	m = updateWithMsg(m, listsLoadedMsg{lists: svc.lists})
+	m.activePane = paneDetail
+	m.focusedList = &m.lists[0]
+	m = updateWithMsg(m, reposLoadedMsg{repos: svc.repos, listID: m.focusedList.ID, gen: m.preloader.generation})
+	for range 39 {
+		m = updateWithMsg(m, specialKey(tea.KeyDown))
+	}
+	if m.repoCursor != 39 {
+		t.Fatalf("repoCursor = %d, want 39", m.repoCursor)
+	}
+	if want := 39 - m.layout().rows + 1; m.repoOffset != want {
+		t.Fatalf("repoOffset = %d, want %d", m.repoOffset, want)
+	}
+	if got := stripFrame(m.View().Content); !strings.Contains(got, "owner/repo-39") {
+		t.Errorf("last row not drawn:\n%s", got)
 	}
 }

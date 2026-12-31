@@ -1,0 +1,24 @@
+  / Search gists                                                    3    All
+
+  Gist                                                   Visibility   Updated ▾
+────────────────────────────────────────────────────────────────────────────────
+  alpha.go                                                               2h ago
+  huge.txt                                               Secret          2d ago
+  run.sh                                                                 3d ago
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+First multi-file gist
+Public  2 files  184 B
+
+ Open   Copy URL   Edit
+
+────────────────────────────────────────────────────────────────────────────────
+alpha.go ──────────────────────────────────────────────────────────────────────┃
+package main
+
+func main() {
+  enter open   / search   f filter   space select   ? help

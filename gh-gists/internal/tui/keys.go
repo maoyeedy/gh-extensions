@@ -38,29 +38,17 @@ var keys = keyMap{
 	Select:  tuikit.NewBinding([]string{"space"}, "space", "select", "select gist (bulk)"),
 	Filter:  tuikit.NewBinding([]string{"f"}, "f", "filter", "cycle filter"),
 	Edit:    tuikit.NewBinding([]string{"e"}, "e", "edit", "edit gist in gh"),
-	Open:    tuikit.NewBinding([]string{"enter", "o"}, "enter/o", "open", "open in browser"),
+	Open:    tuikit.NewBinding([]string{"enter", "o"}, "enter", "open", "open in browser"),
 	CopyURL: tuikit.NewBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy gist url"),
 	Delete:  tuikit.NewBinding([]string{"ctrl+d"}, "ctrl+d", "delete", "delete gist(s)"),
-	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "", "refresh gists"),
-	Help:    tuikit.NewBinding([]string{"?"}, "?", "help", "toggle help"),
+	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "refresh", "refresh gists"),
+	Help:    tuikit.NewBinding([]string{"?"}, "?", "help", "show shortcuts"),
 	Quit:    tuikit.NewBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
 }
 
-// helpGroups returns the action binding groups for the ? help overlay,
-// omitting navigation keys to keep the overlay scannable.
 func (k keyMap) helpGroups() []tuikit.HelpGroup {
 	return []tuikit.HelpGroup{
-		{
-			Title: "Global",
-			Bindings: []tuikit.Binding{
-				k.Search, k.Filter, k.Refresh, k.Help, k.Quit,
-			},
-		},
-		{
-			Title: "Gist",
-			Bindings: []tuikit.Binding{
-				k.Open, k.CopyURL, k.Edit, k.Select, k.Delete, k.Back,
-			},
-		},
+		{Title: "Global", Bindings: []tuikit.Binding{k.Search, k.Filter, k.Refresh, k.Help, k.Quit}},
+		{Title: "Gist", Bindings: []tuikit.Binding{k.Open, k.CopyURL, k.Edit, k.Select, k.Delete, k.Back}},
 	}
 }

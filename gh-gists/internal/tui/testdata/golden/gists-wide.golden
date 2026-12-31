@@ -1,0 +1,30 @@
+  / Search gists                          3    All    │  alpha.go
+                                                      │  First multi-file gist
+  Gist                         Visibility   Updated ▾ │  Public  2 files  184 B
+──────────────────────────────────────────────────────│
+  alpha.go                                     2h ago │   Open   Copy URL   Edit
+  huge.txt                     Secret          2d ago │
+  run.sh                                       3d ago │  ─────────────────────────────────────────────────────────────
+                                                      │  alpha.go ────────────────────────────────────────────────────
+                                                      │  package main
+                                                      │
+                                                      │  func main() {
+                                                      │      println("hi")
+                                                      │  }
+                                                      │
+                                                      │  beta.md ─────────────────────────────────────────────────────
+                                                      │  # Beta Notes
+                                                      │
+                                                      │  Second file content.
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+  enter open   / search   f filter   space select   ? help

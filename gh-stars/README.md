@@ -3,6 +3,7 @@
 A full-screen terminal UI for browsing your GitHub Star Lists and removing repos from them.
 
 ![gh stars screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot.png)
+![gh stars in a dark terminal](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot-dark.png)
 
 ## Install
 

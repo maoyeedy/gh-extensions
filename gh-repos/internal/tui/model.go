@@ -5,12 +5,17 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/spinner"
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/app"
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/githubapi"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+	"github.com/maoyeedy/gh-extensions/internal/ui"
+	"github.com/maoyeedy/gh-extensions/internal/wheel"
 )
 
 type pane int
@@ -20,71 +25,99 @@ const (
 	paneDetail
 )
 
+type modelConfig struct {
+	colors ui.Colors
+	tick   func(time.Duration, func(time.Time) tea.Msg) tea.Cmd
+	now    func() time.Time
+}
+
 type model struct {
 	ctx  context.Context
 	app  *app.RepoService
 	opts Options
+	cfg  modelConfig
+
+	theme ui.Theme
+	w, h  int
+	focus pane
+	hover string
+	modal *modal
+	input textinput.Model
+	spin  spinner.Model
 
 	repos         []domain.RepoRow
 	filtered      []domain.RepoRow
 	listCursor    int
 	listOffset    int
-	activePane    pane
+	previewOffset int
 	sortKey       sortKey
+	sortDesc      bool
 	filterMode    app.FilterMode
 	detailCache   map[string]domain.RepoDetail
 	detailLoading map[string]bool
 	detailErr     map[string]error
-	previewOffset int
-
-	searchActive bool
-	searchQuery  string
-	modal        *modal
+	reqSeq        int
+	listSeq       int
+	detailSeq     map[string]int
 
 	loading      bool
+	opening      bool
 	err          error
 	statusMsg    string
 	statusIsErr  bool
 	statusExpiry time.Time
 	statusSeq    int
 
-	width        int
-	height       int
-	spinnerFrame int
-	spinnerTag   int
-	noColor      bool
+	lastClick struct {
+		zone string
+		at   time.Time
+	}
 }
 
 func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	repoSvc := app.NewRepoService(svc)
-	if opts.Tick == nil {
-		opts.Tick = tea.Tick
+	cfg := modelConfig{colors: opts.Colors, now: opts.Now, tick: opts.Tick}
+	if cfg.tick == nil {
+		cfg.tick = tea.Tick
 	}
-	return model{
+	if cfg.now == nil {
+		cfg.now = time.Now
+	}
+	if opts.WheelLines == 0 {
+		opts.WheelLines = wheel.DefaultLines
+	}
+	m := model{
 		ctx:           ctx,
-		app:           repoSvc,
+		app:           app.NewRepoService(svc),
 		opts:          opts,
+		cfg:           cfg,
+		input:         ui.NewInput("Search repositories"),
+		spin:          spinner.New(spinner.WithSpinner(spinner.Line)),
 		detailCache:   make(map[string]domain.RepoDetail),
 		detailLoading: make(map[string]bool),
 		detailErr:     make(map[string]error),
+		reqSeq:        1,
+		listSeq:       1,
+		detailSeq:     make(map[string]int),
+		sortDesc:      true,
 		loading:       true,
-		noColor:       opts.NoColor,
 	}
+	m.applyTheme()
+	return m
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(tuikit.SpinnerStart(m.spinnerTag), m.loadReposCmd())
+	return tea.Batch(m.cfg.colors.Ask(), m.spin.Tick, m.loadReposCmdAt(m.listSeq))
 }
 
-func (m model) now() time.Time {
-	if m.opts.Now != nil {
-		return m.opts.Now()
-	}
-	return time.Now()
+func (m *model) applyTheme() {
+	m.theme = m.cfg.colors.Theme()
+	m.theme.StyleInput(&m.input)
 }
+
+func (m model) now() time.Time { return m.cfg.now() }
 
 func (m model) focusedRepo() (domain.RepoRow, bool) {
 	if len(m.filtered) == 0 || m.listCursor < 0 || m.listCursor >= len(m.filtered) {
@@ -98,89 +131,53 @@ func (m model) focusedDetail() (domain.RepoDetail, bool) {
 	if !ok {
 		return domain.RepoDetail{}, false
 	}
-	detail, cached := m.detailCache[r.FullName]
-	return detail, cached
+	d, ok := m.detailCache[r.FullName]
+	return d, ok
 }
 
 func (m *model) applyFilterAndSort() {
-	prevFullName := ""
+	prev := ""
 	if r, ok := m.focusedRepo(); ok {
-		prevFullName = r.FullName
+		prev = r.FullName
 	}
-	filtered := app.FilterRepos(m.repos, m.filterMode, m.searchQuery)
+	filtered := app.FilterRepos(m.repos, m.filterMode, m.input.Value())
 	out := make([]domain.RepoRow, len(filtered))
 	copy(out, filtered)
-	sortRepos(out, m.sortKey)
+	sortRepos(out, m.sortKey, m.sortDesc)
 	m.filtered = out
-
 	if len(m.filtered) == 0 {
-		m.listCursor = 0
-		m.listOffset = 0
-		m.previewOffset = 0
+		m.listCursor, m.listOffset, m.previewOffset = 0, 0, 0
 		return
 	}
-	if prevFullName != "" {
+	found := -1
+	if prev != "" {
 		for i, r := range m.filtered {
-			if r.FullName == prevFullName {
-				m.listCursor = i
-				m.ensureListCursorVisible()
-				return
+			if r.FullName == prev {
+				found = i
+				break
 			}
 		}
 	}
-	m.listCursor = max(min(m.listCursor, len(m.filtered)-1), 0)
-	m.previewOffset = 0
-	m.ensureListCursorVisible()
-}
-
-func (m *model) clampCursor() {
-	if len(m.filtered) == 0 {
-		m.listCursor = 0
-		m.listOffset = 0
+	if found >= 0 {
+		if m.listCursor != found {
+			m.previewOffset = 0
+		}
+		m.listCursor = found
+		m.fit()
 		return
 	}
-	if m.listCursor >= len(m.filtered) {
-		m.listCursor = len(m.filtered) - 1
-	}
-	if m.listCursor < 0 {
-		m.listCursor = 0
-	}
-	m.ensureListCursorVisible()
+	m.listCursor = max(min(m.listCursor, len(m.filtered)-1), 0)
+	m.previewOffset = 0
+	m.fit()
 }
 
-func (m model) listBodyHeight() int {
-	if m.height <= 0 {
-		return 10
-	}
-	// header(1) + footer(1) + pane title(1) + pane separator/search bar(1)
-	return max(1, m.height-4)
-}
-
-func (m model) previewBodyHeight() int {
-	if m.height <= 0 {
-		return 10
-	}
-	// header(1) + footer(1) + title(1) + rule(1) + meta(1) + desc(1)
-	return max(1, m.height-6)
-}
-
-func cleanSingleLine(s string) string {
-	if s == "" {
-		return ""
-	}
-	return strings.TrimSpace(strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(s))
-}
-
-func (m *model) ensureListCursorVisible() {
-	vis := m.listBodyHeight()
-	if m.listCursor < m.listOffset {
-		m.listOffset = m.listCursor
-	}
-	if m.listCursor >= m.listOffset+vis {
-		m.listOffset = m.listCursor - vis + 1
-	}
-	if m.listOffset < 0 {
-		m.listOffset = 0
+func (m *model) fit() {
+	lay := m.layout()
+	if len(m.filtered) == 0 {
+		m.listCursor, m.listOffset = 0, 0
+	} else {
+		m.listCursor = max(0, min(m.listCursor, len(m.filtered)-1))
+		m.listOffset = clampInt(m.listOffset, max(0, m.listCursor-lay.rows+1), m.listCursor)
 	}
 }
 
@@ -188,27 +185,24 @@ func (m model) anySpinnerActive() bool {
 	if m.loading {
 		return true
 	}
-	for _, loading := range m.detailLoading {
-		if loading {
+	for _, v := range m.detailLoading {
+		if v {
 			return true
 		}
 	}
 	return false
 }
 
-func (m *model) restartSpinner() tea.Cmd {
-	m.spinnerTag++
-	return tuikit.SpinnerStart(m.spinnerTag)
-}
-
 func (m *model) setStatus(msg string, isErr bool) tea.Cmd {
 	m.statusMsg = msg
 	m.statusIsErr = isErr
-	duration := tuikit.ToastDuration(isErr)
-	m.statusExpiry = m.now().Add(duration)
+	d := tuikit.ToastDuration(isErr)
+	m.statusExpiry = m.now().Add(d)
 	m.statusSeq++
 	seq := m.statusSeq
-	return m.opts.Tick(duration, func(time.Time) tea.Msg {
-		return statusExpiredMsg{seq: seq}
-	})
+	return m.cfg.tick(d, func(time.Time) tea.Msg { return statusExpiredMsg{seq: seq} })
+}
+
+func cleanSingleLine(s string) string {
+	return strings.TrimSpace(ansi.Strip(strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(s)))
 }

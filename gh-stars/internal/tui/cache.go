@@ -87,7 +87,8 @@ func (p *preloader) schedulePreload(ctx context.Context, svc githubapi.Service) 
 		}
 		listID := p.queue[0]
 		p.queue = p.queue[1:]
-		if e := p.cache[listID]; e != nil && e.state != repoCacheIdle {
+		if e := p.cache[listID]; e != nil &&
+			(e.state == repoCacheLoading || e.state == repoCacheLoaded) {
 			continue
 		}
 		loadCtx, cancel := context.WithCancel(ctx)
@@ -201,10 +202,7 @@ func (m *model) focusList(idx int) tea.Cmd {
 	case e != nil && e.state == repoCacheLoading:
 		m.displayedRepos = nil
 		return nil
-	case e != nil && e.state == repoCacheError:
-		m.displayedRepos = nil
-		return nil
-	default: // repoCacheIdle or absent: promote and start
+	default: // idle, absent, or error: promote and try again
 		// Cancel in-flight loads for non-focused lists to free concurrency slots.
 		for id, cancel := range m.preloader.preloadCancels {
 			if id != list.ID {
@@ -281,7 +279,10 @@ func (m model) currentRepos() []domain.Repository {
 	if e == nil || e.state != repoCacheLoaded {
 		return nil
 	}
-	return e.repos
+	if m.focusedList == nil {
+		return e.repos
+	}
+	return m.filterHiddenRepos(m.focusedList.ID, e.repos, m.now())
 }
 
 // anyPending reports whether any async work is in progress.

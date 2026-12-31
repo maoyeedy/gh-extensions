@@ -21,7 +21,7 @@ func TestStatusToastSetAndExpire(t *testing.T) {
 	if m2.statusMsg == "" {
 		t.Error("statusMsg should be set after mutationDoneMsg success")
 	}
-	if want := fixedTestNow().Add(2 * time.Second); !m2.statusExpiry.Equal(want) {
+	if want := fixedTestNow().Add(3 * time.Second); !m2.statusExpiry.Equal(want) {
 		t.Errorf("statusExpiry = %v, want %v", m2.statusExpiry, want)
 	}
 
@@ -41,7 +41,7 @@ func TestBulkDoneToastExpiryScalesWithFailures(t *testing.T) {
 
 	// No failures -> 2s toast.
 	m2 := updateWithMsg(m, bulkDoneMsg{verb: "added", succeeded: 2, failed: 0})
-	if want := fixedTestNow().Add(2 * time.Second); !m2.statusExpiry.Equal(want) {
+	if want := fixedTestNow().Add(3 * time.Second); !m2.statusExpiry.Equal(want) {
 		t.Errorf("no-failure expiry = %v, want %v", m2.statusExpiry, want)
 	}
 
@@ -50,7 +50,7 @@ func TestBulkDoneToastExpiryScalesWithFailures(t *testing.T) {
 		m2,
 		bulkDoneMsg{verb: "removed", succeeded: 1, failed: 1, failedNWOs: []string{"owner/repo"}},
 	)
-	if want := fixedTestNow().Add(4 * time.Second); !m3.statusExpiry.Equal(want) {
+	if want := fixedTestNow().Add(8 * time.Second); !m3.statusExpiry.Equal(want) {
 		t.Errorf("failure expiry = %v, want %v", m3.statusExpiry, want)
 	}
 	if !m3.statusExpiry.After(m2.statusExpiry) {
@@ -70,7 +70,7 @@ func TestStatusToastDurations(t *testing.T) {
 
 	ok := m
 	ok.setStatus("Copied repo URL.", false)
-	if want := fixedTestNow().Add(2 * time.Second); !ok.statusExpiry.Equal(want) {
+	if want := fixedTestNow().Add(3 * time.Second); !ok.statusExpiry.Equal(want) {
 		t.Errorf("toast expiry = %v, want %v", ok.statusExpiry, want)
 	}
 	if ok.statusIsErr {
@@ -79,7 +79,7 @@ func TestStatusToastDurations(t *testing.T) {
 
 	bad := m
 	bad.setStatus("Copy failed.", true)
-	if want := fixedTestNow().Add(4 * time.Second); !bad.statusExpiry.Equal(want) {
+	if want := fixedTestNow().Add(8 * time.Second); !bad.statusExpiry.Equal(want) {
 		t.Errorf("error expiry = %v, want %v", bad.statusExpiry, want)
 	}
 	if !bad.statusIsErr {
@@ -103,7 +103,7 @@ func TestStatusClearSchedulesContractDurations(t *testing.T) {
 				m.setStatus("Copied repo URL.", false)
 				return m
 			},
-			want: 2 * time.Second,
+			want: 3 * time.Second,
 		},
 		{
 			name: "bulk mutation with failures",
@@ -115,7 +115,7 @@ func TestStatusClearSchedulesContractDurations(t *testing.T) {
 					failedNWOs: []string{"owner/repo"},
 				})
 			},
-			want: 4 * time.Second,
+			want: 8 * time.Second,
 		},
 	}
 	for _, tt := range tests {

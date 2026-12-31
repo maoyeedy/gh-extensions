@@ -21,9 +21,11 @@ func newRemoveRepoModal(ctx context.Context, svc githubapi.Service,
 		body: fmt.Sprintf("Remove %s from %q?", repo.NameWithOwner, fromListName),
 		ctx:  ctx,
 		svc:  svc,
+		repo: repo,
+		list: domain.StarList{ID: fromListID, Name: fromListName},
 	}
 	mo.onConfirm = func(m *modal) tea.Cmd {
-		return removeRepoFromListCmd(ctx, svc, repo.NameWithOwner, fromListID)
+		return removeRepoFromListCmd(ctx, svc, m.repo.NameWithOwner, m.list.ID)
 	}
 	return mo
 }

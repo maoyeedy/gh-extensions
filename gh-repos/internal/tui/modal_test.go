@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/app"
+	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
 )
 
 func TestRepoDetailsModalDispatch(t *testing.T) {
@@ -12,76 +13,62 @@ func TestRepoDetailsModalDispatch(t *testing.T) {
 
 	t.Run("p opens from both panes, esc and p close, ? still opens help", func(t *testing.T) {
 		t.Parallel()
-
 		m := newLoadedModel(t, sampleRepoService(), 100, 24)
 		m = updateWithMsg(t, m, keyMsg("p"))
 		if m.modal == nil || m.modal.kind != modalRepoDetail {
-			t.Fatalf("p from list: modal = %v, want modalRepoDetail", m.modal)
+			t.Fatalf("p from list: modal = %v", m.modal)
 		}
-		if got := m.modal.repo.FullName; got != "alice/alpha-cli" {
-			t.Fatalf("modal repo = %q, want %q", got, "alice/alpha-cli")
+		if m.modal.repo.FullName != "alice/alpha-cli" {
+			t.Fatalf("modal repo = %q", m.modal.repo.FullName)
 		}
 		m = updateWithMsg(t, m, keyMsg("esc"))
 		if m.modal != nil {
-			t.Fatal("esc should close the details modal")
+			t.Fatal("esc should close")
 		}
-
 		m = updateWithMsg(t, m, keyMsg("right"))
 		m = updateWithMsg(t, m, keyMsg("p"))
 		if m.modal == nil || m.modal.kind != modalRepoDetail {
-			t.Fatalf("p from preview: modal = %v, want modalRepoDetail", m.modal)
+			t.Fatalf("p from preview: modal = %v", m.modal)
 		}
 		m = updateWithMsg(t, m, keyMsg("p"))
 		if m.modal != nil {
-			t.Fatal("p should close the details modal")
+			t.Fatal("p should close")
 		}
-
 		m = updateWithMsg(t, m, keyMsg("?"))
 		if m.modal == nil || m.modal.kind != modalHelp {
-			t.Fatalf("? after closing details: modal = %v, want modalHelp", m.modal)
+			t.Fatalf("? modal = %v", m.modal)
 		}
 	})
 
 	t.Run("open modal swallows pane keys", func(t *testing.T) {
 		t.Parallel()
-
 		var opened []string
 		m := newLoadedModel(t, sampleRepoService(), 100, 24, func(o *Options) {
-			o.OpenBrowser = func(u string) error {
-				opened = append(opened, u)
-				return nil
-			}
+			o.OpenBrowser = func(u string) error { opened = append(opened, u); return nil }
 		})
 		m = updateWithMsg(t, m, keyMsg("p"))
 		for _, k := range []string{"o", "enter", "/", "f", "s", "?"} {
 			m = updateWithMsg(t, m, keyMsg(k))
 		}
 		if m.modal == nil || m.modal.kind != modalRepoDetail {
-			t.Fatalf("swallowed keys replaced or closed the modal: %v", m.modal)
+			t.Fatalf("swallowed keys closed the modal: %v", m.modal)
 		}
 		if len(opened) != 0 {
-			t.Fatalf("browser opened from inside the modal: %v", opened)
+			t.Fatalf("browser opened from inside modal: %v", opened)
 		}
-		if m.searchActive {
-			t.Fatal("/ started a search while the modal was open")
-		}
-		if m.filterMode != app.FilterAll {
-			t.Fatalf("f cycled the filter while the modal was open: %v", m.filterMode)
-		}
-		if m.sortKey != sortPushed {
-			t.Fatalf("s cycled the sort while the modal was open: %v", m.sortKey)
+		if m.searchActive() || m.filterMode != app.FilterAll || m.sortKey != sortPushed {
+			t.Fatalf("modal leaked keys: search=%v filter=%v sort=%v", m.searchActive(), m.filterMode, m.sortKey)
 		}
 	})
 
 	t.Run("p without a focused repo is a no-op", func(t *testing.T) {
 		t.Parallel()
-
 		m := newLoadedModel(t, sampleRepoService(), 100, 24)
 		m = updateWithMsg(t, m, keyMsg("/"))
 		m = updateWithMsg(t, m, keyMsg("z"))
 		m = updateWithMsg(t, m, keyMsg("enter"))
 		if len(m.filtered) != 0 {
-			t.Fatalf("filtered = %d rows, want 0", len(m.filtered))
+			t.Fatalf("filtered = %d", len(m.filtered))
 		}
 		m = updateWithMsg(t, m, keyMsg("p"))
 		if m.modal != nil {
@@ -95,38 +82,60 @@ func TestRepoDetailsModalView(t *testing.T) {
 
 	m := newLoadedModel(t, sampleRepoService(), 100, 24)
 	m = updateWithMsg(t, m, keyMsg("p"))
-	mo := m.modal
-	mo.height = 24
-	mo.width = 60
-	view := stripANSI(mo.view(fixedTestNow()))
-
+	view := stripFrame(m.View().Content)
 	for _, want := range []string{
-		"Repo Details",
+		"Repository details",
 		"alice/alpha-cli",
-		"public",
 		"https://github.com/alice/alpha-cli",
-		"120 *  Go",
+		"Visibility  Public",
+		"Stars  120",
+		"Forks  0",
+		"Issues  0",
+		"Language  Go",
+		"License  MIT",
+		"Topics  cli, go",
+		"Updated  3h ago",
 		"Fast CLI tool",
-		"Forks:",
-		"Issues:",
-		"Branch:",
-		"Topics: cli, go",
-		"Homepage:",
-		"Created: -",
-		"Updated: 3h ago",
-		"esc/p close",
+		"p/esc  close",
 	} {
 		if !strings.Contains(view, want) {
 			t.Errorf("details view missing %q:\n%s", want, view)
 		}
 	}
+}
 
-	mo.height = 12
-	view = stripANSI(mo.view(fixedTestNow()))
-	if !strings.Contains(view, "esc/p close") {
-		t.Fatalf("hint line must survive a short terminal:\n%s", view)
+func TestRepoDetailsMarksAndEmptyDescription(t *testing.T) {
+	t.Parallel()
+
+	svc := &fakeTUIService{repos: []domain.RepoRow{{
+		ID: 1, Owner: "alice", Name: "marked", FullName: "alice/marked",
+		Visibility: "public", Fork: true, Archived: true, Template: true,
+		StargazerCount: 2, HTMLURL: "https://github.com/alice/marked",
+	}}, details: map[string]domain.RepoDetail{}}
+	m := newLoadedModel(t, svc, 100, 24)
+	m = updateWithMsg(t, m, keyMsg("p"))
+	view := stripFrame(m.View().Content)
+	for _, want := range []string{"(no description)", "fork", "archived", "template"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("details dialog missing %q:\n%s", want, view)
+		}
 	}
-	if !strings.Contains(view, "alice/alpha-cli") {
-		t.Fatalf("subject line must survive a short terminal:\n%s", view)
+}
+
+func TestRepoDetailsDialogFitsShortTerminal(t *testing.T) {
+	t.Parallel()
+
+	svc := &fakeTUIService{repos: []domain.RepoRow{{
+		ID: 1, Owner: "alice", Name: "full", FullName: "alice/full", Description: "d",
+		Visibility: "public", Fork: true, Archived: true, Template: true,
+		Language: "Go", License: "MIT", DefaultBranch: "main", Homepage: "https://example.com",
+		Topics: []string{"a", "b"}, HTMLURL: "https://github.com/alice/full",
+		StargazerCount: 1, ForkCount: 2, OpenIssuesCount: 3,
+	}}, details: map[string]domain.RepoDetail{}}
+	m := newLoadedModel(t, svc, 100, 20)
+	m = updateWithMsg(t, m, keyMsg("p"))
+	view := stripFrame(m.View().Content)
+	if !strings.Contains(view, "alice/full") || !strings.Contains(view, "p/esc  close") {
+		t.Errorf("short dialog lost subject or close hint:\n%s", view)
 	}
 }

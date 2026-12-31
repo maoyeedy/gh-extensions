@@ -2,17 +2,35 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
 )
 
-func (m model) loadGistsCmd() tea.Cmd {
+// nextReq numbers every request so an older answer can be dropped.
+func (m *model) nextReq() int {
+	m.reqSeq++
+	return m.reqSeq
+}
+
+func (m model) loadGistsCmdAt(seq int) tea.Cmd {
 	return func() tea.Msg {
 		gists, err := m.app.ListGists(m.ctx)
-		return gistsLoadedMsg{gists: gists, err: err}
+		return gistsLoadedMsg{seq: seq, gists: gists, err: err}
 	}
 }
+
+func (m *model) startListLoad() tea.Cmd {
+	seq := m.nextReq()
+	m.listSeq = seq
+	return m.loadGistsCmdAt(seq)
+}
+
+func (m *model) loadGistsCmd() tea.Cmd { return m.startListLoad() }
 
 func (m *model) ensureFocusedDetailCmd() tea.Cmd {
 	g, ok := m.focusedGist()
@@ -32,17 +50,41 @@ func (m *model) loadDetailCmd(id string) tea.Cmd {
 	return m.loadDetailAfterEditCmd(id, nil)
 }
 
-// loadDetailAfterEditCmd reloads a gist and carries its pre-edit update time,
-// because gh exits 0 whether or not the editor changed anything.
-func (m *model) loadDetailAfterEditCmd(id string, editedFrom *time.Time) tea.Cmd {
+func (m *model) loadDetailAfterEditCmd(id string, edit *editReq) tea.Cmd {
 	m.detailLoading[id] = true
-	return tea.Batch(m.restartSpinner(), func() tea.Msg {
+	seq := m.nextReq()
+	m.detailSeq[id] = seq
+	if edit != nil {
+		edit.seq = seq
+	}
+	return tea.Batch(m.spin.Tick, func() tea.Msg {
 		gist, err := m.app.GetGist(m.ctx, id)
-		return gistDetailLoadedMsg{id: id, gist: gist, err: err, editedFrom: editedFrom}
+		return gistDetailLoadedMsg{seq: seq, id: id, gist: gist, err: err, edit: edit}
 	})
 }
 
-// knownUpdatedAt is the newest update time already loaded for a gist.
+// gistContent fingerprints what an edit can change, leaving timestamps out so
+// a write shown in the same second still counts.
+func gistContent(g domain.GistRow) string {
+	var b strings.Builder
+	b.WriteString(g.Description)
+	b.WriteByte(0)
+	b.WriteString(strconv.FormatBool(g.Public))
+	for _, f := range g.Files {
+		b.WriteByte(0)
+		b.WriteString(f.Filename)
+		b.WriteByte(1)
+		b.WriteString(f.Language)
+		b.WriteByte(1)
+		b.WriteString(strconv.FormatBool(f.Truncated))
+		b.WriteByte(1)
+		b.WriteString(strconv.FormatInt(f.Size, 10))
+		b.WriteByte(1)
+		b.WriteString(f.Content)
+	}
+	return b.String()
+}
+
 func (m model) knownUpdatedAt(id string) time.Time {
 	at := m.detailCache[id].UpdatedAt
 	for _, g := range m.gists {
@@ -58,16 +100,21 @@ func (m model) triggerRefresh() (tea.Model, tea.Cmd) {
 	clear(m.detailCache)
 	clear(m.detailLoading)
 	clear(m.detailErr)
+	clear(m.detailSeq)
 	m.invalidatePreviewLines()
 	m.loading = true
 	m.err = nil
-	return m, tea.Batch(m.restartSpinner(), m.loadGistsCmd())
+	listCmd := m.startListLoad()
+	return m, tea.Batch(m.spin.Tick, listCmd)
 }
 
 func (m model) triggerCopyURL() (tea.Model, tea.Cmd) {
 	g, ok := m.focusedGist()
-	if !ok || g.HTMLURL == "" {
-		return m, nil
+	if !ok {
+		return m, m.setStatus("No gist selected.", true)
+	}
+	if g.HTMLURL == "" {
+		return m, m.setStatus("This gist has no URL.", true)
 	}
 	if m.opts.CopyClipboard == nil {
 		return m, m.setStatus("clipboard is not configured", true)
@@ -80,28 +127,33 @@ func (m model) triggerCopyURL() (tea.Model, tea.Cmd) {
 
 func (m model) triggerOpenBrowser() (tea.Model, tea.Cmd) {
 	g, ok := m.focusedGist()
-	if !ok || g.HTMLURL == "" {
-		return m, nil
+	if !ok {
+		return m, m.setStatus("No gist selected.", true)
+	}
+	if m.opening {
+		return m, m.setStatus("The browser is already opening.", false)
+	}
+	if g.HTMLURL == "" {
+		return m, m.setStatus("This gist has no URL.", true)
 	}
 	if m.opts.OpenBrowser == nil {
 		return m, m.setStatus("browser launcher is not configured", true)
 	}
-	openFn := m.opts.OpenBrowser
-	url := g.HTMLURL
-	return m, func() tea.Msg {
-		return openBrowserDoneMsg{err: openFn(url)}
-	}
+	fn, url := m.opts.OpenBrowser, g.HTMLURL
+	m.opening = true
+	return m, tea.Batch(m.setStatus("Opening in browser...", false), func() tea.Msg {
+		return openBrowserDoneMsg{err: fn(url)}
+	})
 }
 
 func (m model) triggerEdit() (tea.Model, tea.Cmd) {
 	g, ok := m.focusedGist()
 	if !ok {
-		return m, nil
+		return m, m.setStatus("No gist selected.", true)
 	}
 	if len(g.Files) == 0 {
-		return m, nil
+		return m, m.setStatus("This gist has no files to edit.", true)
 	}
-	// One file: edit it directly. Several: let gh prompt for which one.
 	filename := ""
 	if len(g.Files) == 1 {
 		filename = g.Files[0].Filename
@@ -114,6 +166,9 @@ func (m model) triggerEdit() (tea.Model, tea.Cmd) {
 }
 
 func (m model) triggerDeletePrompt() (tea.Model, tea.Cmd) {
+	if m.deleting {
+		return m, m.setStatus("A delete is already running.", true)
+	}
 	if len(m.selected) > 0 {
 		ids := m.selectedIDsInOrder()
 		m.modal = newDeleteConfirmModal(ids, "", true, m.hiddenSelectedCount())
@@ -121,7 +176,7 @@ func (m model) triggerDeletePrompt() (tea.Model, tea.Cmd) {
 	}
 	g, ok := m.focusedGist()
 	if !ok {
-		return m, nil
+		return m, m.setStatus("No gist selected.", true)
 	}
 	m.modal = newDeleteConfirmModal([]string{g.ID}, g.DisplayTitle(), false, 0)
 	return m, nil
@@ -131,8 +186,11 @@ func (m model) executeDelete(ids []string, bulk bool) (tea.Model, tea.Cmd) {
 	if len(ids) == 0 {
 		return m, nil
 	}
+	if m.deleting {
+		return m, m.setStatus("A delete is already running.", true)
+	}
 	m.deleting = true
-	return m, tea.Batch(m.restartSpinner(), func() tea.Msg {
+	return m, tea.Batch(m.spin.Tick, func() tea.Msg {
 		if !bulk && len(ids) == 1 {
 			if err := m.app.DeleteGist(m.ctx, ids[0]); err != nil {
 				return deleteDoneMsg{failed: map[string]error{ids[0]: err}}

@@ -19,5 +19,7 @@ func (m model) handleRefresh() (tea.Model, tea.Cmd) {
 	m.listOffset = 0
 	m.repoCursor = 0
 	m.repoOffset = 0
-	return m, loadListsCmd(m.ctx, m.svc)
+	(&m).pruneHidden(m.now())
+	m.listsGen++
+	return m, loadListsCmd(m.ctx, m.svc, m.listsGen)
 }

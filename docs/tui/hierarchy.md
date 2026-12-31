@@ -1,26 +1,26 @@
 # TUI Mode Hierarchy and Statecharts
 
-Shared pane/focus/search/modal hierarchy for `gh-gists`, `gh-repos`, and `gh-stars`, written as statecharts instead of left to manual testing. `docs/tui/layout.md` owns how the frame looks, `docs/tui/interaction.md` owns how keys behave, and this doc owns which modes exist, how they stack, and how they hand off; `just tuimap` fails when the statecharts drift from the code they describe.
+Shared pane/focus/search/dialog hierarchy for `gh-gists`, `gh-repos`, and `gh-stars`, written as statecharts instead of left to manual testing. The look and layout contract is `reference/design.md` in the farm; `docs/tui/layout.md` records app specifics, `docs/tui/interaction.md` how keys behave, and this doc which modes exist, how they stack, and how they hand off. `just tuimap` fails when the statecharts drift from the code they describe.
 
 ## Hierarchy: who wins
 
 Input precedence, first match handles the key (verified per `Update` in all three extensions):
 
 1. quit (`ctrl+q`/`ctrl+c`) -- quits from every mode, checked before modal routing.
-2. modal -- one modal pointer, no stack; an open modal swallows every other key and mouse event.
-3. search -- an active search bar swallows printable input in its pane; only navigation passes through (`up`/`down` in `gh-gists`/`gh-repos`, plus `pgup`/`pgdown`/`home`/`end` in `gh-stars`).
+2. dialog -- one modal pointer, no stack; an open dialog swallows keys and mouse.
+3. field -- while `/` search is active the text field takes printable input and the real cursor; only navigation passes through (`up`/`down`, and paging/home/end where listed).
 4. pane keys -- bindings dispatched to the focused pane; bindings without a pane guard act from both panes on the focused item.
 
-Display precedence, later layers cover earlier ones: frame (header/body/footer) -> panes (two at `>= 72` cols, focused pane alone below) -> search bar (replaces the pane's rule row in place) -> modal box (opaque, clears cells behind it) -> floor notice (below `40x20`, checked before everything).
+Display precedence, later layers cover earlier ones: frame (field, header, rule, panes, footer) -> panes (two panes from 72 columns, focused pane alone below) -> dialog (receded screen behind a single outline) -> floor notice (below 40x20, checked first).
 
-Mode inventory per extension: two pane states (the pane constants), zero or one active search state per searchable pane, and the modal states (the `modalKind` constants). Focus never changes while a modal is open; `esc` unwinds one layer in the order `docs/tui/interaction.md` defines.
+Mode inventory per extension: two pane states (`paneList`, `paneDetail`), zero or one active search state per searchable pane, and the modal states (`modalKind` constants; `gh-stars` keeps its `modalNone` zero sentinel). Focus never changes while a dialog is open; `esc` unwinds one layer in the order `docs/tui/interaction.md` defines.
 
 ## Statechart conventions (the grammar `just tuimap` enforces)
 
 - Each extension has a `## gh-<name>` section below holding exactly one legend table and one mermaid `stateDiagram-v2` block; the section's code is `<name>/internal/tui`. A `gh-<name>` keymap without its section fails the check.
 - The diagram uses a strict ASCII subset of `stateDiagram-v2` so GitHub always renders it: `direction LR`, the document-level start `[*] --> app`, `state <id> {` ... `}`, the internal start `[*] --> <state>`, `<src> --> <dst> : <label>`, `<state> --> [*] : <label>`, and `%%` comment lines. Anything else fails the check.
 - Leaf state ids are Go identifiers: pane constants (`paneList`, `paneDetail`), `modalKind` constants except the zero value (`modalHelp`, ...), or the model's `*SearchActive` fields minus the `Active` suffix (`searchActive` -> `search`, `listSearchActive` -> `listSearch`). One optional composite (conventionally `app`) groups a diagram's states and carries the document-level start plus the global quit edge `app --> [*]`; it is exempt from the legend.
-- Transition labels start with the binding's `helpKey` from `keys.go` (the second `tuikit.NewBinding` argument, for example `up/k`, `enter/o`, `ctrl+d`). Edges leaving a `modal*` state may instead start with `y`, `n`, `n/esc`, or `enter` (modal answers and detail-modal actions), and edges leaving a search state with `enter` (the search editor commits on raw enter): those keys are handled by their own handlers, not keymap bindings, and their grammar lives in `docs/tui/modals.md` and `docs/tui/interaction.md`. Any other first token fails the check.
+- Transition labels start with the binding's `helpKey` from `keys.go` (the second `tuikit.NewBinding` argument, for example `up/k`, `enter`, `ctrl+d`). Edges leaving a `modal*` state may instead start with `y`, `n`, `n/esc`, or `enter` (modal answers and detail-modal actions), and edges leaving a search state with `enter` (the search editor commits on raw enter): those keys are handled by their own handlers, not keymap bindings, and their grammar lives in `docs/tui/modals.md` and `docs/tui/interaction.md`. Any other first token fails the check.
 - The diagram is the mode map, not the key list: draw an edge only where a key changes mode, and never draw a pane's ordinary keys as self-loops. A self-loop is reserved for a state that changes what a key means (a detail modal's `enter` opens the browser, `ctrl+d` on a confirmation runs the mutation). An edge naming a key that no longer exists still fails.
 - Modal exit edges are drawn to every pane state the modal can return to, because a modal returns to the pane that opened it; a modal opened from both panes gets both targets.
 - Legend columns are `State | Go anchor | Meaning`: every anchor identifier must exist in that extension's `internal/tui`, every `new*Modal` constructor must anchor a modal state, and the legend's states must match the diagram's states exactly.
@@ -75,7 +75,7 @@ Left pane: repo list. Right pane: root file tree and metadata of the focused rep
 | paneDetail | paneDetail | focus in the preview; scrolling the root file tree |
 | search | searchActive | typing in the list search bar; focus is forced to the list |
 | modalHelp | newHelpModal | `?` keybindings overlay (no `modalKind` zero sentinel: help is the zero kind) |
-| modalRepoDetail | modalRepoDetail, newRepoDetailModal | `p` repo details: metadata the panes do not carry (URL, forks, issues, branch, topics, homepage, dates) |
+| modalRepoDetail | modalRepoDetail, openRepoDetails | `p` repo details: metadata the panes do not carry (URL, forks, issues, branch, topics, homepage, dates) |
 
 ```mermaid
 stateDiagram-v2

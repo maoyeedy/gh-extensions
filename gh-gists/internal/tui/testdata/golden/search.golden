@@ -1,0 +1,30 @@
+  / beta                             1 of 3    All    │  alpha.go
+                                                      │  First multi-file gist
+  Gist                         Visibility   Updated ▾ │  Public  2 files  184 B
+──────────────────────────────────────────────────────│
+  alpha.go                                     2h ago │   Open   Copy URL   Edit
+                                                      │
+                                                      │  ─────────────────────────────────────────────────────────────
+                                                      │  alpha.go ────────────────────────────────────────────────────
+                                                      │  package main
+                                                      │
+                                                      │  func main() {
+                                                      │      println("hi")
+                                                      │  }
+                                                      │
+                                                      │  beta.md ─────────────────────────────────────────────────────
+                                                      │  # Beta Notes
+                                                      │
+                                                      │  Second file content.
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+  esc clear   enter done   ? help

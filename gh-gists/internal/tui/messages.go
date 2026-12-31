@@ -7,35 +7,41 @@ import (
 )
 
 type gistsLoadedMsg struct {
+	seq   int
 	gists []domain.GistRow
 	err   error
 }
 
+type editReq struct {
+	id          string
+	seq         int
+	from        time.Time
+	hasFrom     bool
+	baseline    string
+	hasBaseline bool
+	tries       int
+}
+
 type gistDetailLoadedMsg struct {
+	seq  int
 	id   string
 	gist domain.GistRow
 	err  error
-	// editedFrom is the gist's update time before an external edit, set only
-	// on the reload that follows one.
-	editedFrom *time.Time
+	edit *editReq
 }
 
-type openBrowserDoneMsg struct {
-	err error
-}
+type editRetryMsg struct{ edit editReq }
 
-type editDoneMsg struct {
-	gistID string
-	err    error
-}
+type (
+	openBrowserDoneMsg struct{ err error }
+	editDoneMsg        struct {
+		gistID string
+		err    error
+	}
+)
 
 type deleteDoneMsg struct {
 	deleted []string
 	failed  map[string]error
 }
-
-// statusExpiredMsg is the timer event for the toast it was scheduled for;
-// a message whose seq is no longer current is stale and ignored.
-type statusExpiredMsg struct {
-	seq int
-}
+type statusExpiredMsg struct{ seq int }

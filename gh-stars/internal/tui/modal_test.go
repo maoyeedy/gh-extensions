@@ -29,15 +29,12 @@ func TestMutationModalStaysOpenWhileSubmitting(t *testing.T) {
 	m.activePane = paneList
 	m.listCursor = 1 // UL_1 (skip virtual Unlisted at index 0)
 
-	// Open delete-list confirmation modal.
 	m = updateWithMsg(m, ctrlKey('d'))
 	if m.modal == nil {
-		t.Fatal("delete modal should be open")
+		t.Fatal("delete dialog should be open")
 	}
 
-	// Confirm with 'y'.
 	m = updateWithMsg(m, keyPress('y'))
-
 	if m.modal == nil {
 		t.Fatal("modal should remain open while submitting")
 	}
@@ -57,10 +54,8 @@ func TestMutationDoneClosesModalAndInvalidatesEntry(t *testing.T) {
 	m := newLoadedModel(t, threeListsSvc())
 	m.focusedList = &m.lists[0]
 
-	// Pre-populate a cache entry to confirm it gets invalidated.
 	m.preloader.cache["UL_1"] = &repoCacheEntry{state: repoCacheLoaded}
 
-	// Open a modal in submitting state.
 	m.modal = &modal{kind: modalConfirmDelete, submitting: true}
 	m.mutationPending = true
 
@@ -80,12 +75,11 @@ func TestMutationDoneClosesModalAndInvalidatesEntry(t *testing.T) {
 	}
 }
 
-// TestMutationErrorKeepsModalOpenWithMessage verifies that a failed mutationDoneMsg
-// keeps the modal open with submitting=false and submitErr set.
+// TestMutationErrorKeepsModalOpenWithMessage verifies that a failed
+// mutationDoneMsg keeps the modal open with submitting=false and submitErr set.
 func TestMutationErrorKeepsModalOpenWithMessage(t *testing.T) {
 	t.Parallel()
-	svc := &fakeService{}
-	m := newTestModel(svc)
+	m := newTestModel(&fakeService{})
 	m.modal = &modal{kind: modalConfirmDelete, submitting: true}
 	m.mutationPending = true
 	someErr := errors.New("network timeout")
@@ -104,4 +98,90 @@ func TestMutationErrorKeepsModalOpenWithMessage(t *testing.T) {
 	if m2.mutationPending {
 		t.Error("mutationPending should be false after error")
 	}
+}
+
+// TestDialogBindsTargetAtOpen: the list and repos are bound when the dialog
+// opens, so changes behind it cannot retarget the mutation.
+func TestDialogBindsTargetAtOpen(t *testing.T) {
+	t.Parallel()
+	newSvc := func() *repoMutationFakeService {
+		svc := &repoMutationFakeService{}
+		svc.lists = []domain.StarList{
+			{ID: "UL_A", Name: "A", RepoCount: 2},
+			{ID: "UL_B", Name: "B", RepoCount: 2},
+		}
+		svc.repos = []domain.Repository{
+			{ID: "R_1", NameWithOwner: "owner/one"},
+			{ID: "R_2", NameWithOwner: "owner/two"},
+		}
+		svc.membershipsResult.repoID = "R_1"
+		svc.membershipsResult.listIDs = []string{"UL_A", "UL_B"}
+		return svc
+	}
+	load := func(t *testing.T, svc *repoMutationFakeService) model {
+		t.Helper()
+		m := newTestModel(svc)
+		m.width, m.height = 120, 30
+		m = updateWithMsg(m, listsLoadedMsg{lists: svc.lists})
+		m = updateWithMsg(m, reposLoadedMsg{
+			repos: svc.repos, listID: "UL_A", gen: m.preloader.generation,
+		})
+		m.activePane = paneDetail
+		return m
+	}
+	behind := func(m model) model {
+		m.focusedList = &m.lists[1]
+		m.listCursor = 2
+		m.displayedRepos = []domain.Repository{{ID: "R_2", NameWithOwner: "owner/two"}}
+		return m
+	}
+
+	t.Run("remove repo", func(t *testing.T) {
+		t.Parallel()
+		svc := newSvc()
+		m := load(t, svc)
+		m = updateWithMsg(m, ctrlKey('d'))
+		if m.modal == nil || m.modal.list.ID != "UL_A" || m.modal.repo.NameWithOwner != "owner/one" {
+			t.Fatalf("modal not bound to UL_A owner/one: %+v", m.modal)
+		}
+		m = behind(m)
+		_, cmd := m.Update(keyPress('y'))
+		if cmd == nil {
+			t.Fatal("y should produce a command")
+		}
+		executeBatch(cmd)
+		if len(svc.updateListsCalls) != 1 {
+			t.Fatalf("update calls = %d, want 1", len(svc.updateListsCalls))
+		}
+		call := svc.updateListsCalls[0]
+		if call.repoID != "R_1" || len(call.listIDs) != 1 || call.listIDs[0] != "UL_B" {
+			t.Fatalf("update call = %+v, want R_1 in [UL_B] (removed from UL_A)", call)
+		}
+	})
+
+	t.Run("bulk remove", func(t *testing.T) {
+		t.Parallel()
+		svc := newSvc()
+		m := load(t, svc)
+		m.selected = map[string]struct{}{"owner/one": {}}
+		m = updateWithMsg(m, ctrlKey('d'))
+		if m.modal == nil || m.modal.list.ID != "UL_A" ||
+			len(m.modal.targets) != 1 || m.modal.targets[0] != "owner/one" {
+			t.Fatalf("modal not bound to UL_A [owner/one]: %+v", m.modal)
+		}
+		m = behind(m)
+		m.selected = map[string]struct{}{"owner/two": {}}
+		_, cmd := m.Update(keyPress('y'))
+		if cmd == nil {
+			t.Fatal("y should produce a command")
+		}
+		executeBatch(cmd)
+		if len(svc.updateListsCalls) != 1 {
+			t.Fatalf("update calls = %d, want 1", len(svc.updateListsCalls))
+		}
+		call := svc.updateListsCalls[0]
+		if call.repoID != "R_1" || len(call.listIDs) != 1 || call.listIDs[0] != "UL_B" {
+			t.Fatalf("update call = %+v, want R_1 in [UL_B] (removed from UL_A)", call)
+		}
+	})
 }

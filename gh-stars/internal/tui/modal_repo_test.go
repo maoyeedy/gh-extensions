@@ -8,27 +8,26 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// TestRemoveRepoConfirmYesNo verifies ctrl+d opens the y/n modal in paneDetail,
-// enter/n/esc do not confirm, and y fires the removal command.
+// TestRemoveRepoConfirmYesNo verifies ctrl+d opens the confirm dialog in
+// paneDetail, enter/n cancel, and y fires the removal command.
 func TestRemoveRepoConfirmYesNo(t *testing.T) {
 	t.Parallel()
 	m := newLoadedModelWithRepos(t, threeListsSvc())
 	m.activePane = paneDetail
 	m.focusedList = &m.lists[0]
 
-	// Open remove modal via ctrl+d.
 	m2 := updateWithMsg(m, ctrlKey('d'))
 	if m2.modal == nil {
-		t.Fatal("remove modal should open on ctrl+d")
+		t.Fatal("remove dialog should open on ctrl+d")
 	}
 	if m2.modal.kind != modalConfirmDelete {
 		t.Errorf("modal.kind = %v, want modalConfirmDelete", m2.modal.kind)
 	}
 
-	// Enter does NOT confirm.
+	// Enter cancels; it does NOT confirm.
 	mEnter := updateWithMsg(m2, specialKey(tea.KeyEnter))
-	if mEnter.modal == nil || mEnter.modal.submitting {
-		t.Error("enter must not confirm y/n remove modal")
+	if mEnter.modal != nil {
+		t.Error("enter should cancel the remove dialog")
 	}
 
 	// 'n' cancels.

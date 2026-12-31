@@ -1,0 +1,30 @@
+  / Search repositories                 3    All      │  alice/alpha-cli
+                                                      │  Fast CLI tool
+  Repository             Visibility  Stars   Pushed ▾ │  Public  Go  MIT  50.0 KB
+──────────────────────────────────────────────────────│
+  alpha-cli                            120     2h ago │   Open   Copy URL
+  beta-vault             Privat┌────────────────────────────────────────────────────────┐
+  gamma-fork                   │  Repository details                                    │─────────────────────────────
+                               │                                                        │
+                               │  alice/alpha-cli                                       │                         34 B
+                               │  Fast CLI tool                                         │                        240 B
+                               │                                                        │
+                               │  Visibility  Public                                    │
+                               │  Stars  120                                            │
+                               │  Forks  0                                              │
+                               │  Issues  0                                             │
+                               │  Language  Go                                          │
+                               │  License  MIT                                          │
+                               │  URL  https://github.com/alice/alpha-cli               │
+                               │  Topics  cli, go                                       │
+                               │  Created  -                                            │
+                               │  Updated  3h ago                                       │
+                               │                                                        │
+                               │                                                        │
+                               │  p/esc  close                                          │
+                               └────────────────────────────────────────────────────────┘
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+  enter open   / search   s sort   f filter   ? help

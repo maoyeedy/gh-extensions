@@ -33,32 +33,21 @@ var keys = keyMap{
 	Home:    tuikit.NewBinding([]string{"home"}, "home", "top", "top"),
 	End:     tuikit.NewBinding([]string{"end"}, "end", "bottom", "bottom"),
 	Back:    tuikit.NewBinding([]string{"esc"}, "esc", "back", "back / clear"),
-	Search:  tuikit.NewBinding([]string{"/"}, "/", "search", "search repos"),
+	Search:  tuikit.NewBinding([]string{"/"}, "/", "search", "search repositories"),
 	Sort:    tuikit.NewBinding([]string{"s"}, "s", "sort", "cycle sort order"),
 	Filter:  tuikit.NewBinding([]string{"f"}, "f", "filter", "cycle filter"),
-	Preview: tuikit.NewBinding([]string{"p"}, "p", "details", "repo details"),
-	Open:    tuikit.NewBinding([]string{"enter", "o"}, "enter/o", "open", "open in browser"),
-	CopyURL: tuikit.NewBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy repo url"),
-	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "", "refresh repos"),
-	Help:    tuikit.NewBinding([]string{"?"}, "?", "help", "toggle help"),
+	Preview: tuikit.NewBinding([]string{"p"}, "p", "details", "repository details"),
+	Open:    tuikit.NewBinding([]string{"enter", "o"}, "enter", "open", "open in browser"),
+	CopyURL: tuikit.NewBinding([]string{"ctrl+y"}, "ctrl+y", "copy", "copy repository url"),
+	Refresh: tuikit.NewBinding([]string{"ctrl+r"}, "ctrl+r", "refresh", "refresh repositories"),
+	Help:    tuikit.NewBinding([]string{"?"}, "?", "help", "show shortcuts"),
 	Quit:    tuikit.NewBinding([]string{"ctrl+q", "ctrl+c"}, "ctrl+q", "quit", "quit"),
 }
 
-// helpGroups returns the action binding groups for the ? help overlay,
-// omitting navigation keys to keep the overlay scannable.
+// helpGroups returns the action binding groups for the ? help dialog.
 func (k keyMap) helpGroups() []tuikit.HelpGroup {
 	return []tuikit.HelpGroup{
-		{
-			Title: "Global",
-			Bindings: []tuikit.Binding{
-				k.Search, k.Sort, k.Filter, k.Preview, k.Refresh, k.Help, k.Quit,
-			},
-		},
-		{
-			Title: "Repo",
-			Bindings: []tuikit.Binding{
-				k.Open, k.CopyURL, k.Back,
-			},
-		},
+		{Title: "Global", Bindings: []tuikit.Binding{k.Search, k.Sort, k.Filter, k.Refresh, k.Help, k.Quit}},
+		{Title: "Repository", Bindings: []tuikit.Binding{k.Open, k.CopyURL, k.Preview, k.Back}},
 	}
 }

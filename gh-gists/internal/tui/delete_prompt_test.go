@@ -8,7 +8,7 @@ import (
 )
 
 // TestDeletePromptKeepsWarning: the confirm states irreversibility at every
-// supported width, however long the title is (docs/tui/modals.md).
+// supported width, however long the title is.
 func TestDeletePromptKeepsWarning(t *testing.T) {
 	t.Parallel()
 	const id = "0123456789abcdef0123456789abcdef"
@@ -21,21 +21,26 @@ func TestDeletePromptKeepsWarning(t *testing.T) {
 		{"100 columns", 100, "a-22-character-name.go", true},
 		{"80 columns", 80, "a-22-character-name.go", true},
 		{"80 columns, long title", 80, strings.Repeat("long-", 30) + ".go", true},
-		{"40 columns", 40, "a-22-character-name.go", false}, // the ID alone is wider than the box
+		{"40 columns", 40, "a-22-character-name.go", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			svc := sampleGistService()
-			svc.gists = []domain.GistRow{{ID: id, Files: []domain.GistFile{{Filename: tt.title}}}}
-			m := newLoadedModel(t, svc, tt.width, 24)
-			m = updateWithMsg(t, m, keyMsg("ctrl+d"))
-			got := stripANSI(m.renderContent())
+			svc := &fakeTUIService{gists: []domain.GistRow{{
+				ID: id, Public: true, FileCount: 1, PrimaryFilename: tt.title,
+				Files: []domain.GistFile{{Filename: tt.title, Size: 10}},
+			}}}
+			f := newFixture(t, svc, tt.width, 24, lightColors)
+			f.keys("ctrl+d")
+			got := stripFrame(f.view())
 			if !strings.Contains(got, "This cannot be undone.") {
 				t.Fatalf("prompt lost the warning:\n%s", got)
 			}
+			if strings.Contains(got, "?") && strings.Contains(got, "("+id+")") && !strings.Contains(got, "("+id+")?") {
+				t.Fatalf("prompt lost the closing question mark:\n%s", got)
+			}
 			if tt.wantID && !strings.Contains(got, "("+id+")?") {
-				t.Fatalf("prompt lost the gist ID:\n%s", got)
+				t.Fatalf("prompt lost the gist ID and ?:\n%s", got)
 			}
 		})
 	}
@@ -48,25 +53,23 @@ func TestBulkDeleteDisclosesHiddenSelection(t *testing.T) {
 	tests := []struct {
 		name  string
 		width int
-		keys  []string
-		want  string // "" means no hidden line
+		keys  string
+		want  string
 	}{
-		{"none hidden", 100, []string{"space"}, ""},
-		{"hidden by search", 100, []string{"space", "/", "r", "u", "n", "enter"}, "1 hidden from view."},
-		{"hidden by filter", 100, []string{"space", "down", "space", "f"}, "1 hidden from view."},
-		{"narrow", 40, []string{"space", "/", "r", "u", "n", "enter"}, "1 hidden from view."},
+		{"none hidden", 100, "space ctrl+d", ""},
+		{"hidden by search", 100, "space / r u n enter ctrl+d", "1 hidden from view."},
+		{"hidden by filter", 100, "space down space f ctrl+d", "1 hidden from view."},
+		{"narrow", 40, "space / r u n enter ctrl+d", "1 hidden from view."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			m := newLoadedModel(t, sampleGistService(), tt.width, 24)
-			for _, k := range append(tt.keys, "ctrl+d") {
-				m = updateWithMsg(t, m, keyMsg(k))
-			}
-			if m.modal == nil {
+			f := newFixture(t, sampleGistService(), tt.width, 24, lightColors)
+			f.keys(tt.keys)
+			if f.m.modal == nil {
 				t.Fatal("ctrl+d should open the confirm modal")
 			}
-			got := stripANSI(m.renderContent())
+			got := stripFrame(f.view())
 			if tt.want == "" && strings.Contains(got, "hidden from view") {
 				t.Fatalf("nothing is hidden, got:\n%s", got)
 			}

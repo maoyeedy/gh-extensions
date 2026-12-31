@@ -160,18 +160,28 @@ func (m model) handleEnter() (tea.Model, tea.Cmd) {
 
 func (m model) openFocusedRepoURL() (tea.Model, tea.Cmd) {
 	if len(m.displayedRepos) == 0 {
-		return m, nil
+		return m, m.setStatus("No repository selected.", true)
+	}
+	if m.opening {
+		return m, m.setStatus("The browser is already opening.", false)
 	}
 	url := m.displayedRepos[m.repoCursor].URL
-	return m, openBrowserCmd(m.openBrowser, url)
+	if url == "" {
+		return m, m.setStatus("This repository has no URL.", true)
+	}
+	if m.openBrowser == nil {
+		return m, m.setStatus("browser launcher is not configured", true)
+	}
+	m.opening = true
+	return m, tea.Batch(m.setStatus("Opening in browser...", false), openBrowserCmd(m.openBrowser, url))
 }
 
 func openBrowserCmd(openBrowser func(string) error, url string) tea.Cmd {
 	return func() tea.Msg {
-		if openBrowser != nil && url != "" {
-			_ = openBrowser(url)
+		if openBrowser == nil || url == "" {
+			return browserDoneMsg{}
 		}
-		return nil
+		return browserDoneMsg{err: openBrowser(url)}
 	}
 }
 

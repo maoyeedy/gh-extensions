@@ -1,36 +1,69 @@
-# Shared TUI Conventions
+# Shared TUI conventions
 
-Applies to `gh-gists`, `gh-repos`, and `gh-stars`: the hand-rolled Bubble Tea v2 / Lip Gloss v2 browsers in this monorepo. Each extension's `internal/tui` and keymap are the implementation; `docs/tui/` is the contract.
+Applies to `gh-gists`, `gh-repos`, and `gh-stars`. `reference/design.md` in the
+farm owns the look, colour roles, layout rules, wording and the traps; this
+directory holds only what is particular to these three extensions.
 
 | Topic | Owns |
 |---|---|
-| [hierarchy.md](hierarchy.md) | Mode hierarchy: input/display precedence, per-extension statecharts with legend-to-code anchors, and the README key-table contract `just tuimap` enforces |
-| [layout.md](layout.md) | Frame, pane geometry, breakpoints/floor, truncation, clutter audit, wording/footer/toasts, ANSI 16-color styles, `NO_COLOR`, highlighting, spinner |
-| [interaction.md](interaction.md) | Keymap, reserved/stolen keys, `esc` unwind order, search/filter/sort, selection, clipboard, `tea.ExecProcess` handoff |
-| [modals.md](modals.md) | Single-modal pointer, sizing/compositing, destructive confirmations, `?` help overlay |
-| [mouse.md](mouse.md) | Cell-motion capture, wheel scrolling (`internal/wheel`), click hit-testing, memoization, synthetic testing |
+| [hierarchy.md](hierarchy.md) | Mode hierarchy, the statecharts, and the README key-table contract `just tuimap` enforces |
+| [layout.md](layout.md) | The three lists, their columns, details, narrow windows, scrolling and preview caching |
+| [interaction.md](interaction.md) | Keys, search, filter and sort cycles, selection, clipboard, edit handoff |
+| [modals.md](modals.md) | Confirm dialogs, detail dialogs and help, and the mutation tiers |
+| [mouse.md](mouse.md) | Frame zones, click, double click and wheel |
 
 ## Product shape
 
-- All extensions are TUI-only, full-screen alternate-screen two-pane browsers: a fixed-width list on the left, a detail or secondary list pane on the right, one pane focused at a time. Each launches directly via bare `gh gists`, `gh repos`, or `gh stars` -- no subcommands (no `tui` subcommand), no `--help`, and no line-oriented CLI flags (`--list`, `--json`, `--tsv`, `--no-tui`). Scripted or ad-hoc queries belong to `gh` / `gh api`.
-- The TUI exists to view a personal collection and act on the item in front of you: filter, preview, copy, open, and occasionally delete. Viewing is the job; delete/remove is a convenience, not a bulk-pruning tool. Hundreds of rows is the performance target, not tens.
-- Creating is out of scope. No new list, repo, gist, or file creation in the TUI; `gh` and github.com own creation.
-- Mutation tiers decide what a key may do. Reversible list-membership removals (`gh-stars` remove from Star List) and cheap personal deletes (a gist, a star list) require a `y` confirm (deletes state irreversibility in words). Repo-level destructive actions (delete, archive, transfer, visibility) are never offered (`gh-repos` is strictly read-only with no selection); `gh-stars` has no unstar action.
-- Metadata and content edits are never in-TUI forms. Delegate to `gh` (`gh-gists` `e` runs `gh gist edit`) or open github.com with `enter`/`o`; repo title, description, and topics stay on github.com.
-- The TUI launches only when stdin and stdout are both terminals; otherwise exit 2 with `error: requires an interactive terminal` on stderr. Any arguments exit 2 with `error: unexpected arguments; run without arguments in an interactive terminal` on stderr.
+- Each extension is a full-screen alternate-screen viewer: a search field on
+  row 0, a table below it, details beside or below, one footer row. Launch from
+  bare `gh gists`, `gh repos` or `gh stars` -- no subcommands, no flags; scripted
+  queries belong to `gh` / `gh api`.
+- Viewing is the job. Delete and remove are conveniences on the item in front of
+  you, never bulk-pruning tools.
+- Mutation tiers decide what a key may do. `gh-gists` deletes a gist (or marked
+  gists) after a confirm; `gh-stars` deletes a Star List or removes a repo (or
+  marked repos) from a list after a confirm; `gh-repos` is strictly read-only.
+  Repo-level destructive actions (delete, archive, transfer, visibility) are
+  never offered, and `gh-stars` has no unstar action.
+- Creating and metadata edits are out of scope. No in-TUI form writes data:
+  delegate to `gh` (`gh-gists` `e` runs `gh gist edit`) or github.com.
+- The TUI launches only when stdin and stdout are terminals; arguments and
+  non-terminal runs exit 2 with the existing `error:` lines.
+
+## Shared surfaces
+
+- Footer: the whole row is painted `Surface`; keys are `Strong(Surface)`, words
+  are `Muted(Surface)`, and `? help` is the last hint. Hints are dropped whole
+  when space is short. Messages sit at the right end and are never dropped or
+  cover a hint; failures are `Danger` and stay 8 s, success stays 3 s.
+- Table header: unsorted titles are `Muted(None).Bold(true)`; the sorted title
+  is `Strong` with the arrow and matches its column's alignment. Every row of
+  a column uses the same style, so filters never move or hide columns.
+- Filter button: beside the search field, fixed to the width of the longest
+  label; when a filter is on it is filled with `Theme.Badge(ui.None)`.
+- Visibility words are sentence case everywhere (`Public`, `Private`,
+  `Internal`, `Secret`); rows show only the exceptions, details the full word.
 
 ## Terminal lifecycle and Bubble Tea v2
 
-- Use a declarative `View() tea.View` per frame: set `AltScreen = true` and `MouseMode` on every returned view.
-- Bubble Tea v2 `Program.Run()` owns terminal cleanup on normal exit, errors, and recovered panics. Never add `defer p.RestoreTerminal()` (`RestoreTerminal` resumes Bubble Tea modes after `ReleaseTerminal`), never call `os.Exit` from `Update` (exit via `tea.Quit`), and never emit raw DECSET sequences outside Bubble Tea.
-- Never write logs or diagnostics to stdout or stderr while `Program.Run()` owns the screen; gate debug logging via `tea.LogToFile` (env var).
-- Guard the pre-`WindowSizeMsg` initial frame (`width == 0 || height == 0`) with a minimal loading placeholder rather than letting it fall through to the `< 40x20` floor notice.
-- `ctrl+z` suspend is unbound (Windows lacks `SIGTSTP`/`SIGCONT`); never require suspend for any flow.
-- Treat terminal queries (`tea.RequestBackgroundColor`, Kitty keyboard enhancements) as optional upgrades that may arrive late or never (`tea.WithInput(nil)`, SSH, ConEmu, GNU Screen). Never call `lipgloss.HasDarkBackground()` inside a running Bubble Tea program (it competes for stdin).
-- No blocking I/O in `Update` or `View`; every fetch, clipboard write, and process launch runs as a `tea.Cmd`.
+- Use a declarative `View() tea.View`; set `AltScreen = true`,
+  `WindowTitle` (`gh gists`, `gh repos`, `gh stars`) and `MouseMode` on every
+  view. Draw through `ui.Frame`; clicks look positions up in the same frame.
+- First frame waits through `ui.Colors` while the network request is already in
+  flight. `TUI_COLORS` gives colours for terminals that do not answer.
+- Never write logs or diagnostics to the screen while the program runs; never
+  call `os.Exit` from `Update` (quit through `tea.Quit`).
+- No blocking I/O in `Update` or `View`; every fetch, clipboard write and
+  process launch is a `tea.Cmd`. Keep the last-known-good rows while a refresh
+  fails or runs.
 
 ## Testing
 
-- Test state transitions and key/mouse dispatch without a terminal using synthetic v2 `tea.KeyPressMsg`, `tea.MouseWheelMsg`, `tea.MouseClickMsg`, `tea.WindowSizeMsg`, and `tea.PasteMsg`; unpack `tea.BatchMsg` (`[]tea.Cmd`) in unit tests.
-- Golden widths to cover: `100`, `80`, `60`, `40x20`, and `39x19` (`< 72` must be single-pane; `40x20` must not be the floor notice; `39x19` must be), plus mid-run `tea.WindowSizeMsg` transitions (`100 -> 60 -> 39x19 -> 80`) to prove dynamic reflow.
-- Assert stripped content (or pin `tea.WithColorProfile(colorprofile.ASCII)` for golden frames), verify `NO_COLOR` preserves non-color cues, test CJK/combining-mark/emoji truncation, and verify refresh cursor stability by stable item ID.
+- Test state and key/mouse dispatch with synthetic `tea.KeyPressMsg`,
+  `tea.MouseClickMsg`, `tea.MouseWheelMsg`, `tea.WindowSizeMsg` and
+  `tea.PasteMsg`.
+- Goldens at `120x30`, `80x24` and `40x20` hold the text; cell-colour tests hold
+  the roles (one accent fill, selection spans the row, no faint, no rounded
+  corners, `NO_COLOR` drops colour but keeps reverse).
+- Assert stripped content for goldens, verify `NO_COLOR`, and test
+  CJK/combining-mark truncation and cursor stability across refresh by item ID.

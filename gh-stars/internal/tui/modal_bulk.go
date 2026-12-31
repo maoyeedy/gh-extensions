@@ -3,12 +3,11 @@ package tui
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
-	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
 type bulkFailureState struct {
@@ -36,13 +35,19 @@ func newBulkRemoveModal(
 		body:  fmt.Sprintf("Remove %s from %q?", count, fromListName),
 		ctx:   ctx,
 		svc:   svc,
+		list:  domain.StarList{ID: fromListID, Name: fromListName},
+		// Copy the exact targets so mutating the selection behind the dialog
+		// cannot change what it removes.
+		targets: append([]string(nil), nwos...),
 	}
 	mo.onConfirm = func(m *modal) tea.Cmd {
-		return bulkMutateReposCmd(ctx, svc, nwos, "removed", nil, []string{fromListID})
+		return bulkMutateReposCmd(
+			ctx, svc, append([]string(nil), m.targets...), "removed", nil, []string{m.list.ID},
+		)
 	}
 	mo.bulkRetry = func(failedNWOs []string) tea.Cmd {
 		return bulkMutateReposCmd(
-			ctx, svc, failedNWOs, "removed", nil, []string{fromListID},
+			ctx, svc, failedNWOs, "removed", nil, []string{mo.list.ID},
 		)
 	}
 	return mo
@@ -87,46 +92,4 @@ func (mo *modal) bulkFailureVisible() int {
 		return bulkFailureMaxVisible
 	}
 	return clampInt(mo.height-12, 3, bulkFailureMaxVisible)
-}
-
-func (mo *modal) viewBulkFailure() string {
-	if mo.bulkFailure == nil {
-		return ""
-	}
-	failure := mo.bulkFailure
-	if failure.offset < 0 {
-		failure.offset = 0
-	}
-	maxOffset := max(len(failure.failedNWOs)-mo.bulkFailureVisible(), 0)
-	if failure.offset > maxOffset {
-		failure.offset = maxOffset
-	}
-
-	header := fmt.Sprintf(
-		"%d %s, %d failed.",
-		failure.succeeded,
-		failure.verb,
-		len(failure.failedNWOs),
-	)
-	if failure.succeeded == 0 {
-		header = fmt.Sprintf("%d failed.", len(failure.failedNWOs))
-	}
-	lines := []string{styleError.Render(header), stylePaneSubtitle.Render("Failed repositories:")}
-	start := failure.offset
-	end := min(start+mo.bulkFailureVisible(), len(failure.failedNWOs))
-	const nwoPrefixW = 2 // "  "
-	nwoW := mo.width - nwoPrefixW
-	for _, nwo := range failure.failedNWOs[start:end] {
-		if nwoW > 0 {
-			nwo = tuikit.TruncateToWidth(nwo, nwoW)
-		}
-		lines = append(lines, "  "+nwo)
-	}
-	if start > 0 {
-		lines = append(lines, stylePaneSubtitle.Render(fmt.Sprintf("  ... %d above", start)))
-	}
-	if remaining := len(failure.failedNWOs) - end; remaining > 0 {
-		lines = append(lines, stylePaneSubtitle.Render(fmt.Sprintf("  ... %d more", remaining)))
-	}
-	return strings.Join(lines, "\n")
 }

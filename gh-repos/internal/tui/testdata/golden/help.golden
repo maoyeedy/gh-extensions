@@ -1,0 +1,30 @@
+  / Search repositories                 3    All      │  alice/alpha-cli
+                                                      │  Fast CLI tool
+  Repository             Visibility  Stars   Pushed ▾ │  Public  Go  MIT  50.0 KB
+──────────────────────────────────────────────────────│
+  alpha-cli                            120     2h ago │   Open   Copy URL
+  beta-vault             Private         3     2d ago │
+  gamma-fork                          ┌──────────────────────────────────────────┐────────────────────────────────────
+                                      │ Shortcuts                                │
+                                      │                                          │                                34 B
+                                      │ Global                                   │                               240 B
+                                      │ /  search repositories                   │
+                                      │ s  cycle sort order                      │
+                                      │ f  cycle filter                          │
+                                      │ ctrl+r  refresh repositories             │
+                                      │ ?  show shortcuts                        │
+                                      │ ctrl+q  quit                             │
+                                      │                                          │
+                                      │ Repository                               │
+                                      │ enter  open in browser                   │
+                                      │ ctrl+y  copy repository url              │
+                                      │ p  repository details                    │
+                                      │ esc  back / clear                        │
+                                      │ ?/esc  close                             │
+                                      └──────────────────────────────────────────┘
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+                                                      │
+  enter open   / search   s sort   f filter   ? help

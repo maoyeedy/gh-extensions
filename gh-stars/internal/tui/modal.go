@@ -24,32 +24,21 @@ type modal struct {
 	title string
 	body  string
 
-	// mutation to run on confirm (set by constructor)
-	// Returns (nil, cmd) when triggered.
 	onConfirm func(mo *modal) tea.Cmd
 	bulkRetry func(failedNWOs []string) tea.Cmd
 
-	// submitting is true while a mutation command is in flight.
-	// Input events are discarded and the view shows a "submitting" indicator.
-	submitting bool
-	// submitErr holds the error message from the last failed mutation attempt.
-	// Cleared when submitting starts; displayed in the view when not submitting.
-	submitErr   string
-	bulkFailure *bulkFailureState
-
-	// scroll offset for scrollable modals (help)
+	submitting   bool
+	submitErr    string
+	bulkFailure  *bulkFailureState
 	scrollOffset int
-
-	// inner content width and terminal height set by the renderer; width 0
-	// means unconstrained (measurement pass, tests)
-	width  int
-	height int
-
-	// repo / list detail modal
-	repo domain.Repository
-	list domain.StarList
-
-	// context for cancel-without-side-effect
-	ctx context.Context
-	svc githubapi.Service
+	height       int
+	// Bound when the confirmation opens, so later changes behind the dialog
+	// cannot retarget the mutation.
+	targets      []string
+	repo         domain.Repository
+	list         domain.StarList
+	ctx          context.Context
+	svc          githubapi.Service
+	confirmFocus bool
+	opening      bool
 }

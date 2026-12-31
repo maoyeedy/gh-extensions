@@ -9,8 +9,8 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 )
 
-// TestDeleteListModalConfirmYesNo verifies ctrl+d opens the y/n modal for a
-// real list, enter/n/esc do not confirm, and y submits deleteListCmd.
+// TestDeleteListModalConfirmYesNo verifies ctrl+d opens the confirm dialog for
+// a real list, enter/n cancel without deleting, and y submits deleteListCmd.
 func TestDeleteListModalConfirmYesNo(t *testing.T) {
 	t.Parallel()
 	svc := &recordingFakeService{
@@ -22,7 +22,7 @@ func TestDeleteListModalConfirmYesNo(t *testing.T) {
 
 	m = updateWithMsg(m, ctrlKey('d'))
 	if m.modal == nil {
-		t.Fatal("delete modal should open on ctrl+d")
+		t.Fatal("delete dialog should open on ctrl+d")
 	}
 	if m.modal.kind != modalConfirmDelete {
 		t.Errorf("modal.kind = %v, want modalConfirmDelete", m.modal.kind)
@@ -31,10 +31,10 @@ func TestDeleteListModalConfirmYesNo(t *testing.T) {
 		t.Errorf("modal.body = %q, want irreversibility notice", m.modal.body)
 	}
 
-	// Enter must NOT confirm destructive deletion.
+	// Enter must NOT confirm destructive deletion; Cancel is the default.
 	mEnter := updateWithMsg(m, specialKey(tea.KeyEnter))
-	if mEnter.modal == nil || mEnter.modal.submitting {
-		t.Error("enter must not confirm y/n delete modal")
+	if mEnter.modal != nil {
+		t.Error("enter should cancel the confirm dialog")
 	}
 	if len(svc.deleteCalls) != 0 {
 		t.Error("enter must not trigger delete")
@@ -43,7 +43,7 @@ func TestDeleteListModalConfirmYesNo(t *testing.T) {
 	// 'n' cancels cleanly.
 	mCancel := updateWithMsg(m, keyPress('n'))
 	if mCancel.modal != nil {
-		t.Error("n should cancel delete modal")
+		t.Error("n should cancel delete dialog")
 	}
 
 	// 'y' submits deleteListCmd.
@@ -51,10 +51,10 @@ func TestDeleteListModalConfirmYesNo(t *testing.T) {
 	m2, cmd := m.Update(keyPress('y'))
 	m = m2.(model)
 	if cmd == nil {
-		t.Fatal("y should produce a cmd (delete mutation)")
+		t.Fatal("y should produce a mutation cmd")
 	}
 	if m.modal == nil || !m.modal.submitting {
-		t.Fatal("modal should remain open while submitting")
+		t.Fatal("dialog should remain open while submitting")
 	}
 	msgs := executeBatch(cmd)
 	var found *mutationDoneMsg
@@ -77,7 +77,7 @@ func TestDeleteListModalConfirmYesNo(t *testing.T) {
 }
 
 // TestDeleteListVirtualBlocked verifies ctrl+d on the virtual Unlisted list
-// shows an explanatory toast without opening a modal.
+// shows an explanatory toast without opening a dialog.
 func TestDeleteListVirtualBlocked(t *testing.T) {
 	t.Parallel()
 	m := newLoadedModel(t, threeListsSvc())
@@ -98,7 +98,6 @@ func TestDeleteListVirtualBlocked(t *testing.T) {
 
 func TestQuitWorksWhileModalOpen(t *testing.T) {
 	t.Parallel()
-
 	for _, key := range []rune{'q', 'c'} {
 		m := newLoadedModel(t, threeListsSvc())
 		m = updateWithMsg(m, keyPress('?'))

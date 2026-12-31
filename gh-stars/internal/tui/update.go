@@ -1,14 +1,20 @@
 package tui
 
 import (
-	"time"
+	"strings"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+	"github.com/maoyeedy/gh-extensions/internal/wheel"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.cfg.colors.Handle(msg) {
+		m.applyTheme()
+		return m, nil
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
@@ -25,9 +31,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleStarredAtEnriched(msg)
 
 	case errMsg:
+		if msg.gen != m.listsGen {
+			return m, nil
+		}
 		m.err = msg.err
-		// errMsg reports a Star Lists load failure only; in-flight repo
-		// loads finish on their own and report through reposLoadedMsg.
 		m.listsLoading = false
 		return m, nil
 
@@ -37,33 +44,47 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case bulkDoneMsg:
 		return m.handleBulkDone(msg)
 
+	case browserDoneMsg:
+		m.opening = false
+		if m.modal != nil {
+			m.modal.opening = false
+		}
+		if msg.err != nil {
+			return m, m.setStatus(msg.err.Error(), true)
+		}
+		if m.statusMsg == "Opening in browser..." || m.statusMsg == "The browser is already opening." {
+			m.statusMsg = ""
+		}
+		return m, nil
+
 	case statusExpiredMsg:
 		if msg.seq != m.statusSeq {
-			// A timer from a superseded toast: ignore it.
 			return m, nil
 		}
 		m.statusMsg = ""
 		m.statusIsErr = false
 		return m, nil
 
-	case tuikit.SpinnerTickMsg:
-		if msg.Tag != m.spinnerTag {
-			// A tick from a superseded chain: ignore it.
+	case spinner.TickMsg:
+		if !m.anyPending() && !m.listsLoading && !m.mutationPending {
 			return m, nil
 		}
-		m.spinnerFrame = (m.spinnerFrame + 1) % len(tuikit.SpinnerFrames)
-		m.spinnerTag++
-		if !m.anyPending() {
-			// Nothing in flight: let the chain die.
-			return m, nil
-		}
-		tag := m.spinnerTag
-		return m, m.tick(tuikit.SpinnerFPS, func(time.Time) tea.Msg {
-			return tuikit.SpinnerTickMsg{Tag: tag}
-		})
+		var cmd tea.Cmd
+		m.spin, cmd = m.spin.Update(msg)
+		return m, cmd
 
 	case tea.PasteMsg:
 		return m.handlePaste(msg)
+
+	case tea.MouseClickMsg:
+		return m.handleClick(msg)
+
+	case tea.MouseWheelMsg:
+		return m.handleWheel(msg)
+
+	case tea.MouseMotionMsg:
+		m.hover = m.frame().Hit(msg.X, msg.Y)
+		return m, nil
 
 	case tea.KeyPressMsg:
 		if tuikit.Matches(msg, keys.Quit) {
@@ -72,12 +93,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.modal != nil {
 			updated, cmd := m.modal.update(msg)
 			if updated == nil && cmd != nil {
-				// Modal signalled submit: keep it open in submitting state.
 				m.modal.submitting = true
 				m.modal.submitErr = ""
 				m.modal.bulkFailure = nil
 				m.mutationPending = true
-				return m, tea.Batch(cmd, tuikit.SpinnerStart(m.spinnerTag))
+				return m, tea.Batch(cmd, m.spin.Tick)
 			}
 			m.modal = updated
 			return m, cmd
@@ -89,4 +109,179 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
+	if m.layout().tooSmall {
+		return m, nil
+	}
+	zone := m.frame().Hit(msg.X, msg.Y)
+	kind, arg, _ := strings.Cut(zone, ":")
+	if m.modal != nil {
+		if msg.Button != tea.MouseLeft {
+			return m, nil
+		}
+		switch arg {
+		case "confirm":
+			return m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
+		case "cancel", "close":
+			return m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		}
+		return m, nil
+	}
+	if msg.Button != tea.MouseLeft {
+		return m, nil
+	}
+	if zone != "cmd:search" {
+		m = m.endSearchInput()
+	}
+	switch kind {
+	case "cmd":
+		return m.runFooterCommand(arg)
+	case "sort":
+		return m.clickSort(arg)
+	case "list":
+		i := atoiStar(arg)
+		if i < len(m.displayedLists) && m.listCursor != i {
+			if m.listFocusFrozen() {
+				return m, m.setStatus("Cannot change lists while repos are selected.", true)
+			}
+			cmd := (&m).focusList(i)
+			m = m.slideListOffset()
+			m.activePane = paneList
+			if m.doubleClick(zone) {
+				return m.activateRepoPaneWith(cmd)
+			}
+			return m, cmd
+		}
+		m.activePane = paneList
+		if m.doubleClick(zone) {
+			cmd := (&m).focusList(i)
+			m = m.slideListOffset()
+			return m.activateRepoPaneWith(cmd)
+		}
+		return m, nil
+	case "repo":
+		i := atoiStar(arg)
+		m.activePane = paneDetail
+		m.recordRepoCursor(i)
+		m = m.slideRepoOffset()
+		if m.doubleClick(zone) {
+			return m.openFocusedRepoURL()
+		}
+		return m, nil
+	}
+	return m, nil
+}
+
+func (m model) activateRepoPaneWith(cmd tea.Cmd) (tea.Model, tea.Cmd) {
+	next, c2 := m.activateRepoPane()
+	return next, tea.Batch(cmd, c2)
+}
+
+func (m *model) recordRepoCursor(i int) {
+	if i >= 0 && i < len(m.displayedRepos) {
+		m.repoCursor = i
+	}
+}
+
+func (m model) runFooterCommand(arg string) (tea.Model, tea.Cmd) {
+	switch arg {
+	case "/":
+		return m.activateSearch()
+	case "s":
+		return m.cycleSort()
+	case "?":
+		m.modal = newHelpModal()
+		return m, nil
+	case "ctrl+d":
+		return m.handleDelete()
+	case "ctrl+y":
+		return m.handleCopyURL()
+	case "p":
+		switch {
+		case m.activePane == paneList && len(m.displayedLists) > 0:
+			m.modal = newListDetailModal(m.displayedLists[m.listCursor])
+		case m.activePane == paneDetail && len(m.displayedRepos) > 0:
+			m.modal = newRepoDetailModal(m.displayedRepos[m.repoCursor], m.openBrowser)
+		}
+		return m, nil
+	case "esc":
+		return m.handleBack()
+	case "space":
+		return m.handleSelect()
+	case "enter":
+		return m.handleEnter()
+	}
+	return m, nil
+}
+
+func (m model) clickSort(arg string) (tea.Model, tea.Cmd) {
+	id := atoiStar(arg)
+	switch {
+	case id >= 100 && id < 110:
+		m.sortLists = sortListsKey(id - 100)
+		m = m.rebuildDisplayed()
+		return m, nil
+	case id >= 200 && id < 210:
+		m.sortRepos = sortReposKey(id - 200)
+		m.displayedRepos = m.deriveRepos(m.currentRepos())
+		return m, nil
+	}
+	return m, nil
+}
+
+func (m model) doubleClick(zone string) bool {
+	now := m.now()
+	ok := zone == m.lastClick.zone && now.Sub(m.lastClick.at) <= 400_000_000_000
+	m.lastClick.zone = zone
+	m.lastClick.at = now
+	if ok {
+		m.lastClick.zone = ""
+	}
+	return ok
+}
+
+func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
+	lay := m.layout()
+	if lay.tooSmall || m.modal != nil || m.listSearchActive || m.repoSearchActive {
+		return m, nil
+	}
+	step := wheel.Step(m.wheelLines, lay.rows)
+	d := step
+	if msg.Button == tea.MouseWheelUp {
+		d = -step
+	} else if msg.Button != tea.MouseWheelDown {
+		return m, nil
+	}
+	overList := lay.single && m.activePane == paneList || !lay.single && msg.X <= lay.leftW
+	if overList {
+		n := len(m.displayedLists)
+		m.listOffset = clampInt(m.listOffset+d, 0, max(0, n-lay.rows))
+		if m.listCursor < m.listOffset {
+			m.listCursor = m.listOffset
+		} else if m.listCursor >= m.listOffset+lay.rows {
+			m.listCursor = min(n-1, m.listOffset+lay.rows-1)
+		}
+		return m, nil
+	}
+	n := len(m.displayedRepos)
+	m.repoOffset = clampInt(m.repoOffset+d, 0, max(0, n-lay.rows))
+	if m.repoCursor < m.repoOffset {
+		m.repoCursor = m.repoOffset
+	} else if m.repoCursor >= m.repoOffset+lay.rows {
+		m.repoCursor = min(n-1, m.repoOffset+lay.rows-1)
+	}
+	return m, nil
+}
+
+func atoiStar(s string) int {
+	n := 0
+	for i := range s {
+		if s[i] < '0' || s[i] > '9' {
+			return 0
+		}
+		n = n*10 + int(s[i]-'0')
+	}
+	return n
 }

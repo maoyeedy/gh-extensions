@@ -1,28 +1,40 @@
-# TUI Modals and Help Overlay
+# Modals, dialogs and help
 
-Shared dialog, overlay compositing, confirmation, and help-overlay contract for `gh-gists`, `gh-repos`, and `gh-stars`.
+The base dialog rules are in `reference/design.md`: a square outline with no
+surface, Cancel as the default, the danger button only for the destructive
+action, one accent fill at a time.
 
-## Single-modal architecture
+## Implementation
 
-- One modal at a time: a single pointer on the model, no stack.
-- Keys route to the open modal first (except `ctrl+q`/`ctrl+c` quit). An open modal swallows mouse input.
+- `internal/tuikit` owns the parts: `Panel` (confirm dialogs), `Open` (outlined
+  content dialog) and `DrawHelp` (help from the same binding groups the footer
+  reads). `ui.Frame.Recede` turns the screen behind a dialog into grey text and
+  drops its click zones.
+- One modal pointer on the model; keys route to it first except quit. Clicking a
+  dialog button or the close zone answers it; the background is inert.
 
-## Sizing, compositing, and modality
+## Confirmations and mutation tiers
 
-- Build modal boxes via `tuikit.RenderModalBox`: square single-line border tinted with `tuikit.AccentColor`, 1 row and 2 columns of padding, content-capped (never padded toward a wide terminal edge), and clamped to the terminal minus a margin (cap prose modals around 60-80% of terminal width, max ~80 columns).
-- Clear all cells behind the modal (opaque background) so underlying pane text or ANSI escapes cannot bleed through.
-- Do not rely on `Faint` background dimming alone for modality (terminals may ignore `faint`); border, title, and hint line must carry modality under `NO_COLOR`.
+- `gh-gists`: `ctrl+d` opens `Delete gist?` for the focused gist or
+  `Delete N selected gists?` for the selection, naming the subject, the ID where
+  it fits, how many marked gists the search/filter hides, and "This cannot be
+  undone." Buttons `Delete` (danger) and `Cancel`; `y` confirms, `n`/`esc` and
+  default `enter`/button click cancel. `tab`/arrows move focus to Delete.
+- `gh-stars`: `ctrl+d` on a list opens `Delete List` naming the list, its repo
+  count and irreversibility; on a repo pane it opens `Remove from List` (or the
+  bulk confirmation with the hidden count), naming what stays starred and in
+  other lists. `Unlisted` refuses mutations with a status line.
+- `gh-repos` offers no destructive action at all.
+- Async submissions lock input and show `submitting...`; a failed bulk removal
+  stays open in a `Remove failed` dialog with `enter/r retry` and `esc close`
+  and lists the failed repositories.
 
-## Content, confirmations, and hints
+## Detail and help dialogs
 
-- Title is bold and names the dialog (`Delete List`, `Confirm Delete`, `Keybindings`, `Repo Details`, `List Details`).
-- Body names its subject and states irreversibility in words for every destructive delete. Truncating a long subject must never cut off that warning.
-- Hint line follows the footer `key action` grammar, least-important pair first and `esc` pair last, so a narrow box drops leading pairs and keeps the exit path.
-- Destructive confirmations require `y` to confirm and `n`/`esc` to cancel (never `enter`).
-- Async modal submissions (such as bulk removals in `gh-stars`) lock input (`submitting...`) and display inline errors or a partial-failure retry modal.
-
-## Help overlay
-
-- `?` opens and closes the help overlay.
-- Generated via `internal/tuikit/help.go` from the same `helpGroups()` binding table the footer reads so it cannot drift from `keys.go`.
-- Two-column layout when it fits, one narrow column with truncated descriptions otherwise; scrollable (`j`/`k`, `pgup`/`pgdown`) when tall. Navigation keys stay active and are omitted from the overlay.
+- `p` in `gh-repos` and `gh-stars` opens a read-only details dialog
+  (`tuikit.Open`) with URL and metadata the panes do not carry; `p`/`esc` or
+  the close zone closes it. Repo details in `gh-stars` also open the browser on
+  `enter` and keep the dialog open.
+- `?` opens the help dialog built from `keys.helpGroups()`; `?`/`esc` closes it.
+  Navigation bindings are omitted; everything else is listed with the same key
+  names the footer and buttons use.

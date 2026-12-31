@@ -1,224 +1,205 @@
 package tui
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
-	"time"
-
-	lipgloss "charm.land/lipgloss/v2"
 
 	"github.com/maoyeedy/gh-extensions/internal/humanize"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
-// Modal hint lines follow the footer's grammar: "key action" pairs joined by
-// two spaces, alternates folded with "/" -- no colons, one grammar app-wide.
-// Pairs are listed least-important first with the escape pair last, so a
-// too-narrow box drops leading pairs and the way out always survives.
-func (mo *modal) view(now time.Time) string {
-	title := styleModalTitle.Render(mo.title)
-	var body string
-	var hintPairs []string
-
+func (m model) drawModal(f *ui.Frame) {
+	mo := m.modal
+	t := m.theme
+	mo.height = f.H
 	if mo.bulkFailure != nil && !mo.submitting {
-		body = mo.viewBulkFailure()
-		hintPairs = []string{"enter/r retry", "esc close"}
-		if len(mo.bulkFailure.failedNWOs) > mo.bulkFailureVisible() {
-			hintPairs = []string{"j/k scroll", "enter/r retry", "esc close"}
+		m.drawBulkFailure(f, mo)
+		return
+	}
+	switch mo.kind {
+	case modalHelp:
+		tuikit.DrawHelp(f, t, keys.helpGroups(), "?/esc")
+	case modalConfirmDelete:
+		label := "Remove"
+		if strings.HasPrefix(mo.title, "Delete") {
+			label = "Delete"
 		}
-	} else {
-		switch mo.kind {
-		case modalConfirmDelete:
-			body = mo.viewConfirmYesNo()
-			hintPairs = []string{"y confirm", "n/esc cancel"}
-		case modalHelp:
-			body = mo.viewHelp()
-			hintPairs = []string{"j/k scroll", "? close", "esc close"}
-		case modalRepoDetail:
-			body = mo.viewRepoDetail(now)
-			hintPairs = []string{"enter open", "esc/p close"}
-		case modalListDetail:
-			body = mo.viewListDetail(now)
-			hintPairs = []string{"esc/p close"}
-		default:
-			body = mo.body
-			hintPairs = []string{"esc cancel"}
+		lines := strings.Split(mo.body, "\n")
+		if strings.HasPrefix(mo.title, "Remove") {
+			if mo.bulkRetry != nil {
+				lines = append(lines, "They stay starred and in your other lists.")
+			} else {
+				lines = append(lines, "It stays starred and in your other lists.")
+			}
 		}
+		if mo.submitting {
+			lines = append(lines, t.Muted(ui.None).Render("submitting..."))
+		} else if mo.submitErr != "" {
+			what := "Could not remove from list"
+			if label == "Delete" {
+				what = "Could not delete list"
+			}
+			lines = append(lines, t.Tone(t.Danger, ui.None).Render(what+": "+mo.submitErr))
+		}
+		p := tuikit.Panel{
+			Title:   mo.title,
+			Lines:   lines,
+			Primary: label,
+			Second:  "Cancel",
+			Confirm: true,
+			Focus:   mo.confirmFocus,
+		}
+		if mo.submitting {
+			p.Primary, p.Second = "", ""
+		}
+		p.Draw(f, t)
+	case modalRepoDetail:
+		m.drawRepoDetail(f, mo)
+	case modalListDetail:
+		m.drawListDetail(f, mo)
 	}
-
-	result := title + "\n\n" + body
-	// Show previous submission error (only when not currently submitting).
-	if mo.submitErr != "" && !mo.submitting {
-		result += "\n" + styleError.Render(mo.submitErr)
-	}
-	if mo.submitting {
-		result += "\n\n" + stylePaneSubtitle.Render("submitting...")
-	} else {
-		result += "\n\n" + stylePaneSubtitle.Render(fitModalHints(hintPairs, mo.width))
-	}
-	return result
 }
 
-// fitModalHints joins hint pairs, dropping leading pairs until the line fits
-// width. Width 0 means unconstrained; the final pair always survives.
-func fitModalHints(pairs []string, width int) string {
-	if width <= 0 || len(pairs) <= 1 {
-		return strings.Join(pairs, "  ")
-	}
-	// Measure each pair once and drop leading pairs against the running
-	// total, instead of re-joining and re-measuring per dropped pair.
-	widths := make([]int, len(pairs))
-	total := 2 * (len(pairs) - 1) // two-space separators
-	for i, p := range pairs {
-		widths[i] = lipgloss.Width(p)
-		total += widths[i]
-	}
-	start := 0
-	for len(pairs)-start > 1 && total > width {
-		total -= widths[start] + 2
-		start++
-	}
-	return strings.Join(pairs[start:], "  ")
-}
-
-func (mo *modal) viewHelp() string {
-	helpW := mo.width
-	if helpW <= 0 {
-		helpW = 60
-	}
-	lines := tuikit.RenderHelpLines(keys.helpGroups(), helpW)
-	if mo.scrollOffset >= len(lines) {
-		mo.scrollOffset = max(0, len(lines)-1)
-	}
-	maxVisible := 20
-	if mo.height > 0 {
-		// Box overhead: title, two blanks, hint, padding, border.
-		maxVisible = clampInt(mo.height-8, 3, 20)
-	}
-	start := mo.scrollOffset
-	end := min(start+maxVisible, len(lines))
-	return strings.Join(lines[start:end], "\n")
-}
-
-// viewConfirmYesNo renders the constructor-supplied question, which names the
-// subject of the destructive action; the hint line below carries the keys.
-func (mo *modal) viewConfirmYesNo() string {
-	return stylePaneSubtitle.Render(mo.body)
-}
-
-func (mo *modal) viewRepoDetail(now time.Time) string {
+func (m model) drawRepoDetail(f *ui.Frame, mo *modal) {
+	t := m.theme
 	r := mo.repo
-	var lines []string
-
-	nwo := r.NameWithOwner
-	url := r.URL
-	desc := r.Description
-	if mo.width > 0 {
-		nwo = tuikit.TruncateToWidth(nwo, mo.width)
-		url = tuikit.TruncateToWidth(url, mo.width)
-		if desc != "" {
-			desc = tuikit.TruncateToWidth(desc, mo.width)
+	lines := []string{
+		t.Strong(ui.None).Render(r.NameWithOwner),
+		t.Muted(ui.None).Render(r.URL),
+		"",
+		humanize.FormatStars(r.StargazerCount) + " stars  " + r.Language,
+	}
+	if r.Description != "" {
+		lines = append(lines, r.Description)
+	}
+	for _, fd := range []struct{ label, value string }{
+		{"License", r.License},
+		{"Pushed", humanize.ShortAgeRFC3339(r.PushedAt, m.now())},
+		{"Starred", humanize.ShortAgeRFC3339(r.StarredAt, m.now())},
+	} {
+		if fd.value != "" && fd.value != "-" {
+			lines = append(lines, t.Muted(ui.None).Render(fd.label)+"  "+fd.value)
 		}
 	}
-
-	lines = append(lines, stylePaneTitle.Render(nwo))
-	lines = append(lines, styleRepoURL.Render(url))
-	lines = append(lines, "")
-
-	starsStr := styleRepoStars.Render(
-		humanize.FormatStars(r.StargazerCount) + " " + starGlyph,
-	)
-	langStr := ""
-	if r.Language != "" {
-		langStr = "  " + styleRepoLanguage.Render(r.Language)
-	} else {
-		langStr = "  " + styleEmptyState.Render("-")
-	}
-	var badge string
-	switch {
-	case r.IsArchived:
-		badge = "  " + styleRepoBadge.Render("archived")
-	case r.IsFork:
-		badge = "  " + styleRepoBadge.Render("fork")
-	}
-	lines = append(lines, starsStr+langStr+badge)
-	lines = append(lines, "")
-
-	// The description is a sentence, not a labeled field.
-	if desc != "" {
-		lines = append(lines, styleRepoName.Render(desc))
-	} else {
-		lines = append(lines, styleEmptyState.Render("(no description)"))
-	}
-	lines = append(lines, "")
-
-	licenseVal := r.License
-	if licenseVal == "" {
-		licenseVal = styleEmptyState.Render("-")
-	}
-	lines = append(lines, stylePaneSubtitle.Render("License:")+" "+licenseVal)
-
-	lines = append(
-		lines,
-		stylePaneSubtitle.Render("Pushed:")+" "+humanize.ShortAgeRFC3339(r.PushedAt, now),
-	)
-
-	starredVal := r.StarredAt
-	if starredVal == "" {
-		starredVal = styleEmptyState.Render("-")
-	} else {
-		starredVal = humanize.ShortAgeRFC3339(r.StarredAt, now)
-	}
-	lines = append(lines, stylePaneSubtitle.Render("Starred:")+" "+starredVal)
-
-	return strings.Join(lines, "\n")
+	m.drawPlainDialog(f, "Repository details", lines, "enter open  esc/p close")
 }
 
-func (mo *modal) viewListDetail(now time.Time) string {
+func (m model) drawListDetail(f *ui.Frame, mo *modal) {
+	t := m.theme
 	l := mo.list
-	var lines []string
-
-	name := l.Name
-	url := l.URL
-	desc := l.Description
-	if mo.width > 0 {
-		name = tuikit.TruncateToWidth(name, mo.width)
-		url = tuikit.TruncateToWidth(url, mo.width)
-		if desc != "" {
-			desc = tuikit.TruncateToWidth(desc, mo.width)
-		}
-	}
-
-	badge := "public"
+	badge := "Public"
 	if l.IsPrivate {
-		badge = "private"
+		badge = "Private"
 	}
-	lines = append(lines, stylePaneTitle.Render(name)+"  "+styleRepoBadge.Render(badge))
-	lines = append(lines, styleRepoURL.Render(url))
-	lines = append(lines, "")
-
-	countStr := "-"
+	lines := []string{
+		t.Strong(ui.None).Render(l.Name + "  " + badge),
+		t.Muted(ui.None).Render(l.URL),
+		"",
+	}
 	if l.RepoCount >= 0 {
-		countStr = strconv.Itoa(l.RepoCount)
+		lines = append(lines, t.Muted(ui.None).Render("Repos")+"  "+strconv.Itoa(l.RepoCount))
 	}
-	lines = append(lines, stylePaneSubtitle.Render("Repos:")+" "+countStr)
-	lines = append(lines, "")
-
-	// The description is a sentence, not a labeled field.
-	if desc != "" {
-		lines = append(lines, styleRepoName.Render(desc))
-	} else {
-		lines = append(lines, styleEmptyState.Render("(no description)"))
+	if l.Description != "" {
+		lines = append(lines, l.Description)
 	}
-	lines = append(lines, "")
-
-	lastAddedVal := l.LastAddedAt
-	if lastAddedVal == "" {
-		lastAddedVal = styleEmptyState.Render("-")
-	} else {
-		lastAddedVal = humanize.ShortAgeRFC3339(l.LastAddedAt, now)
+	if l.LastAddedAt != "" {
+		lines = append(
+			lines,
+			t.Muted(ui.None).Render("Last added")+"  "+humanize.ShortAgeRFC3339(l.LastAddedAt, m.now()),
+		)
 	}
-	lines = append(lines, stylePaneSubtitle.Render("Last added:")+" "+lastAddedVal)
+	m.drawPlainDialog(f, "List details", lines, "esc/p close")
+}
 
-	return strings.Join(lines, "\n")
+func (m model) drawPlainDialog(f *ui.Frame, title string, lines []string, hint string) {
+	w := 50
+	for _, s := range lines {
+		w = max(w, ui.Width(s))
+	}
+	w = min(w, f.W-8)
+	in := tuikit.Open(f, m.theme, "dialog", title, w, len(lines)+3)
+	for i, s := range lines {
+		f.Put(in.Min.X, in.Min.Y+i, tuikit.Truncate(s, in.Dx()))
+	}
+	f.Zone("dialog:close", in.Min.X, in.Max.Y-1, m.theme.Strong(ui.None).Render(hint))
+}
+
+func (m model) drawBulkFailure(f *ui.Frame, mo *modal) {
+	lines := m.bulkFailureLines(mo)
+	w := 50
+	for _, s := range lines {
+		w = max(w, ui.Width(s))
+	}
+	w = min(w, f.W-8)
+	in := tuikit.Open(f, m.theme, "dialog", "Remove failed", w, len(lines)+3)
+	for i, s := range lines {
+		f.Put(in.Min.X, in.Min.Y+i, tuikit.Truncate(s, in.Dx()))
+	}
+	f.Zone("dialog:close", in.Min.X, in.Max.Y-1, m.bulkFailureHint(mo, in.Dx()))
+}
+
+func (m model) bulkFailureHint(mo *modal, width int) string {
+	type hintPair struct{ key, word string }
+	pairs := make([]hintPair, 0, 3)
+	if mo.bulkFailure != nil && len(mo.bulkFailure.failedNWOs) > mo.bulkFailureVisible() {
+		pairs = append(pairs, hintPair{"j/k", "scroll"})
+	}
+	pairs = append(pairs, hintPair{"enter/r", "retry"}, hintPair{"esc", "close"})
+	plainWidth := func(ps []hintPair) int {
+		total := 0
+		for i, p := range ps {
+			if i > 0 {
+				total += 2
+			}
+			total += ui.Width(p.key) + 2 + ui.Width(p.word)
+		}
+		return total
+	}
+	for len(pairs) > 1 && plainWidth(pairs) > width {
+		pairs = pairs[1:]
+	}
+	var b strings.Builder
+	for i, p := range pairs {
+		if i > 0 {
+			b.WriteString("  ")
+		}
+		b.WriteString(m.theme.Strong(ui.None).Render(p.key))
+		b.WriteString("  ")
+		b.WriteString(m.theme.Muted(ui.None).Render(p.word))
+	}
+	return b.String()
+}
+
+func (m model) bulkFailureLines(mo *modal) []string {
+	failure := mo.bulkFailure
+	if failure == nil {
+		return nil
+	}
+	if failure.offset < 0 {
+		failure.offset = 0
+	}
+	visible := mo.bulkFailureVisible()
+	maxOffset := max(len(failure.failedNWOs)-visible, 0)
+	if failure.offset > maxOffset {
+		failure.offset = maxOffset
+	}
+	header := fmt.Sprintf("%d %s, %d failed.", failure.succeeded, failure.verb, len(failure.failedNWOs))
+	if failure.succeeded == 0 {
+		header = fmt.Sprintf("%d failed.", len(failure.failedNWOs))
+	}
+	lines := []string{m.theme.Tone(m.theme.Danger, ui.None).Render(header)}
+	start := failure.offset
+	end := min(start+visible, len(failure.failedNWOs))
+	if start > 0 {
+		lines = append(lines, m.theme.Muted(ui.None).Render(fmt.Sprintf("  ... %d more above", start)))
+	}
+	for _, nwo := range failure.failedNWOs[start:end] {
+		lines = append(lines, "  "+nwo)
+	}
+	if remaining := len(failure.failedNWOs) - end; remaining > 0 {
+		lines = append(lines, m.theme.Muted(ui.None).Render(fmt.Sprintf("  ... %d more below", remaining)))
+	}
+	return lines
 }

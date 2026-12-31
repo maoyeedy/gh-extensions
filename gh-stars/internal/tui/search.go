@@ -15,83 +15,118 @@ func (m model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	activeList := m.activePane == paneList
 	switch {
 	case tuikit.Matches(msg, keys.Back):
+		m.input.SetValue("")
+		m.input.Blur()
 		if activeList {
 			m.listSearchActive = false
 			return m.setListQuery("")
-		} else {
-			m.repoSearchActive = false
-			m.repoSearchQuery = ""
-			m.repoCursor = 0
-			m.repoOffset = 0
 		}
-		m = m.rebuildDisplayed()
+		m.repoSearchActive = false
+		m = m.clearRepoQuery()
 		return m, nil
 	case tuikit.Matches(msg, keys.Enter):
+		m.input.Blur()
 		if activeList {
 			m.listSearchActive = false
 		} else {
 			m.repoSearchActive = false
 		}
 		return m, nil
-	case msg.Code == tea.KeyBackspace || msg.Code == tea.KeyDelete:
-		if activeList {
-			return m.setListQuery(dropLastRune(m.listSearchQuery))
-		} else {
-			m.repoSearchQuery = dropLastRune(m.repoSearchQuery)
-			m.repoCursor = 0
-			m.repoOffset = 0
-		}
-		m = m.rebuildDisplayed()
-		return m, nil
-	}
-	// Pass navigation keys to handleKey so arrows/PgDn still work.
-	if msg.Code == tea.KeyUp || msg.Code == tea.KeyDown ||
+	case msg.Code == tea.KeyUp || msg.Code == tea.KeyDown ||
 		tuikit.Matches(msg, keys.PgUp) || tuikit.Matches(msg, keys.PgDn) ||
-		tuikit.Matches(msg, keys.Home) || tuikit.Matches(msg, keys.End) {
+		tuikit.Matches(msg, keys.Home) || tuikit.Matches(msg, keys.End):
 		return m.handleKey(msg)
 	}
-	return m.typeSearch(msg.Text)
+	before := m.input.Value()
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(msg)
+	if m.input.Value() != before {
+		next, c := m.applyInputQuery()
+		return next, tea.Batch(cmd, c)
+	}
+	return m, cmd
 }
 
-// typeSearch appends typed or pasted text to the focused pane's live query.
-func (m model) typeSearch(text string) (tea.Model, tea.Cmd) {
-	if text == "" {
-		return m, nil
-	}
+// applyInputQuery copies the text input's value (at the cursor) into the
+// focused pane's query and rebuilds the lists.
+func (m model) applyInputQuery() (tea.Model, tea.Cmd) {
 	if m.activePane == paneList {
-		return m.setListQuery(m.listSearchQuery + text)
+		return m.setListQuery(m.input.Value())
 	}
-	m.repoSearchQuery += text
+	m.repoSearchQuery = m.input.Value()
 	m.repoCursor = 0
 	m.repoOffset = 0
 	return m.rebuildDisplayed(), nil
 }
 
-// handlePaste feeds an active search; anywhere else a paste is ignored.
+// clearRepoQuery clears the repo search and keeps the row that was selected
+// while it was filtered.
+func (m model) clearRepoQuery() model {
+	keep := ""
+	if m.repoCursor >= 0 && m.repoCursor < len(m.displayedRepos) {
+		keep = m.displayedRepos[m.repoCursor].NameWithOwner
+	}
+	m.repoSearchQuery = ""
+	m.repoCursor = 0
+	m.repoOffset = 0
+	m = m.rebuildDisplayed()
+	if keep != "" {
+		for i, r := range m.displayedRepos {
+			if r.NameWithOwner == keep {
+				m.repoCursor = i
+				m = m.slideRepoOffset()
+				break
+			}
+		}
+	}
+	return m
+}
+
+// endSearchInput ends live search input on whichever pane had it, keeping the
+// query as a committed filter.
+func (m model) endSearchInput() model {
+	if !m.listSearchActive && !m.repoSearchActive {
+		return m
+	}
+	m.listSearchActive = false
+	m.repoSearchActive = false
+	m.input.Blur()
+	return m
+}
+
 func (m model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 	if m.modal != nil || (!m.listSearchActive && !m.repoSearchActive) {
 		return m, nil
 	}
-	return m.typeSearch(tuikit.PasteLine(msg.Content))
+	line := tuikit.PasteLine(msg.Content)
+	if line == "" {
+		return m, nil
+	}
+	before := m.input.Value()
+	var cmd tea.Cmd
+	m.input, cmd = m.input.Update(tea.PasteMsg{Content: line})
+	if m.input.Value() != before {
+		next, c := m.applyInputQuery()
+		return next, tea.Batch(cmd, c)
+	}
+	return m, cmd
 }
 
 func (m model) activateSearch() (tea.Model, tea.Cmd) {
+	m.input.SetValue("")
+	m.input.Focus()
 	if m.activePane == paneList {
 		m.listSearchActive = true
 		return m.setListQuery("")
-	} else {
-		m.repoSearchActive = true
-		m.repoSearchQuery = ""
-		m.repoCursor = 0
-		m.repoOffset = 0
 	}
+	m.repoSearchActive = true
+	m.repoSearchQuery = ""
+	m.repoCursor = 0
+	m.repoOffset = 0
 	m = m.rebuildDisplayed()
 	return m, nil
 }
 
-// setListQuery narrows the list pane and keeps the open list on the highlighted
-// row: the best match while typing, the list already open once the query is
-// empty. A selection pins the open list, so only the cursor may move then.
 func (m model) setListQuery(query string) (tea.Model, tea.Cmd) {
 	m.listSearchQuery = query
 	m.listCursor = 0
@@ -110,8 +145,6 @@ func (m model) setListQuery(query string) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-// openHighlightedList focuses the list under the cursor unless it is already
-// open or a selection pins the open one.
 func (m *model) openHighlightedList() tea.Cmd {
 	if m.listFocusFrozen() || m.listCursor >= len(m.displayedLists) {
 		return nil
@@ -125,25 +158,21 @@ func (m *model) openHighlightedList() tea.Cmd {
 func (m model) rebuildDisplayed() model {
 	repos := m.currentRepos()
 	unlistedCount := m.unlistedRepoCount()
-	// Sort a copy: m.lists keeps server order and focusedList points into it.
-	lists := slices.Clone(m.lists)
+	lists := m.filterHiddenLists(slices.Clone(m.lists), m.now())
 	sortStarLists(lists, m.sortLists)
 	if m.listSearchQuery == "" {
 		m.displayedLists = withVirtualLists(lists, unlistedCount)
 	} else {
-		m.displayedLists = search.FilterStarLists(
-			withVirtualLists(lists, unlistedCount),
-			m.listSearchQuery,
-		)
+		m.displayedLists = search.FilterStarLists(withVirtualLists(lists, unlistedCount), m.listSearchQuery)
 	}
 	m.displayedRepos = m.deriveRepos(repos)
 	return m
 }
 
-// deriveRepos is the single derivation of the repo pane rows: a sorted copy
-// of repos under the active key, narrowed by any non-empty search query
-// (typed or committed with enter).
 func (m model) deriveRepos(repos []domain.Repository) []domain.Repository {
+	if m.focusedList != nil {
+		repos = m.filterHiddenRepos(m.focusedList.ID, repos, m.now())
+	}
 	sorted := sortedRepos(repos, m.sortRepos)
 	if m.repoSearchQuery == "" {
 		return sorted

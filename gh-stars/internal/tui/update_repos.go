@@ -23,7 +23,16 @@ func (m model) handleReposLoaded(msg reposLoadedMsg) (tea.Model, tea.Cmd) {
 			gen:   msg.gen,
 		})
 	} else {
-		entry := &repoCacheEntry{state: repoCacheLoaded, repos: msg.repos, gen: msg.gen}
+		now := m.now()
+		(&m).pruneHidden(now)
+		present := make(map[string]struct{}, len(msg.repos))
+		for _, repo := range msg.repos {
+			present[repo.NameWithOwner] = struct{}{}
+		}
+		(&m).clearHiddenReposAbsent(listID, present, now)
+		repos := m.filterHiddenRepos(listID, msg.repos, now)
+		msg.repos = repos
+		entry := &repoCacheEntry{state: repoCacheLoaded, repos: repos, gen: msg.gen}
 		m.preloader.setCacheEntry(listID, entry)
 		if listID == virtualUnlistedListID {
 			m.syncUnlistedCount()
@@ -83,15 +92,16 @@ func (m model) handleStarredAtEnriched(msg starredAtEnrichedMsg) (tea.Model, tea
 		if !ok || e.state != repoCacheLoaded {
 			return m, nil
 		}
+		repos := m.filterHiddenRepos(msg.listID, msg.repos, m.now())
 		// Update the cached entry with starredAt-enriched repos.
 		m.preloader.cache[msg.listID] = &repoCacheEntry{
 			state: repoCacheLoaded,
-			repos: msg.repos,
+			repos: repos,
 			gen:   msg.gen,
 		}
 		// Refresh displayed repos if this is the focused list.
 		if m.focusedList != nil && msg.listID == m.focusedList.ID {
-			m.refreshDisplayedRepos(msg.repos)
+			m.refreshDisplayedRepos(repos)
 		}
 	}
 	return m, nil

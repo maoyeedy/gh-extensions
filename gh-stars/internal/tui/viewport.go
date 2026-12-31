@@ -1,9 +1,13 @@
 package tui
 
-const headingRows = 4 // app header(1) + footer(1) + pane title(1) + rule/search(1)
+// paneH is the number of visible rows in either pane, read from layout so the
+// panes drawn and the panes scrolled agree.
+func (m model) paneH() int {
+	return max(1, m.layout().rows)
+}
 
 func (m model) listPaneH() int {
-	return max(1, m.height-headingRows)
+	return m.paneH()
 }
 
 func (m model) slideListOffset() model {
@@ -17,10 +21,9 @@ func (m model) slideListOffset() model {
 	return m
 }
 
-// repoPaneH returns the effective number of scrollable repo rows in the repo
-// pane after subtracting app chrome, pane title, and the rule/search row.
+// repoPaneH is the same height as the list pane.
 func (m model) repoPaneH() int {
-	return max(1, m.height-headingRows)
+	return m.paneH()
 }
 
 func (m model) slideRepoOffset() model {

@@ -1,0 +1,24 @@
+  / Search repositories                                           3    All
+
+  Repository                                     Visibility   Stars    Pushed ▾
+────────────────────────────────────────────────────────────────────────────────
+  alpha-cli                                                     120      2h ago
+  beta-vault                                     Private          3      2d ago
+  gamma-fork                                                     15      4d ago
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+Fast CLI tool
+Public  Go  MIT  50.0 KB
+
+ Open   Copy URL
+
+────────────────────────────────────────────────────────────────────────────────
+cmd/
+README.md                                                                   34 B
+go.mod                                                                     240 B
+
+  enter open   / search   s sort   f filter   ? help

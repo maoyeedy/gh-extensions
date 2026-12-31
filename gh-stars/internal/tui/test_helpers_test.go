@@ -8,10 +8,12 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/domain"
 	"github.com/maoyeedy/gh-extensions/gh-stars/internal/githubapi"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
 func stripANSI(s string) string { return tuikit.StripANSI(s) }
@@ -138,6 +140,7 @@ func newTestModel(svc githubapi.Service) model {
 		OpenBrowser: func(_ string) error { return nil },
 		Tick:        noTick,
 		Now:         fixedTestNow,
+		Colors:      ui.Colors{NoColor: true, Profile: colorprofile.ASCII},
 	})
 }
 
@@ -171,6 +174,7 @@ func newLoadedModelWithClock(t *testing.T, svc testSvc, now func() time.Time) mo
 		OpenBrowser: func(_ string) error { return nil },
 		Tick:        noTick,
 		Now:         now,
+		Colors:      ui.Colors{NoColor: true, Profile: colorprofile.ASCII},
 	})
 	return updateWithMsg(m, listsLoadedMsg{lists: svc.fake().lists})
 }
@@ -221,7 +225,18 @@ func largeSvc(n int) *fakeService {
 	}
 }
 
-func repoPane(m model, w, h int) string { return m.renderRepoPane(w, h) }
+func repoPane(m model, w, h int) string {
+	m.width, m.height = w, h+3
+	return m.renderContent()
+}
+
+// renderListDetail draws the list detail dialog for list in a plain frame.
+func renderListDetail(list domain.StarList) string {
+	m := newTestModel(&fakeService{})
+	m.width, m.height = 120, 30
+	m.modal = newListDetailModal(list)
+	return stripFrame(m.View().Content)
+}
 
 func fiveListsSvc() *fakeService {
 	lists := []domain.StarList{

@@ -1,0 +1,30 @@
+  / Search lists           4  │
+                              │
+  List           Repositories │  Repository                                                    Language           Stars
+──────────────────────────────│─────────────────────────────────────────────────────────────────────────────────────────
+  Unlisted                  0 │  north/vertex-tools                                            C#                  1.5k
+  Unity                   122 │  north┌──────────────────────────────────────────┐             C#                  2.0k
+  Shaders                  47 │  paper│ Shortcuts                                │             C++                 3.5k
+  C#                       12 │  paper│                                          │             ShaderLab             31
+                              │  loom/│ Global                                   │             C#                   950
+                              │       │ /  search                                │
+                              │       │ s  cycle sort                            │
+                              │       │ p  details                               │
+                              │       │ ctrl+y  copy url                         │
+                              │       │ ctrl+r  refresh                          │
+                              │       │ ?  toggle help                           │
+                              │       │ ctrl+q  quit                             │
+                              │       │                                          │
+                              │       │ Lists & Repos                            │
+                              │       │ enter  open repos / browser              │
+                              │       │ space  select repo (bulk)                │
+                              │       │ ctrl+d  delete list / remove repo        │
+                              │       │ esc  clear / back                        │
+                              │       │ ?/esc  close                             │
+                              │       └──────────────────────────────────────────┘
+                              │
+                              │
+                              │
+                              │
+                              │
+  / search   s sort   ctrl+d delete   p details   ? help

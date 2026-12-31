@@ -2,9 +2,9 @@ package tui
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
 type modalKind int
@@ -18,77 +18,60 @@ type modal struct {
 	kind      modalKind
 	deleteIDs []string
 	bulk      bool
-	hidden    int // selected gists the search or filter does not show
+	hidden    int
 	subject   string
-	width     int
-	height    int
+	panel     tuikit.Panel
 }
 
-func newHelpModal() *modal {
-	return &modal{kind: modalHelp}
-}
+func newHelpModal() *modal { return &modal{kind: modalHelp} }
 
 func newDeleteConfirmModal(ids []string, subject string, bulk bool, hidden int) *modal {
 	copied := make([]string, len(ids))
 	copy(copied, ids)
-	return &modal{
-		kind:      modalConfirmDelete,
-		deleteIDs: copied,
-		bulk:      bulk,
-		hidden:    hidden,
-		subject:   subject,
+	mo := &modal{kind: modalConfirmDelete, deleteIDs: copied, bulk: bulk, hidden: hidden, subject: subject}
+	mo.panel = tuikit.Panel{
+		Title:   "Delete gist?",
+		Lines:   deletePromptLines(copied, subject, bulk, hidden, 0),
+		Primary: "Delete",
+		Second:  "Cancel",
+		Confirm: true,
 	}
+	return mo
 }
 
-func (mo *modal) view() string {
-	switch mo.kind {
-	case modalHelp:
-		title := styleModalTitle.Render("Keybindings")
-		lines := tuikit.RenderHelpLines(keys.helpGroups(), mo.width)
-		footer := tuikit.RenderHint("?", "close") + "  " + tuikit.RenderHint("esc", "close")
-		return title + "\n\n" + strings.Join(lines, "\n") + "\n\n" + footer
-	case modalConfirmDelete:
-		title := styleModalTitle.Render("Confirm Delete")
-		prompt := mo.deletePrompt()
-		footer := tuikit.RenderHint(
-			"y",
-			"confirm",
-		) + "  " + tuikit.RenderHint(
-			"n/esc",
-			"cancel",
-		)
-		return title + "\n\n" + prompt + "\n\n" + footer
-	default:
-		return ""
-	}
-}
-
-// deletePrompt puts the hidden count and the warning on their own lines, so a
-// long title never cuts them off. The title shrinks before the gist ID does.
-func (mo *modal) deletePrompt() string {
+// deletePromptLines names the gist (or count) and states irreversibility. When
+// width is set, only the subject shortens so the gist ID, the "?" and the
+// warning always survive.
+func deletePromptLines(ids []string, subject string, bulk bool, hidden, width int) []string {
 	var lines []string
-	if mo.bulk {
-		lines = append(lines, fmt.Sprintf("Delete %d selected gists?", len(mo.deleteIDs)))
-		if mo.hidden > 0 {
-			lines = append(lines, fmt.Sprintf("%d hidden from view.", mo.hidden))
+	if bulk {
+		lines = append(lines, fmt.Sprintf("Delete %d selected gists?", len(ids)))
+		if hidden > 0 {
+			lines = append(lines, fmt.Sprintf("%d hidden from view.", hidden))
 		}
 	} else {
 		id := ""
-		if len(mo.deleteIDs) == 1 {
-			id = mo.deleteIDs[0]
+		if len(ids) == 1 {
+			id = ids[0]
 		}
-		subject := mo.subject
-		const minSubjectW = 4 // one character plus "..."
-		if room := mo.width - len(fmt.Sprintf("Delete gist %q (%s)?", "", id)); room >= minSubjectW {
-			subject = tuikit.TruncateToWidth(subject, room)
+		line := fmt.Sprintf("Delete gist %q (%s)?", subject, id)
+		if width > 0 && ui.Width(line) > width {
+			fixed := ui.Width(fmt.Sprintf("Delete gist %q (%s)?", "", id))
+			if room := width - fixed; room >= 4 {
+				line = fmt.Sprintf("Delete gist %q (%s)?", tuikit.Truncate(subject, room), id)
+			}
 		}
-		lines = append(lines, fmt.Sprintf("Delete gist %q (%s)?", subject, id))
+		lines = append(lines, line)
 	}
 	lines = append(lines, "This cannot be undone.")
-	if mo.width > 0 {
-		for i := range lines {
-			lines[i] = tuikit.TruncateToWidth(lines[i], mo.width)
-		}
+	return lines
+}
+
+func (mo *modal) draw(f *ui.Frame, m model) {
+	if mo.kind == modalHelp {
+		tuikit.DrawHelp(f, m.theme, keys.helpGroups(), "?/esc")
+		return
 	}
-	return strings.Join(lines, "\n")
+	mo.panel.Lines = deletePromptLines(mo.deleteIDs, mo.subject, mo.bulk, mo.hidden, max(1, f.W-6))
+	mo.panel.Draw(f, m.theme)
 }

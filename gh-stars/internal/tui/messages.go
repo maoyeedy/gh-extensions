@@ -11,7 +11,10 @@ import (
 )
 
 type (
-	listsLoadedMsg struct{ lists []domain.StarList }
+	listsLoadedMsg struct {
+		lists []domain.StarList
+		gen   uint64
+	}
 	reposLoadedMsg struct {
 		repos  []domain.Repository
 		err    error
@@ -25,15 +28,19 @@ type (
 		gen    uint64
 	}
 )
-type errMsg struct{ err error }
 
-func loadListsCmd(ctx context.Context, svc githubapi.Service) tea.Cmd {
+type errMsg struct {
+	err error
+	gen uint64
+}
+
+func loadListsCmd(ctx context.Context, svc githubapi.Service, gen uint64) tea.Cmd {
 	return func() tea.Msg {
 		lists, err := svc.ListStarLists(ctx)
 		if err != nil {
-			return errMsg{err}
+			return errMsg{err: err, gen: gen}
 		}
-		return listsLoadedMsg{lists}
+		return listsLoadedMsg{lists: lists, gen: gen}
 	}
 }
 
@@ -97,13 +104,20 @@ type mutationDoneMsg struct {
 	kind      modalKind
 	statusMsg string
 	err       error
+	// Bound removal target, so a successful removal can be hidden from stale
+	// reads.
+	removedListID     string
+	removedRepoNWO    string
+	removedFromListID string
 }
 
 type bulkDoneMsg struct {
-	verb       string // "removed"
-	succeeded  int
-	failed     int
-	failedNWOs []string
+	verb          string // "removed"
+	succeeded     int
+	failed        int
+	failedNWOs    []string
+	attemptedNWOs []string
+	removeListIDs []string
 }
 
 type statusExpiredMsg struct{ seq int }
@@ -111,7 +125,12 @@ type statusExpiredMsg struct{ seq int }
 func deleteListCmd(ctx context.Context, svc githubapi.Service, listID string) tea.Cmd {
 	return func() tea.Msg {
 		err := svc.DeleteStarList(ctx, listID)
-		return mutationDoneMsg{kind: modalConfirmDelete, statusMsg: "Deleted list.", err: err}
+		return mutationDoneMsg{
+			kind:          modalConfirmDelete,
+			statusMsg:     "Deleted list.",
+			err:           err,
+			removedListID: listID,
+		}
 	}
 }
 
@@ -128,7 +147,13 @@ func removeRepoFromListCmd(
 			nil,
 			[]string{fromListID},
 		)
-		return mutationDoneMsg{kind: modalConfirmDelete, statusMsg: "Removed from list.", err: err}
+		return mutationDoneMsg{
+			kind:              modalConfirmDelete,
+			statusMsg:         "Removed from list.",
+			err:               err,
+			removedRepoNWO:    nameWithOwner,
+			removedFromListID: fromListID,
+		}
 	}
 }
 
@@ -146,10 +171,14 @@ func bulkMutateReposCmd(
 		succeeded, failed, failedNWOs := app.NewStarListService(svc).
 			BulkUpdateRepositoryLists(ctx, nwos, addIDs, removeIDs)
 		return bulkDoneMsg{
-			verb:       verb,
-			succeeded:  succeeded,
-			failed:     failed,
-			failedNWOs: failedNWOs,
+			verb:          verb,
+			succeeded:     succeeded,
+			failed:        failed,
+			failedNWOs:    failedNWOs,
+			attemptedNWOs: append([]string(nil), nwos...),
+			removeListIDs: append([]string(nil), removeIDs...),
 		}
 	}
 }
+
+type browserDoneMsg struct{ err error }

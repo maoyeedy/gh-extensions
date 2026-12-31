@@ -30,11 +30,12 @@ func newDeleteListModal(
 			list.Name,
 			repoCountLabel(list.RepoCount),
 		),
-		ctx: ctx,
-		svc: svc,
+		ctx:  ctx,
+		svc:  svc,
+		list: list,
 	}
 	mo.onConfirm = func(m *modal) tea.Cmd {
-		return deleteListCmd(ctx, svc, list.ID)
+		return deleteListCmd(ctx, svc, m.list.ID)
 	}
 	return mo
 }

@@ -11,112 +11,7 @@ import (
 	"github.com/maoyeedy/gh-extensions/internal/wheel"
 )
 
-// wheelService has 40 gists, each with a file far taller than the pane.
-func wheelService() *fakeTUIService {
-	svc := &fakeTUIService{}
-	for i := range 40 {
-		svc.gists = append(svc.gists, domain.GistRow{
-			ID:              fmt.Sprintf("g%02d", i),
-			Description:     fmt.Sprintf("gist %02d", i),
-			Public:          true,
-			FileCount:       1,
-			PrimaryFilename: "notes.txt",
-			Files: []domain.GistFile{
-				{Filename: "notes.txt", Language: "Text", Content: longText(100)},
-			},
-		})
-	}
-	return svc
-}
-
-func wheelMsg(button tea.MouseButton, x int) tea.MouseWheelMsg {
-	return tea.MouseWheelMsg{X: x, Y: 10, Button: button}
-}
-
-// At 100x24 the list pane spans columns 0-33 and the preview starts at 37;
-// the list shows 20 rows and the preview body 19.
-func TestWheelScrollsPaneUnderPointerByOSStep(t *testing.T) {
-	t.Parallel()
-
-	cases := []struct {
-		name       string
-		lines      int
-		events     []tea.MouseWheelMsg
-		openHelp   bool
-		wantCursor int
-		wantListOf int
-		wantPrevOf int
-	}{
-		{
-			"preview under pointer scrolls by OS lines, focus stays on list", 6,
-			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 60)},
-			false, 0, 0, 6,
-		},
-		{
-			"wheel up scrolls the preview back",
-			6,
-			[]tea.MouseWheelMsg{
-				wheelMsg(tea.MouseWheelDown, 60),
-				wheelMsg(tea.MouseWheelDown, 60),
-				wheelMsg(tea.MouseWheelUp, 60),
-			},
-			false,
-			0,
-			0,
-			6,
-		},
-		{
-			"list under pointer scrolls the viewport and drags the cursor into view", 6,
-			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 5)},
-			false, 6, 6, 0,
-		},
-		{
-			"page setting scrolls one screen minus a line", wheel.Page,
-			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 60)},
-			false, 0, 0, 18,
-		},
-		{
-			"open modal swallows the wheel", 6,
-			[]tea.MouseWheelMsg{wheelMsg(tea.MouseWheelDown, 60), wheelMsg(tea.MouseWheelDown, 5)},
-			true, 0, 0, 0,
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			m := newLoadedModel(
-				t,
-				wheelService(),
-				100,
-				24,
-				func(o *Options) { o.WheelLines = tc.lines },
-			)
-			if tc.openHelp {
-				m = updateWithMsg(t, m, keyMsg("?"))
-			}
-			for _, ev := range tc.events {
-				m = updateWithMsg(t, m, ev)
-			}
-			if m.activePane != paneList {
-				t.Fatalf("activePane = %v, want paneList", m.activePane)
-			}
-			if m.listCursor != tc.wantCursor || m.listOffset != tc.wantListOf ||
-				m.previewOffset != tc.wantPrevOf {
-				t.Fatalf(
-					"cursor/listOffset/previewOffset = %d/%d/%d, want %d/%d/%d",
-					m.listCursor,
-					m.listOffset,
-					m.previewOffset,
-					tc.wantCursor,
-					tc.wantListOf,
-					tc.wantPrevOf,
-				)
-			}
-		})
-	}
-}
-
-func longText(n int) string {
+func mouseLongText(n int) string {
 	var b strings.Builder
 	for i := range n {
 		fmt.Fprintf(&b, "line %d\n", i)
@@ -124,78 +19,146 @@ func longText(n int) string {
 	return b.String()
 }
 
+// wheelService has 40 gists, each with a long file.
+func gWheelService() *fakeTUIService {
+	svc := &fakeTUIService{details: map[string]domain.GistRow{}}
+	for i := range 40 {
+		id := fmt.Sprintf("g%02d", i)
+		g := domain.GistRow{
+			ID: id, Description: "gist", Public: true, FileCount: 1,
+			PrimaryFilename: "notes.txt",
+			Files:           []domain.GistFile{{Filename: "notes.txt", Language: "Text", Content: mouseLongText(100)}},
+			HTMLURL:         "https://gist.github.com/" + id,
+		}
+		svc.gists = append(svc.gists, g)
+		svc.details[id] = g
+	}
+	return svc
+}
+
+func TestWheelScrollsPaneUnderPointerByOSStep(t *testing.T) {
+	t.Parallel()
+	load := func(lines int) model {
+		return newLoadedModel(t, gWheelService(), 100, 24, func(o *Options) { o.WheelLines = lines })
+	}
+	m := load(6)
+	lay := m.layout()
+	previewX := lay.detailX + 2
+	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: previewX, Y: 10, Button: tea.MouseWheelDown})
+	if m.previewOffset != 6 || m.listCursor != 0 || m.focus != paneList {
+		t.Fatalf("preview wheel: offset=%d cursor=%d focus=%v", m.previewOffset, m.listCursor, m.focus)
+	}
+	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: previewX, Y: 10, Button: tea.MouseWheelUp})
+	if m.previewOffset != 0 {
+		t.Fatalf("wheel up = %d", m.previewOffset)
+	}
+	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: 5, Y: 10, Button: tea.MouseWheelDown})
+	if m.listCursor != 6 || m.listOffset != 6 || m.previewOffset != 0 {
+		t.Fatalf("list wheel: cursor=%d offset=%d preview=%d", m.listCursor, m.listOffset, m.previewOffset)
+	}
+	m = load(wheel.Page)
+	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: previewX, Y: 10, Button: tea.MouseWheelDown})
+	if want := wheel.Step(wheel.Page, m.previewBodyHeight()); m.previewOffset != want || want < 2 {
+		t.Fatalf("page wheel: offset=%d want %d", m.previewOffset, want)
+	}
+	m = load(6)
+	m = updateWithMsg(t, m, keyMsg("?"))
+	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: previewX, Y: 10, Button: tea.MouseWheelDown})
+	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: 5, Y: 10, Button: tea.MouseWheelDown})
+	if m.previewOffset != 0 || m.listCursor != 0 || m.listOffset != 0 {
+		t.Fatalf("modal did not swallow wheel: %d/%d/%d", m.previewOffset, m.listCursor, m.listOffset)
+	}
+}
+
+func TestWheelPreviewClampsAtEnd(t *testing.T) {
+	t.Parallel()
+	m := newLoadedModel(t, gWheelService(), 100, 24, func(o *Options) { o.WheelLines = wheel.Page })
+	lay := m.layout()
+	for range 10 {
+		m = updateWithMsg(t, m, tea.MouseWheelMsg{X: lay.detailX + 2, Y: 10, Button: tea.MouseWheelDown})
+	}
+	maxOff := max(0, len(m.previewCodeLines(m.detailWidth()))-m.previewBodyHeight())
+	if m.previewOffset != maxOff {
+		t.Fatalf("preview offset = %d, want clamped %d", m.previewOffset, maxOff)
+	}
+}
+
 func TestClickFocusesPaneAndSelectsListRow(t *testing.T) {
 	t.Parallel()
-
 	cases := []struct {
 		name       string
-		click      tea.MouseClickMsg
+		click      func(model) tea.MouseClickMsg
 		startRight bool
 		openHelp   bool
-		wantPane   pane
+		wantFocus  pane
 		wantCursor int
 	}{
-		{
-			"click on the 20th row selects it",
-			tea.MouseClickMsg{X: 5, Y: 22, Button: tea.MouseLeft},
-			false,
-			false,
-			paneList,
-			19,
-		},
-		{
-			"click on the preview focuses it",
-			tea.MouseClickMsg{X: 60, Y: 10, Button: tea.MouseLeft},
-			false,
-			false,
-			paneDetail,
-			0,
-		},
-		{
-			"click on the list title refocuses the list without moving",
-			tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft},
-			true,
-			false,
-			paneList,
-			0,
-		},
-		{
-			"right click is ignored",
-			tea.MouseClickMsg{X: 5, Y: 22, Button: tea.MouseRight},
-			false,
-			false,
-			paneList,
-			0,
-		},
-		{
-			"open modal swallows the click",
-			tea.MouseClickMsg{X: 5, Y: 22, Button: tea.MouseLeft},
-			false,
-			true,
-			paneList,
-			0,
-		},
+		{"click on a row selects it", func(m model) tea.MouseClickMsg {
+			return tea.MouseClickMsg{X: 5, Y: m.layout().rowsY + 1, Button: tea.MouseLeft}
+		}, false, false, paneList, 1},
+		{"click on the details focuses it", func(m model) tea.MouseClickMsg {
+			return tea.MouseClickMsg{X: m.layout().detailX + 2, Y: 10, Button: tea.MouseLeft}
+		}, false, false, paneDetail, 0},
+		{"click on the list title refocuses the list without moving", func(m model) tea.MouseClickMsg {
+			return tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft}
+		}, true, false, paneList, 0},
+		{"right click is ignored", func(m model) tea.MouseClickMsg {
+			return tea.MouseClickMsg{X: 5, Y: m.layout().rowsY + 2, Button: tea.MouseRight}
+		}, false, false, paneList, 0},
+		{"open modal swallows the click", func(m model) tea.MouseClickMsg {
+			return tea.MouseClickMsg{X: 5, Y: m.layout().rowsY + 1, Button: tea.MouseLeft}
+		}, false, true, paneList, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			m := newLoadedModel(t, wheelService(), 100, 24, func(o *Options) { o.WheelLines = 6 })
+			m := newLoadedModel(t, gWheelService(), 100, 24, func(o *Options) { o.WheelLines = 6 })
 			if tc.startRight {
 				m = updateWithMsg(t, m, keyMsg("right"))
 			}
 			if tc.openHelp {
 				m = updateWithMsg(t, m, keyMsg("?"))
 			}
-			m = updateWithMsg(t, m, tc.click)
-			if m.activePane != tc.wantPane || m.listCursor != tc.wantCursor {
-				t.Fatalf(
-					"pane/cursor = %v/%d, want %v/%d",
-					m.activePane,
-					m.listCursor,
-					tc.wantPane,
-					tc.wantCursor,
-				)
+			m = updateWithMsg(t, m, tc.click(m))
+			if m.focus != tc.wantFocus || m.listCursor != tc.wantCursor {
+				t.Fatalf("focus/cursor = %v/%d, want %v/%d", m.focus, m.listCursor, tc.wantFocus, tc.wantCursor)
 			}
 		})
+	}
+}
+
+func TestDoubleClickOpensAndHoverShows(t *testing.T) {
+	t.Parallel()
+	opened := 0
+	svc := gWheelService()
+	m := newLoadedModel(t, svc, 100, 24, func(o *Options) {
+		o.OpenBrowser = func(string) error { opened++; return nil }
+	})
+	y := m.layout().rowsY + 1
+	m = updateWithMsg(t, m, tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft})
+	updateWithMsg(t, m, tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft})
+	if opened != 1 {
+		t.Fatalf("double click opened %d, want 1", opened)
+	}
+
+	f := newFixture(t, sampleGistService(), 120, 30, lightColors)
+	lines := strings.Split(strings.TrimSuffix(stripFrame(f.view()), "\n"), "\n")
+	btnRow, btnX := -1, -1
+	for i, l := range lines {
+		if k := strings.Index(l, "Copy URL"); k >= 0 {
+			btnRow, btnX = i, k-1
+			break
+		}
+	}
+	if btnRow < 0 {
+		t.Fatal("Copy URL button not found")
+	}
+	f.send(tea.MouseMotionMsg{X: btnX, Y: btnRow})
+	if f.m.hover != "cmd:copy" {
+		t.Fatalf("hover = %q, want cmd:copy", f.m.hover)
+	}
+	st := cells(f.view()).CellAt(btnX, btnRow).Style
+	if !sameColor(st, f.m.theme.Hover) {
+		t.Errorf("hovered button bg = %v, want Hover %v", st.Bg, f.m.theme.Hover)
 	}
 }

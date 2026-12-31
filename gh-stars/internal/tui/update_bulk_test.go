@@ -89,7 +89,8 @@ func TestBulkDoneMsgPartialFailureKeepsModalOpen(t *testing.T) {
 	if len(m2.selected) != 0 {
 		t.Errorf("selected should be cleared after bulkDoneMsg, got %d", len(m2.selected))
 	}
-	rendered := m2.modal.view(fixedTestNow())
+	m2.width, m2.height = 120, 30
+	rendered := stripFrame(m2.View().Content)
 	if !strings.Contains(rendered, "owner/b-repo") {
 		t.Errorf("modal view = %q, want failed repo name", rendered)
 	}

@@ -138,7 +138,7 @@ func (m model) activateRepoPane() (model, tea.Cmd) {
 	}
 	var cmd tea.Cmd
 	e := m.preloader.cache[m.displayedLists[m.listCursor].ID]
-	if !m.listFocusFrozen() && (e == nil || e.state == repoCacheIdle) {
+	if !m.listFocusFrozen() && (e == nil || e.state == repoCacheIdle || e.state == repoCacheError) {
 		// Not cached / idle: focusList triggers load. Its idle/default branch
 		// does NOT touch repoCursor/repoOffset.
 		cmd = (&m).focusList(m.listCursor)

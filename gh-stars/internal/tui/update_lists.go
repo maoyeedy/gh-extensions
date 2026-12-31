@@ -5,11 +5,23 @@ import (
 )
 
 func (m model) handleListsLoaded(msg listsLoadedMsg) (tea.Model, tea.Cmd) {
+	if msg.gen != m.listsGen {
+		return m, nil // stale: drop
+	}
+	now := m.now()
+	(&m).pruneHidden(now)
+	present := make(map[string]struct{}, len(msg.lists))
+	for _, list := range msg.lists {
+		present[list.ID] = struct{}{}
+	}
+	(&m).clearHiddenListsAbsent(present, now)
+
 	var previousFocusedID string
 	if m.focusedList != nil {
 		previousFocusedID = m.focusedList.ID
 	}
-	m.lists = msg.lists
+	m.lists = m.filterHiddenLists(msg.lists, now)
+	m.err = nil
 	m.listsLoading = false
 	m = m.rebuildDisplayed()
 	if m.listCursor >= len(m.displayedLists) && len(m.displayedLists) > 0 {

@@ -59,7 +59,13 @@ func (mo *modal) updateRepoDetail(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 	case "esc", "p":
 		return nil, nil
 	case "enter":
+		if mo.opening {
+			return mo, nil
+		}
 		cmd := mo.onConfirm(mo)
+		if cmd != nil {
+			mo.opening = true
+		}
 		return mo, cmd
 	}
 	return mo, nil
@@ -80,6 +86,14 @@ func (mo *modal) updateConfirmYesNo(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 	case "y", "Y":
 		cmd := mo.onConfirm(mo)
 		return nil, cmd
+	case "enter":
+		if mo.confirmFocus {
+			cmd := mo.onConfirm(mo)
+			return nil, cmd
+		}
+		return nil, nil
+	case "left", "right", "tab", "shift+tab", "h", "l":
+		mo.confirmFocus = !mo.confirmFocus
 	}
 	return mo, nil
 }

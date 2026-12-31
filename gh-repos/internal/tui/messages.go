@@ -3,22 +3,18 @@ package tui
 import "github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
 
 type reposLoadedMsg struct {
+	seq   int
 	repos []domain.RepoRow
 	err   error
 }
 
 type repoDetailLoadedMsg struct {
+	seq      int
 	fullName string
 	detail   domain.RepoDetail
 	err      error
 }
 
-type openBrowserDoneMsg struct {
-	err error
-}
+type openBrowserDoneMsg struct{ err error }
 
-// statusExpiredMsg is the timer event for the toast it was scheduled for;
-// a message whose seq is no longer current is stale and ignored.
-type statusExpiredMsg struct {
-	seq int
-}
+type statusExpiredMsg struct{ seq int }

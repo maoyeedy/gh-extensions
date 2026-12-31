@@ -148,13 +148,13 @@ func TestListDetailPrivacyBadge(t *testing.T) {
 	privateList := svc.lists[1]
 	privateList.IsPrivate = true
 
-	publicView := newListDetailModal(publicList).viewListDetail(fixedTestNow())
-	privateView := newListDetailModal(privateList).viewListDetail(fixedTestNow())
+	publicView := renderListDetail(publicList)
+	privateView := renderListDetail(privateList)
 
-	if !strings.Contains(publicView, "public") {
+	if !strings.Contains(publicView, "Public") {
 		t.Fatalf("public list detail should include public badge; view = %q", publicView)
 	}
-	if !strings.Contains(privateView, "private") {
+	if !strings.Contains(privateView, "Private") {
 		t.Fatalf("private list detail should include private badge; view = %q", privateView)
 	}
 	if strings.Contains(publicView, "private") {

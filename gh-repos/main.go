@@ -12,6 +12,7 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/githubapi"
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/tui"
 	"github.com/maoyeedy/gh-extensions/internal/clipboard"
+	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
 var (
@@ -21,7 +22,7 @@ var (
 
 func defaultRunTUI(ctx context.Context, svc githubapi.Service) error {
 	return tui.Run(ctx, svc, tui.Options{
-		NoColor: os.Getenv("NO_COLOR") != "",
+		Colors: ui.DetectColors(),
 		OpenBrowser: func(url string) error {
 			return browser.New("", io.Discard, io.Discard).Browse(url)
 		},
@@ -49,5 +50,5 @@ func run(ctx context.Context, args []string, stderr io.Writer, svc githubapi.Ser
 }
 
 func main() {
-	os.Exit(run(context.Background(), os.Args[1:], os.Stderr, githubapi.NewProductionService()))
+	os.Exit(run(context.Background(), os.Args[1:], os.Stderr, newService()))
 }

@@ -6,103 +6,105 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	lipgloss "charm.land/lipgloss/v2"
-
-	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 )
 
-// TestModalTooSmallNotice pins the terminal floor: below 40x20 the whole
-// frame is replaced by a notice naming the requirement, so no dialog box
-// renders, and esc still closes the open modal.
+// TestModalTooSmallNotice: below 40x20 the whole frame is replaced by a notice
+// naming the size needed, no dialog box renders, and esc still closes the modal.
 func TestModalTooSmallNotice(t *testing.T) {
 	t.Parallel()
 	svc := threeListsSvc()
 	m := newLoadedModelWithRepos(t, svc)
 	m.modal = newDeleteListModal(context.Background(), svc, svc.lists[0])
 
-	m.width, m.height = 24, 6
-	view := stripANSI(m.renderContent())
-	if want := "terminal too small (needs 40x20)"; !strings.Contains(view, want) {
+	m.width, m.height = 39, 19
+	view := stripFrame(m.View().Content)
+	if want := "Window too small (40x20 needed)"; !strings.Contains(view, want) {
 		t.Errorf("too-small view = %q, want notice %q", view, want)
 	}
-	// U+250C / U+256D: square border corners are the default; no dialog box
-	// (rounded or square) may render below the floor.
 	if strings.Contains(view, "\u250c") || strings.Contains(view, "\u256d") {
 		t.Errorf("too-small view = %q, no dialog box below the floor", view)
 	}
 
-	// esc still closes the modal below the floor.
 	m2 := updateWithMsg(m, specialKey(tea.KeyEsc))
 	if m2.modal != nil {
 		t.Error("esc should close the modal below the floor")
 	}
 }
 
-// TestModalBoxFixedToContent pins the content-capped box: at a wide terminal
-// a confirmation dialog stays at its content width instead of padding toward
-// the terminal edge.
+// TestModalBoxFixedToContent: at a wide terminal the confirm dialog stays
+// content-capped rather than padding toward the terminal edge.
 func TestModalBoxFixedToContent(t *testing.T) {
 	t.Parallel()
 	svc := threeListsSvc()
 	m := newLoadedModelWithRepos(t, svc)
-	m.modal = newDeleteListModal(context.Background(), svc, svc.lists[0])
-
 	m.width, m.height = 120, 30
-	box := stripANSI(m.renderModalBox())
-	if w := tuikit.MaxLineWidth(box); w >= 80 {
-		t.Errorf("box width = %d, want content-capped (< 80); box:\n%s", w, box)
+	m.modal = newDeleteListModal(context.Background(), svc, svc.lists[0])
+	_ = m.View()
+
+	r, ok := m.frame().Find("dialog")
+	if !ok {
+		t.Fatal("dialog zone not found")
 	}
-	if h := lipgloss.Height(box); h > 30 {
-		t.Errorf("box height %d exceeds the terminal height", h)
+	if r.Dx() >= 80 {
+		t.Errorf("dialog width = %d, want content-capped (< 80)", r.Dx())
+	}
+	if r.Dy() > 30 {
+		t.Errorf("dialog height %d exceeds the terminal height", r.Dy())
 	}
 }
 
-// TestModalFitsFloorWidth pins the dialog floor: at 40x20 the box stays
-// within the terminal dimensions.
+// TestModalFitsFloorWidth: at 40x20 the dialog stays within the frame.
 func TestModalFitsFloorWidth(t *testing.T) {
 	t.Parallel()
 	svc := threeListsSvc()
 	m := newLoadedModelWithRepos(t, svc)
-	m.modal = newDeleteListModal(context.Background(), svc, svc.lists[0])
-
 	m.width, m.height = 40, 20
-	box := stripANSI(m.renderModalBox())
-	if w := tuikit.MaxLineWidth(box); w > 40 {
-		t.Errorf("box width %d exceeds the 40-column terminal; box:\n%s", w, box)
+	m.modal = newDeleteListModal(context.Background(), svc, svc.lists[0])
+	_ = m.View()
+
+	r, ok := m.frame().Find("dialog")
+	if !ok {
+		t.Fatal("dialog zone not found")
 	}
-	if h := lipgloss.Height(box); h > 20 {
-		t.Errorf("box height %d exceeds the 20-row terminal; box:\n%s", h, box)
+	if r.Dx() > 40 {
+		t.Errorf("dialog width %d exceeds the 40-column terminal", r.Dx())
+	}
+	if r.Dy() > 20 {
+		t.Errorf("dialog height %d exceeds the 20-row terminal", r.Dy())
 	}
 }
 
-// TestHelpModalFitsDefaultHeight pins the adaptive help window: at the
-// default 80x24 the box fits the terminal and carries no dashes rule under
-// the column headers.
+// TestHelpModalFitsDefaultHeight: at 80x24 the help dialog fits and carries no
+// dashes rule under the column headers.
 func TestHelpModalFitsDefaultHeight(t *testing.T) {
 	t.Parallel()
-	svc := threeListsSvc()
-	m := newLoadedModelWithRepos(t, svc)
-	m.modal = newHelpModal()
-
+	m := newLoadedModelWithRepos(t, threeListsSvc())
 	m.width, m.height = 80, 24
-	box := m.renderModalBox()
-	if h := lipgloss.Height(box); h > 24 {
-		t.Errorf("help box height %d exceeds 24; box:\n%s", h, box)
+	m.modal = newHelpModal()
+	content := m.View().Content
+	if box := stripFrame(content); strings.Contains(box, "----------") {
+		t.Errorf("help dialog must not carry a dashes rule; box:\n%s", box)
 	}
-	if strings.Contains(box, "----------") {
-		t.Errorf("help box must not carry a dashes rule; box:\n%s", box)
+	r, ok := m.frame().Find("dialog")
+	if !ok {
+		t.Fatal("dialog zone not found")
+	}
+	if r.Dy() > 24 {
+		t.Errorf("help dialog height %d exceeds 24", r.Dy())
 	}
 }
 
-// TestBulkFailureHintDropsScrollFirst pins the hint fitter: a scrollable
-// failure list keeps its retry and escape pairs and drops the scroll pair
-// first when the box is narrow.
+// TestBulkFailureHintDropsScrollFirst: a narrow failure dialog keeps retry and
+// close and drops the j/k scroll pair first.
 func TestBulkFailureHintDropsScrollFirst(t *testing.T) {
 	t.Parallel()
-	failed := []string{
-		"a/b", "c/d", "e/f", "g/h", "i/j", "k/l", "m/n", "o/p", "q/r",
+	failed := make([]string, 20)
+	for i := range failed {
+		failed[i] = "invented-owner/repository-with-a-long-name-" + string(rune('a'+i))
 	}
-	mo := &modal{
+	m := starLit(t, threeListsSvc(), 40, 20)
+	m.activePane = paneDetail
+	m.modal = &modal{
 		kind: modalConfirmDelete,
 		bulkFailure: &bulkFailureState{
 			verb:       "removed",
@@ -110,9 +112,9 @@ func TestBulkFailureHintDropsScrollFirst(t *testing.T) {
 			failedNWOs: failed,
 		},
 	}
-	mo.width = 26 // inner width at the 40-column floor
-	view := stripANSI(mo.view(fixedTestNow()))
-	if !strings.Contains(view, "enter/r retry  esc close") {
+	view := stripFrame(m.View().Content)
+	if !strings.Contains(view, "enter/r") || !strings.Contains(view, "retry") ||
+		!strings.Contains(view, "esc") || !strings.Contains(view, "close") {
 		t.Errorf("narrow hint = %q, want retry and escape pairs to survive", view)
 	}
 	if strings.Contains(view, "j/k scroll") {

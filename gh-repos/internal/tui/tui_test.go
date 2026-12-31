@@ -22,7 +22,7 @@ func TestKeyDispatchAndUnboundKeys(t *testing.T) {
 				t.Fatalf("unbound key %q returned unexpected cmd", k)
 			}
 			nm := next.(model)
-			if nm.listCursor != before || nm.activePane != paneList || nm.modal != nil {
+			if nm.listCursor != before || nm.focus != paneList || nm.modal != nil {
 				t.Fatalf("unbound key %q mutated state", k)
 			}
 		}
@@ -46,8 +46,8 @@ func TestKeyDispatchAndUnboundKeys(t *testing.T) {
 		})
 
 		m = updateWithMsg(t, m, keyMsg("right"))
-		if m.activePane != paneDetail {
-			t.Fatalf("activePane = %v, want paneDetail", m.activePane)
+		if m.focus != paneDetail {
+			t.Fatalf("activePane = %v, want paneDetail", m.focus)
 		}
 		m = updateWithMsg(t, m, keyMsg("left"))
 		m = updateWithMsg(t, m, keyMsg("s"))
@@ -88,14 +88,14 @@ func TestEscUnwindOrder(t *testing.T) {
 	m = updateWithMsg(t, m, keyMsg("right"))
 
 	m = updateWithMsg(t, m, keyMsg("esc"))
-	if m.activePane != paneList || m.searchQuery != "a" {
-		t.Fatalf("first esc: pane=%v query=%q, want paneList/%q", m.activePane, m.searchQuery, "a")
+	if m.focus != paneList || m.input.Value() != "a" {
+		t.Fatalf("first esc: pane=%v query=%q, want paneList/%q", m.focus, m.input.Value(), "a")
 	}
 	m = updateWithMsg(t, m, keyMsg("esc"))
-	if m.searchQuery != "" || m.filterMode == app.FilterAll {
+	if m.input.Value() != "" || m.filterMode == app.FilterAll {
 		t.Fatalf(
 			"second esc: query=%q filter=%v, want search cleared only",
-			m.searchQuery,
+			m.input.Value(),
 			m.filterMode,
 		)
 	}
@@ -133,8 +133,8 @@ func TestSearchInputAcceptsJKAndNavigatesWithArrows(t *testing.T) {
 	}
 	m = updateWithMsg(t, m, keyMsg("j"))
 	m = updateWithMsg(t, m, keyMsg("k"))
-	if m.searchQuery != "jk" {
-		t.Fatalf("searchQuery = %q, want %q", m.searchQuery, "jk")
+	if m.input.Value() != "jk" {
+		t.Fatalf("searchQuery = %q, want %q", m.input.Value(), "jk")
 	}
 	if m.listCursor != 0 {
 		t.Fatalf("cursor moved while typing j/k in search: got %d, want 0", m.listCursor)
