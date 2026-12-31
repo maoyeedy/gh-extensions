@@ -3,7 +3,7 @@
 #
 # Usage: readme-shots.sh [all|gh-<name>...]
 # Builds each extension with -tags demo (invented data, a mix of states) into a
-# temp dir, captures 130x34 at twice the font size in light and dark with VHS,
+# temp dir, captures 130x22 at twice the font size in light and dark with VHS,
 # and scales each down by half.
 set -eu
 
@@ -29,8 +29,8 @@ for ext in $selected; do
   mkdir -p "$ext/assets"
   for theme in latte mocha; do
     dir=$tmp/${name}-$theme
-    "$here/snap.sh" "$ext" 130x34 --font 32 --theme "$theme" --bin "$bin" --out "$dir" >/dev/null
-    raw=$dir/$name-130x34.png
+    "$here/snap.sh" "$ext" 130x22 --font 32 --theme "$theme" --bin "$bin" --out "$dir" >/dev/null
+    raw=$dir/$name-130x22.png
     if [ "$theme" = latte ]; then
       shot=$ext/assets/screenshot.png
     else

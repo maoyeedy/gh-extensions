@@ -2,15 +2,13 @@
 
 My `gh` TUI extensions for viewing my gists, repos and starred repos, with a quick delete when something has to go.
 
-![Two-pane terminal UI: list on the left, preview on the right](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png)
-
 ## Extensions
 
-| Extension | What it does | Install |
-|---|---|---|
-| [gh-gists](gh-gists/README.md) | Browse, search, preview, edit, and delete gists | `gh extension install maoyeedy/gh-gists` |
-| [gh-repos](gh-repos/README.md) | Browse, filter, sort, and preview repositories | `gh extension install maoyeedy/gh-repos` |
-| [gh-stars](gh-stars/README.md) | Browse, search, sort, and remove from GitHub Star Lists | `gh extension install maoyeedy/gh-stars` |
+| Preview | Extension | What it does | Install |
+|---|---|---|---|
+| <img src="https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png#gh-light-mode-only" width="220" alt="gh-gists screenshot"><img src="https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot-dark.png#gh-dark-mode-only" width="220" alt="gh-gists screenshot"> | [gh-gists](gh-gists/README.md) | Browse, search, preview, edit, and delete gists | `gh extension install maoyeedy/gh-gists` |
+| <img src="https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-repos/assets/screenshot.png#gh-light-mode-only" width="220" alt="gh-repos screenshot"><img src="https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-repos/assets/screenshot-dark.png#gh-dark-mode-only" width="220" alt="gh-repos screenshot"> | [gh-repos](gh-repos/README.md) | Browse, filter, sort, and preview repositories | `gh extension install maoyeedy/gh-repos` |
+| <img src="https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot.png#gh-light-mode-only" width="220" alt="gh-stars screenshot"><img src="https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-stars/assets/screenshot-dark.png#gh-dark-mode-only" width="220" alt="gh-stars screenshot"> | [gh-stars](gh-stars/README.md) | Browse, search, sort, and remove from GitHub Star Lists | `gh extension install maoyeedy/gh-stars` |
 
 ## Requirements
 

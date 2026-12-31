@@ -2,8 +2,8 @@
 
 A full-screen terminal UI for browsing, previewing, editing and deleting your GitHub gists.
 
-![gh gists screenshot](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png)
-![gh gists in a dark terminal](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot-dark.png)
+![gh gists in a light terminal](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot.png#gh-light-mode-only)
+![gh gists in a dark terminal](https://raw.githubusercontent.com/maoyeedy/gh-extensions/master/gh-gists/assets/screenshot-dark.png#gh-dark-mode-only)
 
 ## Install
 
