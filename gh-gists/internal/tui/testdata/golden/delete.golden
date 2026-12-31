@@ -1,23 +1,23 @@
-  / Search gists                          3    All    │  alpha.go
-                                                      │  First multi-file gist
-  Gist                         Visibility   Updated ▾ │  Public  2 files  184 B
-──────────────────────────────────────────────────────│
-  alpha.go                                     2h ago │   Open   Copy URL   Edit
-  huge.txt                     Secret          2d ago │
-  run.sh                                       3d ago │  ─────────────────────────────────────────────────────────────
+  / Search gists                          3    All
+
+    Gist                       Visibility   Updated ▾ │  alpha.go
+──────────────────────────────────────────────────────│  First multi-file gist
+    alpha.go                                   2h ago │  Public  2 files  184 B
+    huge.txt                   Secret          2d ago │
+    run.sh                                     3d ago │   Open   Copy URL   Edit
+                                                      │
+                                                      │  ─────────────────────────────────────────────────────────────
                                                       │  alpha.go ────────────────────────────────────────────────────
                                                       │  package main
-                                                      │
-                                                      │  func main() {
-                                         ┌────────────────────────────────────┐
-                                         │  Delete gist?                      │
-                                         │                                    │
-                                         │  Delete gist "alpha.go" (g1)?      │───────────────────────────────────────
-                                         │  This cannot be undone.            │
-                                         │                                    │
-                                         │   Delete   Cancel                  │
-                                         └────────────────────────────────────┘
-                                                      │
+                                           ┌────────────────────────────────┐
+                                           │  Delete gist?                  │
+                                           │                                │
+                                           │  Delete gist "alpha.go" (g1)?  │
+                                           │  This cannot be undone.        │
+                                           │                                │─────────────────────────────────────────
+                                           │   Delete   Cancel              │
+                                           └────────────────────────────────┘
+                                                      │  Second file content.
                                                       │
                                                       │
                                                       │

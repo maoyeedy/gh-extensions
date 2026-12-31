@@ -55,8 +55,8 @@ func TestSelectionSpansRowAndAccentOnlyOnEnter(t *testing.T) {
 		}
 		return rows
 	}
-	if n := filled(); n != 1 {
-		t.Errorf("%d accent rows, want the selected row (with Open on its row)", n)
+	if n := filled(); n != 2 {
+		t.Errorf("%d accent rows, want the selected row and Open", n)
 	}
 	r := f.zone("gist:0")
 	c := cells(f.view())
@@ -69,7 +69,7 @@ func TestSelectionSpansRowAndAccentOnlyOnEnter(t *testing.T) {
 	if n := filled(); n != 1 {
 		t.Errorf("dialog: %d accent rows, want the default Cancel button", n)
 	}
-	cancel := f.zone("dialog:cancel")
+	cancel := f.zone("dialog:no")
 	c = cells(f.view())
 	if !sameColor(c.CellAt(cancel.Min.X, cancel.Min.Y).Style, accent) {
 		t.Error("Cancel should be the default filled button")
@@ -180,10 +180,10 @@ func TestDeleteConfirmAndBulkHidden(t *testing.T) {
 	if m.modal == nil || m.modal.kind != modalConfirmDelete {
 		t.Fatal("ctrl+d should open confirm")
 	}
-	if !strings.Contains(m.modal.panel.Lines[0], `Delete gist "alpha.go" (g1)?`) {
-		t.Fatalf("prompt = %q", m.modal.panel.Lines)
+	if !strings.Contains(m.modal.confirm.Lines[0], `Delete gist "alpha.go" (g1)?`) {
+		t.Fatalf("prompt = %q", m.modal.confirm.Lines)
 	}
-	if !strings.Contains(strings.Join(m.modal.panel.Lines, "\n"), "This cannot be undone.") {
+	if !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "This cannot be undone.") {
 		t.Fatal("missing irreversibility warning")
 	}
 	m = updateWithMsg(t, m, keyMsg("n"))
@@ -209,11 +209,11 @@ func TestDeleteConfirmAndBulkHidden(t *testing.T) {
 		t.Fatalf("marked row should show [x]:\n%s", view)
 	}
 	m = updateWithMsg(t, m, keyMsg("ctrl+d"))
-	if m.modal == nil || !strings.Contains(m.modal.panel.Lines[0], "Delete 2 selected gists?") {
+	if m.modal == nil || !strings.Contains(m.modal.confirm.Lines[0], "Delete 2 selected gists?") {
 		t.Fatalf("bulk prompt = %+v", m.modal)
 	}
-	if !strings.Contains(strings.Join(m.modal.panel.Lines, "\n"), "1 hidden from view.") {
-		t.Fatalf("hidden line missing: %q", m.modal.panel.Lines)
+	if !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "1 hidden from view.") {
+		t.Fatalf("hidden line missing: %q", m.modal.confirm.Lines)
 	}
 }
 

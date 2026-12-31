@@ -16,6 +16,9 @@ linters:
     - unparam
     - usestdlibvars
     - usetesting
+  exclusions:
+    paths:
+      - internal/ui # synced copy of the farm kit; never edited here
 
 formatters:
   enable:
@@ -29,6 +32,9 @@ formatters:
     golines:
       chain-split-dots: true
       max-len: 120
+  exclusions:
+    paths:
+      - internal/ui # synced copy of the farm kit; never edited here
 
 issues:
   max-issues-per-linter: 0

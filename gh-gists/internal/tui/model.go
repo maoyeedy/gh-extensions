@@ -189,7 +189,7 @@ func (m *model) fit() {
 		return
 	}
 	m.listCursor = max(0, min(m.listCursor, len(m.filtered)-1))
-	m.listOffset = clampInt(m.listOffset, max(0, m.listCursor-lay.rows+1), m.listCursor)
+	m.listOffset = clampInt(m.listOffset, max(0, m.listCursor-lay.Rows+1), m.listCursor)
 }
 
 func (m model) anySpinnerActive() bool {

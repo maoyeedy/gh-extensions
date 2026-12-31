@@ -27,17 +27,14 @@ func newHelpModal() *modal { return &modal{kind: modalHelp} }
 func (mo *modal) draw(f *ui.Frame, m model) {
 	t := m.theme
 	if mo.kind == modalHelp {
-		tuikit.DrawHelp(f, t, keys.helpGroups(), "?/esc")
+		f.Help(t, tuikit.HelpHints(keys.helpGroups()), "?/esc  close")
 		return
 	}
 	r := mo.repo
-	var lines []string
-	lines = append(lines, t.Strong(ui.None).Render(tuikit.Truncate(r.FullName, 60)))
 	desc := cleanSingleLine(r.Description)
 	if desc == "" {
 		desc = "(no description)"
 	}
-	lines = append(lines, tuikit.Truncate(desc, 60), "")
 	var marks []string
 	for _, badge := range []struct {
 		on    bool
@@ -51,9 +48,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 			marks = append(marks, t.Tone(t.Warning, ui.None).Render(badge.label))
 		}
 	}
-	if len(marks) > 0 {
-		lines = append(lines, strings.Join(marks, "  "), "")
-	}
+	var facts []ui.Fact
 	for _, fd := range []struct{ label, value string }{
 		{"Visibility", capitalize(r.EffectiveVisibility())},
 		{"Stars", strconv.Itoa(r.StargazerCount)},
@@ -69,20 +64,35 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 		{"Updated", humanize.ShortAge(r.UpdatedAt, m.now())},
 	} {
 		if fd.value != "" {
-			lines = append(lines, fd.label+"  "+fd.value)
+			facts = append(facts, ui.Fact{Label: fd.label, Value: fd.value})
 		}
 	}
-	w := 52
-	for _, s := range lines {
-		w = max(w, ui.Width(s))
+	labelW := 0
+	for _, fact := range facts {
+		labelW = max(labelW, ui.Width(fact.Label)+2)
 	}
-	if maxLines := max(1, f.H-7); len(lines) > maxLines {
-		lines = lines[:maxLines]
+	w := max(52, ui.Width(r.FullName), ui.Width(desc))
+	markLine := strings.Join(marks, "  ")
+	fixedRows := 3
+	if markLine != "" {
+		w = max(w, ui.Width(markLine))
+		fixedRows += 2
 	}
-	in := tuikit.Open(f, t, "dialog", "Repository details", min(w, f.W-8), len(lines)+3)
-	for i, s := range lines {
-		f.Put(in.Min.X, in.Min.Y+i, t.Text(ui.None).Render(tuikit.Truncate(s, in.Dx())))
+	for _, fact := range facts {
+		w = max(w, labelW+ui.Width(fact.Value))
 	}
+	contentRows := min(fixedRows+len(facts), max(1, f.H-7))
+	in := f.Panel(t, "Repository details", min(w, f.PanelWidth()), contentRows+3)
+	y := in.Min.Y
+	f.Put(in.Min.X, y, t.Strong(ui.None).Render(ui.Truncate(r.FullName, in.Dx())))
+	y++
+	f.Put(in.Min.X, y, t.Text(ui.None).Render(ui.Truncate(desc, in.Dx())))
+	y += 2
+	if markLine != "" {
+		f.Put(in.Min.X, y, t.Text(ui.None).Render(ui.Truncate(markLine, in.Dx())))
+		y += 2
+	}
+	f.Facts(t, in.Min.X, y, in.Dx(), in.Min.Y+contentRows, facts...)
 	f.Zone(
 		"dialog:close",
 		in.Min.X,

@@ -3,7 +3,6 @@ package ui
 import (
 	"image"
 	"image/color"
-	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,6 +15,7 @@ import (
 type Frame struct {
 	W, H   int
 	Cursor *tea.Cursor
+	Hover  string // the zone under the pointer
 	layers []*lipgloss.Layer
 }
 
@@ -37,8 +37,8 @@ func (f *Frame) Hit(x, y int) string {
 
 // Find returns the cells covered by the zone id.
 func (f *Frame) Find(id string) (image.Rectangle, bool) {
-	for _, v := range slices.Backward(f.layers) {
-		if l := v; id != "" && l.GetID() == id {
+	for i := len(f.layers) - 1; i >= 0; i-- {
+		if l := f.layers[i]; id != "" && l.GetID() == id {
 			return image.Rect(l.GetX(), l.GetY(), l.GetX()+l.Width(), l.GetY()+l.Height()), true
 		}
 	}
@@ -71,12 +71,7 @@ func (f *Frame) Outline(t Theme, id string, r image.Rectangle) {
 	line := t.Tone(t.Edge, None)
 	edge := strings.Repeat("\u2500", w-2)
 	side := line.Render("\u2502") + strings.Repeat(" ", w-2) + line.Render("\u2502") + "\n"
-	f.Zone(
-		id,
-		r.Min.X,
-		r.Min.Y,
-		line.Render("\u250c"+edge+"\u2510")+"\n"+strings.Repeat(side, h-2)+line.Render("\u2514"+edge+"\u2518"),
-	)
+	f.Zone(id, r.Min.X, r.Min.Y, line.Render("\u250c"+edge+"\u2510")+"\n"+strings.Repeat(side, h-2)+line.Render("\u2514"+edge+"\u2518"))
 }
 
 // Rule draws a horizontal line.

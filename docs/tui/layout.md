@@ -12,9 +12,10 @@ regions). This file records what is particular to each app.
 - `gh-gists` (`gh-gists/internal/tui/view.go`): columns `Gist`, `Visibility`,
   `Updated`; list gets about 45% from 100 columns. A visibility cell is blank
   unless the gist is `Secret`; details always state visibility in full.
-- `gh-repos`: columns `Repository`, `Visibility`, `Stars`, `Pushed`; same 45%
-  rule. `Visibility` shows only `Private`, `Internal`; `Public` is blank. Star
-  counts are muted text, never yellow and never a glyph on each row.
+- `gh-repos`: columns `Repository`, `Visibility`, `Stars`, `Pushed`; the
+  list gets 60% from 100 columns (`ui.ListFirst`). `Visibility` shows only
+  `Private`, `Internal`; `Public` is blank. Star counts are muted text, never
+  yellow and never a glyph on each row.
 - `gh-stars`: a narrow left list (`List`, `Repositories`) and a wide right list
   (`Repository`, `Language`, `Stars`). Owner text is muted, the name is plain.
   The left count is blank when unknown (`-1`). Below 72 columns the focused
@@ -23,8 +24,9 @@ regions). This file records what is particular to each app.
   then the time column. Names truncate at the end, paths at the start.
 - Selected rows fill the whole row with `Theme.Selected(active)`. The pane
   without focus gets the grey selection. There is no `>` cursor or focus glyph.
-- Marked rows in `gh-gists` and `gh-stars` keep a `[x]` column that appears only
-  while something is marked; the count is not repeated in a title.
+- Marked rows in `gh-gists` and `gh-stars` keep a `[x]` column at `ui.MarkX`
+  that appears only while something is marked; names stay at `ui.TextX`, so
+  marking moves no name, and the count is not repeated in a title.
 - Sorting shows as the arrow in the column title; clicking the title changes
   the sort, `s` still cycles every key. A sort key without its own column shows
   its name as the header of the rightmost (time) column (`Updated`, `Language`,

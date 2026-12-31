@@ -1,20 +1,20 @@
-  / Search gists            3    All
+  / Search gists           3    All
 
-  Gist                        Updated ▾
-────────────────────────────────────────
-  alpha.go                       2h ago
-  huge.txt                       2d ago
-  run.sh                         3d ago
-
-────────────────────────────────────────
-First multi-file gist
-Public  2 files  184 B
-
- Open   Copy URL   Edit
+    Gist                     Updated ▾
+───────────────────────────────────────
+    alpha.go                    2h ago
+    huge.txt                    2d ago
+    run.sh                      3d ago
 
 ────────────────────────────────────────
-alpha.go ──────────────────────────────┃
-package main
+  First multi-file gist
+  Public  2 files  184 B
 
-func main() {
-  enter open   / search   f filter
+   Open   Copy URL   Edit
+
+  ────────────────────────────────────
+  alpha.go ───────────────────────────┃
+  package main
+
+  func main() {
+  enter open   / search   ? help

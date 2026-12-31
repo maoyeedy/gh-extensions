@@ -1,11 +1,10 @@
 package tui
 
 import (
-	"fmt"
+	"image"
 	"strconv"
 	"strings"
 
-	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/maoyeedy/gh-extensions/internal/humanize"
@@ -13,41 +12,34 @@ import (
 	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
-const (
-	minWidth  = 40
-	minHeight = 20
-	sideMin   = 72
-	wideMin   = 100
-)
+const sideMin = 72 // from here the narrow list sits beside the repos
 
 type layout struct {
-	tooSmall bool
-	single   bool
-	leftW    int
-	rightW   int
-	headerY  int
-	rowsY    int
-	rows     int
+	ui.Layout
+	single bool
+	rightX int
+	rightW int
 }
 
 func (m model) layout() layout {
-	l := layout{tooSmall: m.width < minWidth || m.height < minHeight, headerY: 2}
-	l.rowsY = l.headerY + 2
-	l.rows = max(0, m.height-1-l.rowsY)
+	l := layout{Layout: ui.LayoutSpec{W: m.width, H: m.height, HeaderY: 2, NoDetails: true}.Layout()}
 	if m.width < sideMin {
 		l.single = true
-		l.leftW = m.width
-		l.rightW = m.width
-		l.rows = max(0, m.height-1-l.rowsY)
+		l.rightW = l.ListW
 		return l
 	}
-	l.leftW = 28
-	if m.width >= wideMin {
-		l.leftW = 30
+	leftW := 28
+	if m.width >= ui.SideWidth {
+		leftW = 30
 	}
-	l.leftW = min(l.leftW, m.width-24)
-	l.rightW = m.width - l.leftW
-	l.rightW = max(0, l.rightW-1) // divider column
+	leftW = min(leftW, m.width-24)
+	l.single = false
+	l.Side = true
+	l.ListW = leftW
+	// The kit's LayoutSpec shares the list by percent; stars keeps a fixed
+	// narrow list and uses the kit's side pane geometry beside it.
+	l.Detail = image.Rect(leftW+3, 2, m.width-2, m.height-1)
+	l.rightX, l.rightW = l.Detail.Min.X, l.Detail.Dx()
 	return l
 }
 
@@ -72,25 +64,23 @@ func (m model) View() tea.View {
 
 func (m model) frame() *ui.Frame {
 	f := ui.NewFrame(m.width, m.height)
+	f.Hover = m.hover
 	lay := m.layout()
-	if lay.tooSmall {
-		msg := fmt.Sprintf("Window too small (%dx%d needed)", minWidth, minHeight)
-		f.Put(max(0, (m.width-ui.Width(msg))/2), m.height/2, m.theme.Text(ui.None).Render(msg))
+	if lay.TooSmall {
+		f.TooSmall(m.theme)
 		return f
 	}
 	m.drawField(f, lay)
 	if lay.single {
 		if m.activePane == paneList {
-			m.drawListRows(f, 0, lay.leftW, lay)
+			m.drawListRows(f, 0, lay.ListW, lay)
 		} else {
-			m.drawRepoRows(f, 0, lay.rightW, lay)
+			m.drawRepoRows(f, 0, lay.ListW, lay)
 		}
 	} else {
-		m.drawListRows(f, 0, lay.leftW, lay)
-		m.drawRepoRows(f, lay.leftW+1, lay.rightW, lay)
-		for y := 0; y < m.height-1; y++ {
-			f.Put(lay.leftW, y, m.theme.Tone(m.theme.Line, ui.None).Render("\u2502"))
-		}
+		f.Divide(m.theme, lay.Layout)
+		m.drawListRows(f, 0, lay.ListW, lay)
+		m.drawRepoRows(f, lay.rightX, lay.rightW, lay)
 	}
 	m.drawStarsFooter(f)
 	if m.modal != nil {
@@ -102,9 +92,9 @@ func (m model) frame() *ui.Frame {
 
 func (m model) drawField(f *ui.Frame, lay layout) {
 	t := m.theme
-	w := lay.leftW - 1
-	if lay.single {
-		w = m.width - 1
+	w := lay.ListW
+	if !lay.single {
+		w--
 	}
 	focused := (m.listSearchActive || m.repoSearchActive) && m.modal == nil
 	note := ui.Count(len(m.displayedRepos), len(m.currentRepos()))
@@ -112,38 +102,16 @@ func (m model) drawField(f *ui.Frame, lay layout) {
 		visible := m.filterHiddenLists(m.lists, m.now())
 		note = ui.Count(len(m.displayedLists), len(withVirtualLists(visible, m.unlistedRepoCount())))
 	}
-	f.Zone("cmd:search", 1, 0, t.Field(w, "/", note, focused))
 	in := m.input
+	in.Placeholder = m.placeholderForActivePane()
 	if !focused {
-		in.SetValue(m.queryForActivePane())
-		if len(m.queryForActivePane()) == 0 && len(in.Value()) > 0 {
+		query := m.queryForActivePane()
+		in.SetValue(query)
+		if len(query) == 0 && len(in.Value()) > 0 {
 			in.SetValue("")
 		}
 	}
-	drawInput(
-		f,
-		in,
-		1+ui.FieldText,
-		0,
-		w-ui.FieldText-ui.Width(note)-3,
-		focused && m.modal == nil,
-		m.placeholderForActivePane(),
-	)
-}
-
-func drawInput(f *ui.Frame, in textinput.Model, x, y, w int, focused bool, placeholder string) {
-	in.Placeholder = placeholder
-	in.SetWidth(max(1, w-1))
-	in.SetCursor(in.Position())
-	view := in.View()
-	if in.Value() == "" {
-		view = in.Styles().Blurred.Placeholder.Render(tuikit.Truncate(placeholder, w))
-	}
-	f.Put(x, y, view)
-	if c := in.Cursor(); focused && c != nil {
-		c.X, c.Y = c.X+x, y
-		f.Cursor = c
-	}
+	f.Search(t, ui.FieldX, 0, w, "cmd:search", "/", note, in, focused)
 }
 
 func listSortID(k sortListsKey) int { return 100 + int(k) }
@@ -151,34 +119,27 @@ func repoSortID(k sortReposKey) int { return 200 + int(k) }
 
 func (m model) drawListRows(f *ui.Frame, x, w int, lay layout) {
 	t := m.theme
-	countW := 12
-	nameX := 2
-	nameW := max(6, w-1-countW-2-nameX)
+	if lay.single && m.activePane != paneList {
+		return
+	}
+	cols := ui.NewColumns(w)
+	count := cols.Take(12)
+	name := cols.Rest()
 	rightTitle, rightID := "Repositories", listSortID(sortListsRepos)
 	rightIsAdded := m.sortLists == sortListsAdded
 	if rightIsAdded {
 		rightTitle, rightID = "Added", listSortID(sortListsAdded)
 	}
-	cols := []tuikit.Column{
-		{ID: listSortID(sortListsName), Title: "List", X: nameX, W: nameW},
-		{ID: rightID, Title: rightTitle, X: w - 1 - countW, W: countW, Right: true},
-	}
-	if lay.single && m.activePane != paneList {
-		return
-	}
-	tuikit.DrawHeader(
-		f,
-		t,
-		x,
-		lay.headerY,
-		w,
-		cols,
-		listSortID(m.sortLists),
-		m.sortLists == sortListsRepos || m.sortLists == sortListsAdded,
-	)
-	off := m.listOffset
-	for i := off; i < min(len(m.displayedLists), off+lay.rows); i++ {
-		y := lay.rowsY + i - off
+	ui.Table{
+		X: x, Y: lay.HeaderY, W: w, Rows: lay.Rows,
+		Cols: []ui.Column{
+			{Span: name, Title: "List", Sort: listSortID(sortListsName)},
+			{Span: count, Title: rightTitle, Right: true, Sort: rightID},
+		},
+		Sort: listSortID(m.sortLists),
+		Desc: m.sortLists == sortListsRepos || m.sortLists == sortListsAdded,
+		Off:  m.listOffset, N: len(m.displayedLists),
+	}.Draw(f, t, func(i, y int) {
 		base := t.Text(ui.None)
 		cell := t.Muted(ui.None)
 		if i == m.listCursor {
@@ -193,18 +154,11 @@ func (m model) drawListRows(f *ui.Frame, x, w int, lay layout) {
 			right = strconv.Itoa(l.RepoCount)
 		}
 		segs := []ui.Seg{
-			{X: nameX, Text: tuikit.Truncate(l.Name, nameW), Style: base},
-			{X: w - 1 - countW, Text: tuikit.PadLeft(tuikit.Truncate(right, countW), countW), Style: cell},
+			{X: name.X, Text: ui.Truncate(l.Name, name.W), Style: base},
+			{X: count.X, Text: ui.PadLeft(ui.Truncate(right, count.W), count.W), Style: cell},
 		}
 		f.Zone("list:"+strconv.Itoa(i), x, y, ui.Line(w, base, segs...))
-	}
-	if len(m.displayedLists) > lay.rows && lay.rows > 0 {
-		size := max(1, lay.rows*lay.rows/len(m.displayedLists))
-		top := off * (lay.rows - size) / max(1, len(m.displayedLists)-lay.rows)
-		for i := range size {
-			f.Put(w-1, lay.rowsY+top+i, t.Muted(ui.None).Render("\u2503"))
-		}
-	}
+	})
 	if len(m.displayedLists) > 0 {
 		return
 	}
@@ -213,31 +167,20 @@ func (m model) drawListRows(f *ui.Frame, x, w int, lay layout) {
 	case m.err != nil:
 		msg, reason = "Could not load lists", m.err.Error()
 	case m.listSearchQuery != "":
-		msg, reason = "No list matches \""+tuikit.Truncate(
-			m.listSearchQuery,
-			max(4, w-8),
-		)+"\"", "Press esc to clear the search"
+		msg, reason = "No list matches \""+m.listSearchQuery+"\"", "Press esc to clear the search"
 	case m.listsLoading && m.focusedList == nil:
 		msg, reason = "Loading lists...", ""
 	}
-	m.drawEmptyRows(f, x+2, lay.rowsY+1, w-3, msg, reason)
-}
-
-func (m model) drawEmptyRows(f *ui.Frame, x, y, w int, msg, reason string) {
-	t := m.theme
-	f.Put(x, y, t.Text(ui.None).Render(tuikit.Truncate(msg, max(1, w))))
-	if reason != "" {
-		f.Put(x, y+1, t.Muted(ui.None).Render(tuikit.Truncate(reason, max(1, w))))
+	if reason == "" {
+		f.Empty(t, x, lay.RowsY, w, msg)
+		return
 	}
+	f.Empty(t, x, lay.RowsY, w, msg, reason)
 }
 
 func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 	t := m.theme
 	hasSel := len(m.selected) > 0
-	nameX := 2
-	if hasSel {
-		nameX = 6
-	}
 	timeMode := ""
 	rightTitle, rightID := "Stars", repoSortID(sortReposStars)
 	switch m.sortRepos {
@@ -246,44 +189,34 @@ func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 	case sortReposStarredAt:
 		timeMode, rightTitle, rightID = "starred", "Starred", repoSortID(sortReposStarredAt)
 	}
-	starsW := 8
-	langW := 0
+	cols := ui.NewColumns(w)
+	stars := cols.Take(8)
+	var lang ui.Span
 	if w >= 58 {
-		langW = 14
+		lang = cols.Take(14)
 	}
-	nameRight := w - 1 - starsW - 2
-	if langW > 0 {
-		nameRight -= langW + 2
+	name := cols.Rest()
+	tableCols := []ui.Column{
+		{Span: name, Title: "Repository", Sort: repoSortID(sortReposName)},
 	}
-	nameW := max(8, nameRight-nameX+1)
-	cols := []tuikit.Column{
-		{ID: repoSortID(sortReposName), Title: "Repository", X: nameX, W: nameW},
-	}
-	if langW > 0 {
-		cols = append(
-			cols,
-			tuikit.Column{
-				ID:    repoSortID(sortReposLanguage),
-				Title: "Language",
-				X:     w - 1 - starsW - 2 - langW,
-				W:     langW,
-			},
+	if lang.W > 0 {
+		tableCols = append(
+			tableCols,
+			ui.Column{Span: lang, Title: "Language", Sort: repoSortID(sortReposLanguage)},
 		)
 	}
-	cols = append(cols, tuikit.Column{ID: rightID, Title: rightTitle, X: w - 1 - starsW, W: starsW, Right: true})
-	tuikit.DrawHeader(
-		f,
-		t,
-		x,
-		lay.headerY,
-		w,
-		cols,
-		repoSortID(m.sortRepos),
-		m.sortRepos == sortReposStars || m.sortRepos == sortReposPushed || m.sortRepos == sortReposStarredAt,
+	tableCols = append(
+		tableCols,
+		ui.Column{Span: stars, Title: rightTitle, Right: true, Sort: rightID},
 	)
-	off := m.repoOffset
-	for i := off; i < min(len(m.displayedRepos), off+lay.rows); i++ {
-		y := lay.rowsY + i - off
+	ui.Table{
+		X: x, Y: lay.HeaderY, W: w, Rows: lay.Rows,
+		Cols: tableCols,
+		Sort: repoSortID(m.sortRepos),
+		Desc: m.sortRepos == sortReposStars || m.sortRepos == sortReposPushed ||
+			m.sortRepos == sortReposStarredAt,
+		Off: m.repoOffset, N: len(m.displayedRepos),
+	}.Draw(f, t, func(i, y int) {
 		base := t.Text(ui.None)
 		cell := t.Muted(ui.None)
 		muted := t.Muted(ui.None)
@@ -298,30 +231,26 @@ func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 			if _, ok := m.selected[r.NameWithOwner]; ok {
 				mark = "[x]"
 			}
-			segs = append(segs, ui.Seg{X: 2, Text: mark, Style: base})
+			segs = append(segs, ui.Seg{X: ui.MarkX, Text: mark, Style: base})
 		}
-		owner, name, hasSep := strings.Cut(r.NameWithOwner, "/")
-		if hasSep {
-			cut := tuikit.Truncate(r.NameWithOwner, nameW)
+		if _, _, hasSep := strings.Cut(r.NameWithOwner, "/"); hasSep {
+			cut := ui.Truncate(r.NameWithOwner, name.W)
 			o, rest, ok := strings.Cut(cut, "/")
 			if ok {
-				segs = append(segs, ui.Seg{X: nameX, Text: o, Style: muted})
-				segs = append(segs, ui.Seg{X: nameX + ui.Width(o), Text: "/" + rest, Style: base})
+				segs = append(segs, ui.Seg{X: name.X, Text: o, Style: muted})
+				segs = append(segs, ui.Seg{X: name.X + ui.Width(o), Text: "/" + rest, Style: base})
 			} else {
-				segs = append(segs, ui.Seg{X: nameX, Text: cut, Style: base})
+				segs = append(segs, ui.Seg{X: name.X, Text: cut, Style: base})
 			}
-			_ = owner
-			_ = name
 		} else {
-			segs = append(segs, ui.Seg{X: nameX, Text: tuikit.Truncate(r.NameWithOwner, nameW), Style: base})
+			segs = append(segs, ui.Seg{X: name.X, Text: ui.Truncate(r.NameWithOwner, name.W), Style: base})
 		}
-		if langW > 0 {
-			lang := r.Language
+		if lang.W > 0 {
 			segs = append(
 				segs,
 				ui.Seg{
-					X:     w - 1 - starsW - 2 - langW,
-					Text:  tuikit.PadRight(tuikit.Truncate(lang, langW), langW),
+					X:     lang.X,
+					Text:  ui.PadRight(ui.Truncate(r.Language, lang.W), lang.W),
 					Style: cell,
 				},
 			)
@@ -337,17 +266,10 @@ func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 		}
 		segs = append(
 			segs,
-			ui.Seg{X: w - 1 - starsW, Text: tuikit.PadLeft(tuikit.Truncate(right, starsW), starsW), Style: cell},
+			ui.Seg{X: stars.X, Text: ui.PadLeft(ui.Truncate(right, stars.W), stars.W), Style: cell},
 		)
 		f.Zone("repo:"+strconv.Itoa(i), x, y, ui.Line(w, base, segs...))
-	}
-	if len(m.displayedRepos) > lay.rows && lay.rows > 0 {
-		size := max(1, lay.rows*lay.rows/len(m.displayedRepos))
-		top := off * (lay.rows - size) / max(1, len(m.displayedRepos)-lay.rows)
-		for i := range size {
-			f.Put(x+w-1, lay.rowsY+top+i, t.Muted(ui.None).Render("\u2503"))
-		}
-	}
+	})
 	if len(m.displayedRepos) > 0 {
 		return
 	}
@@ -356,10 +278,7 @@ func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 	case m.focusedList == nil:
 		msg, reason = "No list selected", "Press left to pick a list"
 	case m.repoSearchQuery != "":
-		msg, reason = "No repository matches \""+tuikit.Truncate(
-			m.repoSearchQuery,
-			max(4, w-8),
-		)+"\"", "Press esc to clear the search"
+		msg, reason = "No repository matches \""+m.repoSearchQuery+"\"", "Press esc to clear the search"
 	default:
 		if e := m.repoPaneCacheEntry(); e != nil {
 			switch e.state {
@@ -370,7 +289,11 @@ func (m model) drawRepoRows(f *ui.Frame, x, w int, lay layout) {
 			}
 		}
 	}
-	m.drawEmptyRows(f, x+2, lay.rowsY+1, w-3, msg, reason)
+	if reason == "" {
+		f.Empty(t, x, lay.RowsY, w, msg)
+		return
+	}
+	f.Empty(t, x, lay.RowsY, w, msg, reason)
 }
 
 func (m model) drawStarsFooter(f *ui.Frame) {
@@ -396,5 +319,10 @@ func (m model) drawStarsFooter(f *ui.Frame) {
 			hints = []tuikit.Binding{keys.Search, keys.Sort, keys.Select, keys.Delete}
 		}
 	}
-	tuikit.DrawFooter(f, m.theme, hints, msg, fail, keys.Help)
+	hs := make([]ui.Hint, 0, len(hints)+1)
+	for _, b := range hints {
+		hs = append(hs, b.Hint())
+	}
+	hs = append(hs, keys.Help.Hint())
+	f.Footer(m.theme, hs, msg, fail)
 }

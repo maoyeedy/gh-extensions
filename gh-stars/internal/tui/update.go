@@ -112,7 +112,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
-	if m.layout().tooSmall {
+	if m.layout().TooSmall {
 		return m, nil
 	}
 	zone := m.frame().Hit(msg.X, msg.Y)
@@ -121,10 +121,15 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		if msg.Button != tea.MouseLeft {
 			return m, nil
 		}
-		switch arg {
-		case "confirm":
+		switch {
+		case m.modal.kind == modalHelp:
+			m.modal = nil
+			return m, nil
+		case m.modal.kind == modalConfirmDelete && arg == "yes":
 			return m.Update(tea.KeyPressMsg{Code: 'y', Text: "y"})
-		case "cancel", "close":
+		case m.modal.kind == modalConfirmDelete && arg == "no":
+			return m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+		case arg == "close" || arg == "cancel":
 			return m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 		}
 		return m, nil
@@ -244,33 +249,33 @@ func (m model) doubleClick(zone string) bool {
 
 func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
 	lay := m.layout()
-	if lay.tooSmall || m.modal != nil || m.listSearchActive || m.repoSearchActive {
+	if lay.TooSmall || m.modal != nil || m.listSearchActive || m.repoSearchActive {
 		return m, nil
 	}
-	step := wheel.Step(m.wheelLines, lay.rows)
+	step := wheel.Step(m.wheelLines, lay.Rows)
 	d := step
 	if msg.Button == tea.MouseWheelUp {
 		d = -step
 	} else if msg.Button != tea.MouseWheelDown {
 		return m, nil
 	}
-	overList := lay.single && m.activePane == paneList || !lay.single && msg.X <= lay.leftW
+	overList := lay.single && m.activePane == paneList || !lay.single && msg.X <= lay.ListW
 	if overList {
 		n := len(m.displayedLists)
-		m.listOffset = clampInt(m.listOffset+d, 0, max(0, n-lay.rows))
+		m.listOffset = clampInt(m.listOffset+d, 0, max(0, n-lay.Rows))
 		if m.listCursor < m.listOffset {
 			m.listCursor = m.listOffset
-		} else if m.listCursor >= m.listOffset+lay.rows {
-			m.listCursor = min(n-1, m.listOffset+lay.rows-1)
+		} else if m.listCursor >= m.listOffset+lay.Rows {
+			m.listCursor = min(n-1, m.listOffset+lay.Rows-1)
 		}
 		return m, nil
 	}
 	n := len(m.displayedRepos)
-	m.repoOffset = clampInt(m.repoOffset+d, 0, max(0, n-lay.rows))
+	m.repoOffset = clampInt(m.repoOffset+d, 0, max(0, n-lay.Rows))
 	if m.repoCursor < m.repoOffset {
 		m.repoCursor = m.repoOffset
-	} else if m.repoCursor >= m.repoOffset+lay.rows {
-		m.repoCursor = min(n-1, m.repoOffset+lay.rows-1)
+	} else if m.repoCursor >= m.repoOffset+lay.Rows {
+		m.repoCursor = min(n-1, m.repoOffset+lay.Rows-1)
 	}
 	return m, nil
 }

@@ -43,7 +43,7 @@ func TestWheelScrollsPaneUnderPointerByOSStep(t *testing.T) {
 	}
 	m := load(6)
 	lay := m.layout()
-	previewX := lay.detailX + 2
+	previewX := lay.Detail.Min.X + 2
 	m = updateWithMsg(t, m, tea.MouseWheelMsg{X: previewX, Y: 10, Button: tea.MouseWheelDown})
 	if m.previewOffset != 6 || m.listCursor != 0 || m.focus != paneList {
 		t.Fatalf("preview wheel: offset=%d cursor=%d focus=%v", m.previewOffset, m.listCursor, m.focus)
@@ -75,7 +75,7 @@ func TestWheelPreviewClampsAtEnd(t *testing.T) {
 	m := newLoadedModel(t, gWheelService(), 100, 24, func(o *Options) { o.WheelLines = wheel.Page })
 	lay := m.layout()
 	for range 10 {
-		m = updateWithMsg(t, m, tea.MouseWheelMsg{X: lay.detailX + 2, Y: 10, Button: tea.MouseWheelDown})
+		m = updateWithMsg(t, m, tea.MouseWheelMsg{X: lay.Detail.Min.X + 2, Y: 10, Button: tea.MouseWheelDown})
 	}
 	maxOff := max(0, len(m.previewCodeLines(m.detailWidth()))-m.previewBodyHeight())
 	if m.previewOffset != maxOff {
@@ -94,19 +94,19 @@ func TestClickFocusesPaneAndSelectsListRow(t *testing.T) {
 		wantCursor int
 	}{
 		{"click on a row selects it", func(m model) tea.MouseClickMsg {
-			return tea.MouseClickMsg{X: 5, Y: m.layout().rowsY + 1, Button: tea.MouseLeft}
+			return tea.MouseClickMsg{X: 5, Y: m.layout().RowsY + 1, Button: tea.MouseLeft}
 		}, false, false, paneList, 1},
 		{"click on the details focuses it", func(m model) tea.MouseClickMsg {
-			return tea.MouseClickMsg{X: m.layout().detailX + 2, Y: 10, Button: tea.MouseLeft}
+			return tea.MouseClickMsg{X: m.layout().Detail.Min.X + 2, Y: 10, Button: tea.MouseLeft}
 		}, false, false, paneDetail, 0},
 		{"click on the list title refocuses the list without moving", func(m model) tea.MouseClickMsg {
 			return tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft}
 		}, true, false, paneList, 0},
 		{"right click is ignored", func(m model) tea.MouseClickMsg {
-			return tea.MouseClickMsg{X: 5, Y: m.layout().rowsY + 2, Button: tea.MouseRight}
+			return tea.MouseClickMsg{X: 5, Y: m.layout().RowsY + 2, Button: tea.MouseRight}
 		}, false, false, paneList, 0},
 		{"open modal swallows the click", func(m model) tea.MouseClickMsg {
-			return tea.MouseClickMsg{X: 5, Y: m.layout().rowsY + 1, Button: tea.MouseLeft}
+			return tea.MouseClickMsg{X: 5, Y: m.layout().RowsY + 1, Button: tea.MouseLeft}
 		}, false, true, paneList, 0},
 	}
 	for _, tc := range cases {
@@ -134,7 +134,7 @@ func TestDoubleClickOpensAndHoverShows(t *testing.T) {
 	m := newLoadedModel(t, svc, 100, 24, func(o *Options) {
 		o.OpenBrowser = func(string) error { opened++; return nil }
 	})
-	y := m.layout().rowsY + 1
+	y := m.layout().RowsY + 1
 	m = updateWithMsg(t, m, tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft})
 	updateWithMsg(t, m, tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft})
 	if opened != 1 {

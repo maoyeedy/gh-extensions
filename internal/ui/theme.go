@@ -1,8 +1,6 @@
-// Package ui is the design kit for the terminal screens. It is copied as it is
-// into the other farm apps (just ui-kit in the farm), so never edit a copy and
-// import nothing of an app here: colour roles, the
-// few parts every screen is built from, and a frame that remembers what was
-// drawn where so a click always lands on what the user sees.
+// Package ui is the design kit of the owner's terminal apps: colours, controls,
+// lists, dialogs and the layout. It knows nothing about any app. Every app has
+// the same copy; the original is kit/ui in the farm.
 package ui
 
 import (
@@ -149,7 +147,6 @@ func (t Theme) Badge(c color.Color) lipgloss.Style {
 	}
 	return t.fill(c)
 }
-
 func rgb(c color.Color) (r, g, b float64) {
 	r16, g16, b16, _ := c.RGBA()
 	return float64(r16) / 0xffff, float64(g16) / 0xffff, float64(b16) / 0xffff

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/app"
 	"github.com/maoyeedy/gh-extensions/gh-repos/internal/domain"
@@ -98,15 +99,14 @@ func TestFooterHintsEnterOnlyAndNoEmptyWords(t *testing.T) {
 func TestFilterButtonStaysPutAndBadges(t *testing.T) {
 	f := newFixture(t, sampleRepoService(), 120, 30, lightColors)
 	lay := f.m.layout()
-	btnX := lay.listW - (filterMax + 2)
+	btnX := lay.ListW - filterW
 	if got := f.m.frame().Hit(btnX, 0); got != "cmd:filter" {
 		t.Fatalf("filter button zone = %q", got)
 	}
-	rect := image.Rect(btnX, 0, btnX+filterMax+2, 0)
+	rect := image.Rect(btnX, 0, btnX+filterW, 0)
 	leftOf := func() string {
 		line := strings.Split(stripFrame(f.view()), "\n")[2]
-		left, _, _ := strings.Cut(line, "\u2502")
-		return left
+		return ansi.Truncate(line, lay.ListW, "")
 	}
 	header := leftOf()
 	for range 5 {
@@ -329,7 +329,7 @@ func TestDetailsSpacingAndNarrowScrollMark(t *testing.T) {
 	if regexp.MustCompile(`\d+-\d+/\d+`).MatchString(view) {
 		t.Errorf("narrow details still has numeric scroll note:\n%s", view)
 	}
-	if !strings.Contains(view, "\u2503") {
+	if !strings.Contains(view, string(rune(0x2503))) {
 		t.Errorf("narrow details has no scroll mark:\n%s", view)
 	}
 }

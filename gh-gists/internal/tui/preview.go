@@ -7,7 +7,6 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
 	"github.com/maoyeedy/gh-extensions/internal/highlight"
 	"github.com/maoyeedy/gh-extensions/internal/humanize"
-	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
@@ -50,13 +49,14 @@ func (m model) invalidatePreviewLines(ids ...string) {
 }
 
 func (m model) sectionRule(name string, width int) string {
-	label := tuikit.Truncate(name, max(1, width))
+	label := ui.Truncate(name, max(1, width))
 	fill := width - ui.Width(label) - 1
 	if fill < 1 {
 		return m.theme.Strong(ui.None).Render(label)
 	}
-	return m.theme.Strong(ui.None).Render(label) + " " +
-		m.theme.Tone(m.theme.Line, ui.None).Render(strings.Repeat("\u2500", fill))
+	rule := ui.NewFrame(fill, 1)
+	rule.Rule(m.theme, 0, 0, fill, ui.None)
+	return m.theme.Strong(ui.None).Render(label) + " " + rule.String()
 }
 
 func (m model) buildPreviewCodeLines(width int) []string {
@@ -75,7 +75,7 @@ func (m model) buildPreviewCodeLines(width int) []string {
 		if f.Truncated {
 			lines = append(
 				lines,
-				m.theme.Tone(m.theme.Warning, ui.None).Render(tuikit.Truncate(truncatedBanner, width)),
+				m.theme.Tone(m.theme.Warning, ui.None).Render(ui.Truncate(truncatedBanner, width)),
 			)
 		}
 		lines = append(lines, highlight.Code(f.Content, f.Filename, f.Language, m.noColor)...)
@@ -84,7 +84,11 @@ func (m model) buildPreviewCodeLines(width int) []string {
 }
 
 func (m model) previewBodyHeight() int {
-	return max(1, m.layout().detailH-7)
+	lay := m.layout()
+	if lay.Side {
+		return max(1, lay.Detail.Dy()-7)
+	}
+	return max(1, lay.Detail.Dy()-6)
 }
 
 func (m model) visibleGistLines() (lines []string, off, end int) {

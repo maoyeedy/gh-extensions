@@ -135,7 +135,7 @@ func TestWheelStepUsesOSLinesAndPage(t *testing.T) {
 			if m2.repoOffset != tt.want {
 				t.Fatalf("repoOffset = %d, want %d after one wheel notch", m2.repoOffset, tt.want)
 			}
-			if m2.repoCursor < m2.repoOffset || m2.repoCursor >= m2.repoOffset+m2.layout().rows {
+			if m2.repoCursor < m2.repoOffset || m2.repoCursor >= m2.repoOffset+m2.layout().Rows {
 				t.Fatalf("cursor %d not visible in window starting %d", m2.repoCursor, m2.repoOffset)
 			}
 			m3 := updateWithMsg(m2, tea.MouseWheelMsg{X: 80, Y: 10, Button: tea.MouseWheelUp})

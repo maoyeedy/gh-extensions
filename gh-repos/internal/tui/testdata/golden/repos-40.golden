@@ -1,20 +1,20 @@
-  / Search repositories   3    All
+  / Search repositories  3    All
 
-  Repository
-────────────────────────────────────────
-  alpha-cli
-  beta-vault
-  gamma-fork
-
-────────────────────────────────────────
-Fast CLI tool
-Public  Go  MIT  50.0 KB
-
- Open   Copy URL
+    Repository
+───────────────────────────────────────
+    alpha-cli
+    beta-vault
+    gamma-fork
 
 ────────────────────────────────────────
-cmd/
-README.md                           34 B
-go.mod                             240 B
+  Fast CLI tool
+  Public  Go  MIT  50.0 KB
 
-  enter open   / search   s sort
+   Open   Copy URL
+
+  ────────────────────────────────────
+  cmd/
+  README.md                       34 B
+  go.mod                         240 B
+
+  enter open   / search   ? help

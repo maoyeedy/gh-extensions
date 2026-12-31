@@ -70,7 +70,7 @@ func TestFilterBringsSurvivingSelectionIntoView(t *testing.T) {
 	if m.filterMode != app.FilterPublic {
 		t.Fatalf("filter = %v", m.filterMode)
 	}
-	rows := m.layout().rows
+	rows := m.layout().Rows
 	if m.listCursor != 3 {
 		t.Fatalf("cursor after filter = %d, want 3", m.listCursor)
 	}
@@ -90,14 +90,14 @@ func TestHeaderClickFlipsOrderAndUpdatedHeader(t *testing.T) {
 	if got := first(); got != "alpha-cli" {
 		t.Fatalf("initial first = %q", got)
 	}
-	f.click("sort:0") // Pushed, currently desc
+	f.click("sort:1") // Pushed, currently desc
 	if got := first(); got != "gamma-fork" {
 		t.Fatalf("after first click first = %q, want ascending gamma-fork", got)
 	}
 	if line := strings.Split(stripFrame(f.view()), "\n")[2]; !strings.Contains(line, "Pushed \u25b4") {
 		t.Errorf("header = %q", line)
 	}
-	f.click("sort:0")
+	f.click("sort:1")
 	if got := first(); got != "alpha-cli" {
 		t.Fatalf("after second click first = %q, want alpha-cli", got)
 	}

@@ -1,8 +1,10 @@
-  / beta                             1 of 3    All    │  alpha.go
-                                                      │  First multi-file gist
-  Gist                         Visibility   Updated ▾ │  Public  2 files  184 B
-──────────────────────────────────────────────────────│
-  alpha.go                                     2h ago │   Open   Copy URL   Edit
+  / beta                             1 of 3    All
+
+    Gist                       Visibility   Updated ▾ │  alpha.go
+──────────────────────────────────────────────────────│  First multi-file gist
+    alpha.go                                   2h ago │  Public  2 files  184 B
+                                                      │
+                                                      │   Open   Copy URL   Edit
                                                       │
                                                       │  ─────────────────────────────────────────────────────────────
                                                       │  alpha.go ────────────────────────────────────────────────────
@@ -16,8 +18,6 @@
                                                       │  # Beta Notes
                                                       │
                                                       │  Second file content.
-                                                      │
-                                                      │
                                                       │
                                                       │
                                                       │

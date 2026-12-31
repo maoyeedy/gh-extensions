@@ -44,7 +44,7 @@ func TestConfirmDialogNamesSubjectAndButtons(t *testing.T) {
 }
 
 // TestSubmittingIndicator pins the in-flight line: plain "submitting...", no
-// stray leading spaces, and the action buttons are gone while input is locked.
+// stray leading spaces, and the buttons are off while input is locked.
 func TestSubmittingIndicator(t *testing.T) {
 	t.Parallel()
 	mo := &modal{
@@ -53,7 +53,10 @@ func TestSubmittingIndicator(t *testing.T) {
 		body:       "Remove owner/b-repo from \"zeta\"?",
 		submitting: true,
 	}
-	view := renderModal(t, mo)
+	m := newTestModel(&fakeService{})
+	m.width, m.height = 120, 30
+	m.modal = mo
+	view := stripFrame(m.View().Content)
 
 	if !strings.Contains(view, "submitting...") {
 		t.Errorf("submitting line missing; got:\n%s", view)
@@ -61,8 +64,14 @@ func TestSubmittingIndicator(t *testing.T) {
 	if strings.Contains(view, "... submitting") {
 		t.Errorf("submitting line must not carry stray leading dots/spaces; got:\n%s", view)
 	}
-	if strings.Contains(view, "Cancel") {
-		t.Errorf("cancel button should hide while submitting; got:\n%s", view)
+	for _, zone := range []string{"dialog:yes", "dialog:no"} {
+		if _, ok := m.frame().Find(zone); ok {
+			t.Errorf("%s should be off while submitting; got:\n%s", zone, view)
+		}
+	}
+	m2 := updateWithMsg(m, keyPress('y'))
+	if m2.modal == nil || !m2.modal.submitting {
+		t.Error("a key answered the dialog while it was submitting")
 	}
 }
 

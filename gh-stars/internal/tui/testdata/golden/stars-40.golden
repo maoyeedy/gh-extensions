@@ -1,11 +1,11 @@
   / Search lists                     4
 
-  List                     Repositories
-────────────────────────────────────────
-  Unlisted                            0
-  Unity                             122
-  Shaders                            47
-  C#                                 12
+    List                  Repositories
+───────────────────────────────────────
+    Unlisted                         0
+    Unity                          122
+    Shaders                         47
+    C#                              12
 
 
 
@@ -17,4 +17,4 @@
 
 
 
-  / search   s sort   ctrl+d delete
+  / search   s sort   ? help

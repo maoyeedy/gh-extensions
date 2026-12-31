@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 )
 
 // Seg is a piece of text at a column of a Line.
@@ -33,7 +32,7 @@ func Line(w int, base lipgloss.Style, segs ...Seg) string {
 		if s.X > at {
 			b.WriteString(base.Render(strings.Repeat(" ", s.X-at)))
 		}
-		cut := truncate(s.Text, end-s.X)
+		cut := Truncate(s.Text, end-s.X)
 		b.WriteString(s.Style.Render(cut))
 		at = s.X + Width(cut)
 	}
@@ -127,13 +126,3 @@ func Count(shown, total int) string {
 
 // FieldText is the column where a field's input starts.
 const FieldText = 3
-
-// Width is the number of cells s takes, without escape sequences.
-func Width(s string) int { return ansi.StringWidth(s) }
-
-func truncate(s string, w int) string {
-	if w <= 3 {
-		return ansi.Truncate(s, max(0, w), "")
-	}
-	return ansi.Truncate(s, w, "...")
-}

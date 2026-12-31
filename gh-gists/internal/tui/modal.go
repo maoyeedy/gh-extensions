@@ -20,7 +20,7 @@ type modal struct {
 	bulk      bool
 	hidden    int
 	subject   string
-	panel     tuikit.Panel
+	confirm   ui.Confirm
 }
 
 func newHelpModal() *modal { return &modal{kind: modalHelp} }
@@ -29,12 +29,10 @@ func newDeleteConfirmModal(ids []string, subject string, bulk bool, hidden int) 
 	copied := make([]string, len(ids))
 	copy(copied, ids)
 	mo := &modal{kind: modalConfirmDelete, deleteIDs: copied, bulk: bulk, hidden: hidden, subject: subject}
-	mo.panel = tuikit.Panel{
-		Title:   "Delete gist?",
-		Lines:   deletePromptLines(copied, subject, bulk, hidden, 0),
-		Primary: "Delete",
-		Second:  "Cancel",
-		Confirm: true,
+	mo.confirm = ui.Confirm{
+		Title:  "Delete gist?",
+		Lines:  deletePromptLines(copied, subject, bulk, hidden, 0),
+		Action: "Delete",
 	}
 	return mo
 }
@@ -58,7 +56,7 @@ func deletePromptLines(ids []string, subject string, bulk bool, hidden, width in
 		if width > 0 && ui.Width(line) > width {
 			fixed := ui.Width(fmt.Sprintf("Delete gist %q (%s)?", "", id))
 			if room := width - fixed; room >= 4 {
-				line = fmt.Sprintf("Delete gist %q (%s)?", tuikit.Truncate(subject, room), id)
+				line = fmt.Sprintf("Delete gist %q (%s)?", ui.Truncate(subject, room), id)
 			}
 		}
 		lines = append(lines, line)
@@ -69,9 +67,9 @@ func deletePromptLines(ids []string, subject string, bulk bool, hidden, width in
 
 func (mo *modal) draw(f *ui.Frame, m model) {
 	if mo.kind == modalHelp {
-		tuikit.DrawHelp(f, m.theme, keys.helpGroups(), "?/esc")
+		f.Help(m.theme, tuikit.HelpHints(keys.helpGroups()), "?/esc  close")
 		return
 	}
-	mo.panel.Lines = deletePromptLines(mo.deleteIDs, mo.subject, mo.bulk, mo.hidden, max(1, f.W-6))
-	mo.panel.Draw(f, m.theme)
+	mo.confirm.Lines = deletePromptLines(mo.deleteIDs, mo.subject, mo.bulk, mo.hidden, max(1, f.PanelWidth()))
+	mo.confirm.Draw(f, m.theme)
 }

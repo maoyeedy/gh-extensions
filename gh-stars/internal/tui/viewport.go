@@ -3,7 +3,7 @@ package tui
 // paneH is the number of visible rows in either pane, read from layout so the
 // panes drawn and the panes scrolled agree.
 func (m model) paneH() int {
-	return max(1, m.layout().rows)
+	return max(1, m.layout().Rows)
 }
 
 func (m model) listPaneH() int {

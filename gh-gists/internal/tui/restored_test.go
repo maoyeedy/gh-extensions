@@ -68,7 +68,7 @@ func TestFilterBringsSurvivingSelectionIntoView(t *testing.T) {
 	if m.filterMode != app.FilterPublic {
 		t.Fatalf("filter = %v", m.filterMode)
 	}
-	rows := m.layout().rows
+	rows := m.layout().Rows
 	if m.listCursor != 3 {
 		t.Fatalf("cursor after filter = %d, want 3", m.listCursor)
 	}
@@ -281,7 +281,7 @@ func TestBulkDeletePartialFailure(t *testing.T) {
 	m = updateWithMsg(t, m, keyMsg("down"))
 	m = updateWithMsg(t, m, keyMsg("space"))
 	m = updateWithMsg(t, m, keyMsg("ctrl+d"))
-	if m.modal == nil || !strings.Contains(strings.Join(m.modal.panel.Lines, "\n"), "Delete 2 selected gists?") {
+	if m.modal == nil || !strings.Contains(strings.Join(m.modal.confirm.Lines, "\n"), "Delete 2 selected gists?") {
 		t.Fatalf("bulk confirm missing: %+v", m.modal)
 	}
 	m = updateWithMsg(t, m, keyMsg("y"))

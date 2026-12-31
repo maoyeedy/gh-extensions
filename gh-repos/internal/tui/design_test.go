@@ -50,8 +50,8 @@ func TestSelectionSpansRowAndAccentOnlyOnEnter(t *testing.T) {
 		}
 		return rows
 	}
-	if n := count(); n != 1 {
-		t.Errorf("accent rows = %d, want the selected row (with Open on its row)", n)
+	if n := count(); n != 2 {
+		t.Errorf("accent rows = %d, want the selected row and Open", n)
 	}
 	r := f.zone("repo:0")
 	c := cells(f.view())
@@ -122,7 +122,7 @@ func TestSortClickAndFilterClick(t *testing.T) {
 	if f.m.filterMode == 0 {
 		t.Fatal("filter click should cycle")
 	}
-	sr := f.zone("sort:2") // sortStars
+	sr := f.zone("sort:3") // sortStars
 	f.send(tea.MouseClickMsg{X: sr.Min.X, Y: sr.Min.Y, Button: tea.MouseLeft})
 	if f.m.sortKey != sortStars {
 		t.Fatalf("sort click = %v", f.m.sortKey)

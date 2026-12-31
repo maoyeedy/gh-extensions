@@ -93,12 +93,7 @@ func TestLineCutsAtTheNextSegment(t *testing.T) {
 }
 
 func TestMenuStaysOnScreen(t *testing.T) {
-	items := []MenuItem{
-		{ID: "a", Label: "Alpha", Key: "a"},
-		{},
-		{ID: "b", Label: "Beta", Disabled: true},
-		{ID: "c", Label: "Gamma"},
-	}
+	items := []MenuItem{{ID: "a", Label: "Alpha", Key: "a"}, {}, {ID: "b", Label: "Beta", Disabled: true}, {ID: "c", Label: "Gamma"}}
 	for _, at := range [][2]int{{0, 0}, {39, 19}, {200, 5}, {10, 14}} {
 		m := NewMenu(items, at[0], at[1], 40, 20)
 		if m.rect.Min.X < 0 || m.rect.Min.Y < 0 || m.rect.Max.X > 40 || m.rect.Max.Y > 20 {
@@ -147,5 +142,70 @@ func TestColorsAreReadyWhenKnownOrWaitedFor(t *testing.T) {
 	var silent Colors
 	if silent.Handle(tea.KeyPressMsg{}) || !silent.Handle(ColorsTimeoutMsg{}) || !silent.Ready() {
 		t.Fatal("a silent terminal must end the wait")
+	}
+}
+
+func TestTruncateStartKeepsTheEnd(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+		w        int
+	}{{"~/a/long/path", "~/a/long/path", 13}, {"~/a/long/path", "...ng/path", 10}, {"abcdef", "ab", 2}} {
+		if got := TruncateStart(tc.in, tc.w); got != tc.want {
+			t.Errorf("%q in %d cells: %q, want %q", tc.in, tc.w, got, tc.want)
+		}
+	}
+}
+
+func TestFooterNeverDropsTheMessage(t *testing.T) {
+	th := themeOf("latte")
+	for _, w := range []int{40, 60, 120} {
+		f := NewFrame(w, 3)
+		f.Footer(th, []Hint{{"a", "enter", "open"}, {"", "x", ""}, {"b", "/", "search"}, {"c", "?", "help"}}, "Could not open: no browser", true)
+		row := ansi.Strip(strings.Split(f.String(), "\n")[2])
+		if !strings.Contains(row, "no browser") || strings.Contains(row, "x ") {
+			t.Errorf("%d cells: %q", w, row)
+		}
+	}
+}
+
+func TestConfirmWrapsALongNameAndSaysWhyItFailed(t *testing.T) {
+	th := themeOf("latte")
+	f := NewFrame(60, 24)
+	c := Confirm{Title: "Delete \"" + strings.Repeat("long-", 24) + "end.md\" (0123456789abcdef)?", Lines: []string{"It cannot be restored."}, Action: "Delete", Failed: "Could not delete: offline"}
+	c.Draw(f, th)
+	got := ansi.Strip(f.String())
+	for _, want := range []string{"0123456789abcdef)?", "It cannot be restored.", "Could not delete: offline", "Cancel"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in\n%s", want, got)
+		}
+	}
+	if c.Working = "Deleting..."; c.Key("y") != Undecided || c.Click("dialog:yes") != Undecided {
+		t.Error("answered while it was working")
+	}
+}
+
+func TestHelpFitsASmallWindow(t *testing.T) {
+	th := themeOf("latte")
+	group := make([]Hint, 9)
+	for i := range group {
+		group[i] = Hint{Key: string(rune('a' + i)), Word: "Some action " + string(rune('a'+i))}
+	}
+	f := NewFrame(80, 24)
+	f.Help(th, [][]Hint{group, group, group[:2]}, "A note.")
+	got := ansi.Strip(f.String())
+	if strings.Count(got, "Some action b") != 3 {
+		t.Errorf("lines are missing:\n%s", got)
+	}
+}
+
+func TestLayoutLinesUp(t *testing.T) {
+	if FieldX+FieldText != TextX {
+		t.Error("the search text and the names start on different columns")
+	}
+	for w := MinWidth; w < 200; w++ {
+		l := LayoutSpec{W: w, H: 24, HeaderY: 2, ListShare: PreviewFirst, BelowRows: 7}.Layout()
+		if l.TooSmall || l.Rows < 3 || l.Detail.Dx() < 30 || l.Detail.Max.X > w {
+			t.Fatalf("%d: %+v", w, l)
+		}
 	}
 }

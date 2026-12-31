@@ -15,7 +15,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 ## Architecture and layout
 
 - Keep shared zero-domain packages under `internal/` at repo root (`clipboard`, `wheel`, `humanize`, `highlight`, `gherrors`, `ghapi`, `tuikit`, `ui`); keep each extension self-contained under `gh-<name>/`.
-- `internal/ui` is the farm's design kit (copied from `apps/unilaunch/internal/ui`; never edit the copy). `internal/tuikit` is only what the three apps share beyond the kit: bindings, footer, help, table header helper, dialogs, text helpers. No colours or styles live in tuikit; every colour role comes from `ui.Theme`.
+- `internal/ui` is the farm's design kit (copied from `kit/ui` with `bun scripts/ui-kit.ts` from the farm; never edit the copy). `internal/tuikit` is only what the three apps share beyond the kit: bindings, paste sanitation, toast timing and ANSI helpers the kit does not carry. No colours or styles live in tuikit; every colour role comes from `ui.Theme`.
 - Follow the farm's `reference/design.md` for the look, colour roles, layout and wording; `docs/tui/*.md` hold only what is particular to these apps.
 - Delegate authentication exclusively to `gh`; never store or forward tokens.
 - Keep all tracked files strictly ASCII with a single trailing newline.

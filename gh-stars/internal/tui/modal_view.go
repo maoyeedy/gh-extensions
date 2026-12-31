@@ -20,46 +20,48 @@ func (m model) drawModal(f *ui.Frame) {
 	}
 	switch mo.kind {
 	case modalHelp:
-		tuikit.DrawHelp(f, t, keys.helpGroups(), "?/esc")
+		f.Help(t, tuikit.HelpHints(keys.helpGroups()), "?/esc  close")
 	case modalConfirmDelete:
-		label := "Remove"
-		if strings.HasPrefix(mo.title, "Delete") {
-			label = "Delete"
-		}
-		lines := strings.Split(mo.body, "\n")
-		if strings.HasPrefix(mo.title, "Remove") {
-			if mo.bulkRetry != nil {
-				lines = append(lines, "They stay starred and in your other lists.")
-			} else {
-				lines = append(lines, "It stays starred and in your other lists.")
-			}
-		}
-		if mo.submitting {
-			lines = append(lines, t.Muted(ui.None).Render("submitting..."))
-		} else if mo.submitErr != "" {
-			what := "Could not remove from list"
-			if label == "Delete" {
-				what = "Could not delete list"
-			}
-			lines = append(lines, t.Tone(t.Danger, ui.None).Render(what+": "+mo.submitErr))
-		}
-		p := tuikit.Panel{
-			Title:   mo.title,
-			Lines:   lines,
-			Primary: label,
-			Second:  "Cancel",
-			Confirm: true,
-			Focus:   mo.confirmFocus,
-		}
-		if mo.submitting {
-			p.Primary, p.Second = "", ""
-		}
-		p.Draw(f, t)
+		c := mo.confirmDialog()
+		c.Draw(f, t)
 	case modalRepoDetail:
 		m.drawRepoDetail(f, mo)
 	case modalListDetail:
 		m.drawListDetail(f, mo)
 	}
+}
+
+func (mo *modal) confirmLabel() string {
+	if strings.HasPrefix(mo.title, "Delete") {
+		return "Delete"
+	}
+	return "Remove"
+}
+
+// confirmDialog builds the kit confirmation from the modal's bound target and
+// state.
+func (mo *modal) confirmDialog() ui.Confirm {
+	label := mo.confirmLabel()
+	lines := strings.Split(mo.body, "\n")
+	if strings.HasPrefix(mo.title, "Remove") {
+		if mo.bulkRetry != nil {
+			lines = append(lines, "They stay starred and in your other lists.")
+		} else {
+			lines = append(lines, "It stays starred and in your other lists.")
+		}
+	}
+	c := ui.Confirm{Title: mo.title, Lines: lines, Action: label, OnYes: mo.confirmFocus}
+	switch {
+	case mo.submitting:
+		c.Working = "submitting..."
+	case mo.submitErr != "":
+		what := "Could not remove from list"
+		if label == "Delete" {
+			what = "Could not delete list"
+		}
+		c.Failed = what + ": " + mo.submitErr
+	}
+	return c
 }
 
 func (m model) drawRepoDetail(f *ui.Frame, mo *modal) {
@@ -74,16 +76,17 @@ func (m model) drawRepoDetail(f *ui.Frame, mo *modal) {
 	if r.Description != "" {
 		lines = append(lines, r.Description)
 	}
+	var facts []ui.Fact
 	for _, fd := range []struct{ label, value string }{
 		{"License", r.License},
 		{"Pushed", humanize.ShortAgeRFC3339(r.PushedAt, m.now())},
 		{"Starred", humanize.ShortAgeRFC3339(r.StarredAt, m.now())},
 	} {
 		if fd.value != "" && fd.value != "-" {
-			lines = append(lines, t.Muted(ui.None).Render(fd.label)+"  "+fd.value)
+			facts = append(facts, ui.Fact{Label: fd.label, Value: fd.value})
 		}
 	}
-	m.drawPlainDialog(f, "Repository details", lines, "enter open  esc/p close")
+	m.drawFactDialog(f, "Repository details", lines, facts, "enter open  esc/p close")
 }
 
 func (m model) drawListDetail(f *ui.Frame, mo *modal) {
@@ -98,32 +101,43 @@ func (m model) drawListDetail(f *ui.Frame, mo *modal) {
 		t.Muted(ui.None).Render(l.URL),
 		"",
 	}
-	if l.RepoCount >= 0 {
-		lines = append(lines, t.Muted(ui.None).Render("Repos")+"  "+strconv.Itoa(l.RepoCount))
-	}
 	if l.Description != "" {
 		lines = append(lines, l.Description)
 	}
-	if l.LastAddedAt != "" {
-		lines = append(
-			lines,
-			t.Muted(ui.None).Render("Last added")+"  "+humanize.ShortAgeRFC3339(l.LastAddedAt, m.now()),
-		)
+	var facts []ui.Fact
+	if l.RepoCount >= 0 {
+		facts = append(facts, ui.Fact{Label: "Repos", Value: strconv.Itoa(l.RepoCount)})
 	}
-	m.drawPlainDialog(f, "List details", lines, "esc/p close")
+	if l.LastAddedAt != "" {
+		facts = append(facts, ui.Fact{
+			Label: "Last added",
+			Value: humanize.ShortAgeRFC3339(l.LastAddedAt, m.now()),
+		})
+	}
+	m.drawFactDialog(f, "List details", lines, facts, "esc/p close")
 }
 
-func (m model) drawPlainDialog(f *ui.Frame, title string, lines []string, hint string) {
+// drawFactDialog is a read-only dialog with free lines and aligned facts.
+func (m model) drawFactDialog(f *ui.Frame, title string, lines []string, facts []ui.Fact, hint string) {
+	t := m.theme
+	labelW := 0
+	for _, fact := range facts {
+		labelW = max(labelW, ui.Width(fact.Label)+2)
+	}
 	w := 50
 	for _, s := range lines {
 		w = max(w, ui.Width(s))
 	}
-	w = min(w, f.W-8)
-	in := tuikit.Open(f, m.theme, "dialog", title, w, len(lines)+3)
-	for i, s := range lines {
-		f.Put(in.Min.X, in.Min.Y+i, tuikit.Truncate(s, in.Dx()))
+	for _, fact := range facts {
+		w = max(w, labelW+ui.Width(fact.Value))
 	}
-	f.Zone("dialog:close", in.Min.X, in.Max.Y-1, m.theme.Strong(ui.None).Render(hint))
+	total := len(lines) + len(facts)
+	in := f.Panel(t, title, min(w, f.PanelWidth()), total+3)
+	for i, s := range lines {
+		f.Put(in.Min.X, in.Min.Y+i, ui.Truncate(s, in.Dx()))
+	}
+	f.Facts(t, in.Min.X, in.Min.Y+len(lines), in.Dx(), in.Min.Y+total, facts...)
+	f.Zone("dialog:close", in.Min.X, in.Max.Y-1, t.Strong(ui.None).Render(hint))
 }
 
 func (m model) drawBulkFailure(f *ui.Frame, mo *modal) {
@@ -132,10 +146,9 @@ func (m model) drawBulkFailure(f *ui.Frame, mo *modal) {
 	for _, s := range lines {
 		w = max(w, ui.Width(s))
 	}
-	w = min(w, f.W-8)
-	in := tuikit.Open(f, m.theme, "dialog", "Remove failed", w, len(lines)+3)
+	in := f.Panel(m.theme, "Remove failed", min(w, f.PanelWidth()), len(lines)+3)
 	for i, s := range lines {
-		f.Put(in.Min.X, in.Min.Y+i, tuikit.Truncate(s, in.Dx()))
+		f.Put(in.Min.X, in.Min.Y+i, ui.Truncate(s, in.Dx()))
 	}
 	f.Zone("dialog:close", in.Min.X, in.Max.Y-1, m.bulkFailureHint(mo, in.Dx()))
 }

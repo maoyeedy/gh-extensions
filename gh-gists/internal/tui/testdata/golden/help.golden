@@ -1,27 +1,27 @@
-  / Search gists                          3    All    │  alpha.go
-                                                      │  First multi-file gist
-  Gist                         Visibility   Updated ▾ │  Public  2 files  184 B
-──────────────────────────────────────────────────────│
-  alpha.go                                     2h ago │   Open   Copy URL   Edit
-  huge.txt                     Secret ┌──────────────────────────────────────────┐
-  run.sh                              │ Shortcuts                                │────────────────────────────────────
-                                      │                                          │────────────────────────────────────
-                                      │ Global                                   │
-                                      │ /  search gists                          │
-                                      │ f  cycle filter                          │
-                                      │ ctrl+r  refresh gists                    │
-                                      │ ?  show shortcuts                        │
-                                      │ ctrl+q  quit                             │
-                                      │                                          │────────────────────────────────────
-                                      │ Gist                                     │
-                                      │ enter  open in browser                   │
-                                      │ ctrl+y  copy gist url                    │
-                                      │ e  edit gist in gh                       │
-                                      │ space  select gist (bulk)                │
-                                      │ ctrl+d  delete gist(s)                   │
-                                      │ esc  back / clear                        │
-                                      │ ?/esc  close                             │
-                                      └──────────────────────────────────────────┘
+  / Search gists                          3    All
+
+    Gist                       Visibility   Updated ▾ │  alpha.go
+──────────────────────────────────────────────────────│  First multi-file gist
+    alpha.go                                   2h ago │  Public  2 files  184 B
+    huge.txt                   Secret          2d ago │
+    run.sh                                 ┌───────────────────────────────┐Edit
+                                           │  Shortcuts                    │
+                                           │                               │──────────────────────────────────────────
+                                           │  /        search gists        │──────────────────────────────────────────
+                                           │  f        cycle filter        │
+                                           │  ctrl+r   refresh gists       │
+                                           │  ?        show shortcuts      │
+                                           │  ctrl+q   quit                │
+                                           │                               │
+                                           │  enter    open in browser     │
+                                           │  ctrl+y   copy gist url       │──────────────────────────────────────────
+                                           │  e        edit gist in gh     │
+                                           │  space    select gist (bulk)  │
+                                           │  ctrl+d   delete gist(s)      │.
+                                           │  esc      back / clear        │
+                                           │                               │
+                                           │  ?/esc  close                 │
+                                           └───────────────────────────────┘
                                                       │
                                                       │
                                                       │

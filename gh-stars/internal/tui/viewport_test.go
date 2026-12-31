@@ -97,7 +97,7 @@ func TestViewportOffsetSlidesToKeepCursorVisible(t *testing.T) {
 		t.Errorf("repoOffset should have slid, still 0")
 	}
 	// cursor must be within [offset, offset+paneH-1]
-	paneH := m.layout().rows
+	paneH := m.layout().Rows
 	if m.repoCursor < m.repoOffset || m.repoCursor >= m.repoOffset+paneH {
 		t.Errorf(
 			"cursor %d not in visible window [%d, %d)",
@@ -172,7 +172,7 @@ func TestLastRowReachableAt120x24(t *testing.T) {
 	if m.repoCursor != 39 {
 		t.Fatalf("repoCursor = %d, want 39", m.repoCursor)
 	}
-	if want := 39 - m.layout().rows + 1; m.repoOffset != want {
+	if want := 39 - m.layout().Rows + 1; m.repoOffset != want {
 		t.Fatalf("repoOffset = %d, want %d", m.repoOffset, want)
 	}
 	if got := stripFrame(m.View().Content); !strings.Contains(got, "owner/repo-39") {

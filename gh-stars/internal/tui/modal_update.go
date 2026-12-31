@@ -2,6 +2,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
 func (mo *modal) update(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
@@ -80,20 +82,27 @@ func (mo *modal) updateListDetail(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
 }
 
 func (mo *modal) updateConfirmYesNo(msg tea.KeyPressMsg) (*modal, tea.Cmd) {
-	switch msg.String() {
-	case "esc", "n", "N":
-		return nil, nil
-	case "y", "Y":
+	k := msg.String()
+	// The confirm keymap keeps its history: q was never an answer, and y/n
+	// worked in either case.
+	if k == "q" {
+		return mo, nil
+	}
+	switch k {
+	case "Y":
+		k = "y"
+	case "N":
+		k = "n"
+	}
+	c := mo.confirmDialog()
+	a := c.Key(k)
+	mo.confirmFocus = c.OnYes
+	switch a {
+	case ui.Yes:
 		cmd := mo.onConfirm(mo)
 		return nil, cmd
-	case "enter":
-		if mo.confirmFocus {
-			cmd := mo.onConfirm(mo)
-			return nil, cmd
-		}
+	case ui.No:
 		return nil, nil
-	case "left", "right", "tab", "shift+tab", "h", "l":
-		mo.confirmFocus = !mo.confirmFocus
 	}
 	return mo, nil
 }

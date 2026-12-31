@@ -19,7 +19,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
-	"github.com/maoyeedy/gh-extensions/internal/tuikit"
 	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
@@ -406,5 +405,3 @@ func keyMsg(s string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: runes[0], Text: s}
 	}
 }
-
-var _ = tuikit.Truncate

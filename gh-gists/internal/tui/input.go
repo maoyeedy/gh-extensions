@@ -3,13 +3,12 @@ package tui
 import (
 	"strings"
 	"time"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
 	"github.com/maoyeedy/gh-extensions/internal/tuikit"
+	"github.com/maoyeedy/gh-extensions/internal/ui"
 	"github.com/maoyeedy/gh-extensions/internal/wheel"
 )
 
@@ -23,29 +22,12 @@ func (m *model) setSearchFocus(on bool) {
 	}
 }
 
-func pasteLine(s string) string {
-	s = ansi.Strip(s)
-	s = strings.TrimLeft(s, "\r\n")
-	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
-		s = s[:i]
-	}
-	return strings.Map(func(r rune) rune {
-		switch {
-		case r == '\t':
-			return ' '
-		case unicode.IsControl(r):
-			return -1
-		}
-		return r
-	}, s)
-}
-
 func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	k := msg.String()
 	switch {
 	case k == "ctrl+c", k == "ctrl+q":
 		return m, tea.Quit
-	case m.layout().tooSmall:
+	case m.layout().TooSmall:
 		return m, nil
 	case m.modal != nil:
 		return m.handleModalKey(msg)
@@ -144,12 +126,12 @@ func (m model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.modal = nil
 		}
 	case modalConfirmDelete:
-		switch m.modal.panel.ConfirmKey(msg) {
-		case "confirm":
+		switch m.modal.confirm.Key(msg.String()) {
+		case ui.Yes:
 			ids, bulk := m.modal.deleteIDs, m.modal.bulk
 			m.modal = nil
 			return m.executeDelete(ids, bulk)
-		case "cancel":
+		case ui.No:
 			m.modal = nil
 		}
 	}
@@ -196,7 +178,7 @@ func (m model) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 	if m.modal != nil || !m.searchActive() {
 		return m, nil
 	}
-	return m.typeSearch(tea.PasteMsg{Content: pasteLine(msg.Content)})
+	return m.typeSearch(tea.PasteMsg{Content: tuikit.PasteLine(msg.Content)})
 }
 
 func (m model) run(id string) (tea.Model, tea.Cmd) {
@@ -288,7 +270,7 @@ func (m *model) isDoubleClick(zone string) bool {
 }
 
 func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
-	if m.layout().tooSmall {
+	if m.layout().TooSmall {
 		return m, nil
 	}
 	zone := m.frame().Hit(msg.X, msg.Y)
@@ -297,12 +279,16 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		if msg.Button != tea.MouseLeft {
 			return m, nil
 		}
+		if m.modal.kind == modalHelp {
+			m.modal = nil
+			return m, nil
+		}
 		switch arg {
-		case "confirm":
+		case "yes":
 			ids, bulk := m.modal.deleteIDs, m.modal.bulk
 			m.modal = nil
 			return m.executeDelete(ids, bulk)
-		case "cancel", "close":
+		case "no":
 			m.modal = nil
 		}
 		return m, nil
@@ -333,7 +319,7 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	lay := m.layout()
-	if lay.side && msg.X > lay.listW || !lay.side && msg.Y >= lay.detailY {
+	if lay.Side && msg.X > lay.ListW || !lay.Side && msg.Y >= lay.Detail.Min.Y {
 		m.focus = paneDetail
 		m.setSearchFocus(false)
 		return m, m.ensureFocusedDetailCmd()
@@ -344,7 +330,7 @@ func (m model) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
-	if m.layout().tooSmall || m.modal != nil {
+	if m.layout().TooSmall || m.modal != nil {
 		return m, nil
 	}
 	sign := 0
@@ -357,14 +343,14 @@ func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	lay := m.layout()
-	if lay.side && msg.X > lay.listW || !lay.side && msg.Y >= lay.detailY {
+	if lay.Side && msg.X > lay.ListW || !lay.Side && msg.Y >= lay.Detail.Min.Y {
 		m.movePreview(sign * wheel.Step(m.opts.WheelLines, m.previewBodyHeight()))
 		return m, nil
 	}
-	d := sign * wheel.Step(m.opts.WheelLines, lay.rows)
+	d := sign * wheel.Step(m.opts.WheelLines, lay.Rows)
 	before := m.listCursor
-	m.listOffset = max(0, min(m.listOffset+d, max(0, len(m.filtered)-lay.rows)))
-	m.listCursor = max(m.listOffset, min(m.listCursor, m.listOffset+lay.rows-1))
+	m.listOffset = max(0, min(m.listOffset+d, max(0, len(m.filtered)-lay.Rows)))
+	m.listCursor = max(m.listOffset, min(m.listCursor, m.listOffset+lay.Rows-1))
 	m.fit()
 	if m.listCursor != before {
 		return m, m.ensureFocusedDetailCmd()
@@ -373,7 +359,7 @@ func (m model) handleWheel(msg tea.MouseWheelMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *model) handleHover(x, y int) {
-	if m.layout().tooSmall {
+	if m.layout().TooSmall {
 		return
 	}
 	m.hover = m.frame().Hit(x, y)

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/app"
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
@@ -107,15 +108,14 @@ func TestFooterHintsEnterOnlyAndNoEmptyWords(t *testing.T) {
 func TestFilterButtonStaysPutAndBadges(t *testing.T) {
 	f := newFixture(t, sampleGistService(), 120, 30, lightColors)
 	lay := f.m.layout()
-	btnX := lay.listW - (filterMax + 2)
+	btnX := lay.ListW - filterW
 	if got := f.m.frame().Hit(btnX, 0); got != "cmd:filter" {
 		t.Fatalf("filter button zone = %q", got)
 	}
-	rect := image.Rect(btnX, 0, btnX+filterMax+2, 0)
+	rect := image.Rect(btnX, 0, btnX+filterW, 0)
 	leftOf := func() string {
 		line := strings.Split(stripFrame(f.view()), "\n")[2]
-		left, _, _ := strings.Cut(line, "\u2502")
-		return left
+		return ansi.Truncate(line, lay.ListW, "")
 	}
 	header := leftOf()
 	for range 3 {
@@ -202,7 +202,7 @@ func TestDialogClickInsideDoesNotClose(t *testing.T) {
 	if f.m.modal == nil {
 		t.Fatal("click inside the dialog closed it")
 	}
-	z := f.zone("dialog:cancel")
+	z := f.zone("dialog:no")
 	f.send(tea.MouseClickMsg{X: z.Min.X + 1, Y: z.Min.Y, Button: tea.MouseLeft})
 	if f.m.modal != nil {
 		t.Fatal("clicking Cancel should close it")
@@ -295,8 +295,13 @@ func TestDetailsSpacingAndNarrowScrollMark(t *testing.T) {
 	if factsRow < 0 || btnRow != factsRow+2 {
 		t.Fatalf("facts row %d, buttons row %d; want one blank between", factsRow, btnRow)
 	}
-	if strings.TrimSpace(lines[btnRow-1]) != "" && !strings.Contains(lines[btnRow-1], "\u2502") {
-		t.Errorf("row above buttons is not blank: %q", lines[btnRow-1])
+	lay := f.m.layout()
+	above := ansi.Truncate(
+		ansi.TruncateLeft(lines[btnRow-1], lay.Detail.Min.X, ""),
+		lay.Detail.Dx(), "",
+	)
+	if strings.TrimSpace(above) != "" {
+		t.Errorf("row above buttons is not blank: %q", above)
 	}
 	if !strings.Contains(lines[btnRow+2], "\u2500") {
 		t.Errorf("rule not one row below buttons: %q", lines[btnRow+2])
@@ -326,7 +331,7 @@ func TestDetailsSpacingAndNarrowScrollMark(t *testing.T) {
 	if regexp.MustCompile(`\d+-\d+/\d+`).MatchString(view) {
 		t.Errorf("narrow details still shows a numeric scroll note:\n%s", view)
 	}
-	if !strings.Contains(view, "\u2503") {
+	if !strings.Contains(view, string(rune(0x2503))) {
 		t.Errorf("narrow details has no scroll mark:\n%s", view)
 	}
 }
