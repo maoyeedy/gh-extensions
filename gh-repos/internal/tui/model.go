@@ -50,6 +50,7 @@ type model struct {
 	listCursor    int
 	listOffset    int
 	previewOffset int
+	readmeCache   map[readmeKey][]string
 	sortKey       sortKey
 	sortDesc      bool
 	filterMode    app.FilterMode
@@ -93,6 +94,7 @@ func newModel(ctx context.Context, svc githubapi.Service, opts Options) model {
 		input:         ui.NewInput("Search repositories"),
 		spin:          spinner.New(spinner.WithSpinner(spinner.Line)),
 		detailCache:   make(map[string]domain.RepoDetail),
+		readmeCache:   make(map[readmeKey][]string),
 		detailLoading: make(map[string]bool),
 		detailErr:     make(map[string]error),
 		reqSeq:        1,
@@ -112,6 +114,7 @@ func (m model) Init() tea.Cmd {
 func (m *model) applyTheme() {
 	m.theme = m.cfg.colors.Theme()
 	m.theme.StyleInput(&m.input)
+	clear(m.readmeCache)
 }
 
 func (m model) now() time.Time { return m.cfg.now() }
@@ -121,15 +124,6 @@ func (m model) focusedRepo() (domain.RepoRow, bool) {
 		return domain.RepoRow{}, false
 	}
 	return m.filtered[m.listCursor], true
-}
-
-func (m model) focusedDetail() (domain.RepoDetail, bool) {
-	r, ok := m.focusedRepo()
-	if !ok {
-		return domain.RepoDetail{}, false
-	}
-	d, ok := m.detailCache[r.FullName]
-	return d, ok
 }
 
 func (m *model) applyFilterAndSort() {

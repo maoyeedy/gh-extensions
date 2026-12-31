@@ -55,7 +55,11 @@ regions). This file records what is particular to each app.
   files get a Strong `<filename>` section rule in `Line` grey, and a `> 1 MB`
   file shows the truncation banner. Syntax colours come from `internal/highlight`
   (default foreground, reset before each newline, memoized).
-- `gh-repos` previews the root file tree only (README content is not inlined).
+- Markdown, in a gist or a README, is laid out by `internal/markdown` with the
+  theme's colours. Pictures are left out and links show only their text, because
+  a terminal shows both as long addresses.
+- `gh-repos` shows the root files and, in the same scroll, the README under a
+  section rule.
   Directories are `Strong`, file sizes muted and end-aligned. `p` keeps a
   details dialog for URL, forks, issues, branch, topics, homepage and dates.
 - The scroll position `N-M/T` sits flush-right on the details facts line and is

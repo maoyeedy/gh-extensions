@@ -122,6 +122,7 @@ func (m *model) applyTheme() {
 	m.theme = m.cfg.colors.Theme()
 	m.noColor = m.cfg.colors.NoColor
 	m.theme.StyleInput(&m.input)
+	m.invalidatePreviewLines()
 }
 
 func (m model) now() time.Time { return m.cfg.now() }

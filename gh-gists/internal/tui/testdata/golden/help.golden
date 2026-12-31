@@ -17,8 +17,8 @@
                                            │  ctrl+y   copy gist url       │──────────────────────────────────────────
                                            │  e        edit gist in gh     │
                                            │  space    select gist (bulk)  │
-                                           │  ctrl+d   delete gist(s)      │.
-                                           │  esc      back / clear        │
+                                           │  ctrl+d   delete gist(s)      │
+                                           │  esc      back / clear        │.
                                            │                               │
                                            │  ?/esc  close                 │
                                            └───────────────────────────────┘

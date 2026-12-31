@@ -163,5 +163,12 @@ func (demoService) GetRepoDetail(_ context.Context, owner, name string) (domain.
 			{Name: "README.md", Type: "file", Size: 1200},
 		},
 	}
-	return domain.RepoDetail{FullName: full, RootEntries: entries[full]}, nil
+	readmes := map[string]string{
+		"harbor/harbor-cli": "# harbor\n\n![Harbor](docs/harbor.png)\n\nOpen the editor, the terminals and the services of a project with one command.\n\n## Install\n\n```sh\ngo install github.com/harbor/harbor-cli@latest\n```\n\n## Use\n\n- `harbor up` opens the workspace of this folder\n- `harbor list` shows every workspace\n\nWorkspaces are described in `harbor.toml`. See the [guide](docs/guide.md) for all settings.\n",
+	}
+	detail := domain.RepoDetail{FullName: full, RootEntries: entries[full]}
+	if text, ok := readmes[full]; ok {
+		detail.ReadmeName, detail.ReadmeContent = "README.md", text
+	}
+	return detail, nil
 }

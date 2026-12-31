@@ -4,7 +4,7 @@ Applies to root `internal/` leaf packages and all `gh-<name>` extensions (`inter
 
 ## Layering
 
-- Root `internal/`: zero-domain leaf utilities shared across extensions (`clipboard`, `wheel`, `humanize`, `highlight`, `gherrors`, `ghapi`, `tuikit`); never import `gh-<name>/...` upward.
+- Root `internal/`: zero-domain leaf utilities shared across extensions (`clipboard`, `wheel`, `humanize`, `highlight`, `markdown`, `gherrors`, `ghapi`, `tuikit`); never import `gh-<name>/...` upward.
 - `main`: TTY/argument guard (exit 2 when non-interactive or args passed), `NO_COLOR` detection, browser/clipboard wiring (`internal/clipboard`), and service construction.
 - `internal/domain`: core entities, view-model rows, and thin re-exports of `internal/gherrors` (`ErrAuth`, `ErrNotFound`, `ErrRateLimited`, `AuthError`, `NotFoundError`, `RateLimitError`); nothing in `internal/` may be imported upward.
 - `internal/githubapi`: sole GitHub REST/GraphQL API boundary; `app` and `tui` never call GitHub endpoints directly.

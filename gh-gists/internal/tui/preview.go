@@ -7,6 +7,7 @@ import (
 	"github.com/maoyeedy/gh-extensions/gh-gists/internal/domain"
 	"github.com/maoyeedy/gh-extensions/internal/highlight"
 	"github.com/maoyeedy/gh-extensions/internal/humanize"
+	"github.com/maoyeedy/gh-extensions/internal/markdown"
 	"github.com/maoyeedy/gh-extensions/internal/ui"
 )
 
@@ -48,17 +49,6 @@ func (m model) invalidatePreviewLines(ids ...string) {
 	}
 }
 
-func (m model) sectionRule(name string, width int) string {
-	label := ui.Truncate(name, max(1, width))
-	fill := width - ui.Width(label) - 1
-	if fill < 1 {
-		return m.theme.Strong(ui.None).Render(label)
-	}
-	rule := ui.NewFrame(fill, 1)
-	rule.Rule(m.theme, 0, 0, fill, ui.None)
-	return m.theme.Strong(ui.None).Render(label) + " " + rule.String()
-}
-
 func (m model) buildPreviewCodeLines(width int) []string {
 	g, ok := m.focusedGist()
 	if !ok {
@@ -70,7 +60,7 @@ func (m model) buildPreviewCodeLines(width int) []string {
 			if i > 0 {
 				lines = append(lines, "")
 			}
-			lines = append(lines, m.sectionRule(f.Filename, width))
+			lines = append(lines, markdown.SectionRule(m.theme, f.Filename, width))
 		}
 		if f.Truncated {
 			lines = append(
@@ -78,7 +68,19 @@ func (m model) buildPreviewCodeLines(width int) []string {
 				m.theme.Tone(m.theme.Warning, ui.None).Render(ui.Truncate(truncatedBanner, width)),
 			)
 		}
-		lines = append(lines, highlight.Code(f.Content, f.Filename, f.Language, m.noColor)...)
+		style := markdown.CodeStyle(m.theme, m.noColor)
+		if !markdown.Is(f.Filename, f.Language) {
+			lines = append(lines, highlight.Code(f.Content, f.Filename, f.Language, style)...)
+			continue
+		}
+		text, cut := markdown.Lines(f.Content, m.theme, markdown.Options{Width: width, Code: style})
+		if len(lines) > 0 {
+			lines = append(lines, "")
+		}
+		lines = append(lines, text...)
+		if cut {
+			lines = append(lines, "", m.theme.Muted(ui.None).Render(ui.Truncate(markdown.CutNote, width)))
+		}
 	}
 	return lines
 }

@@ -29,7 +29,7 @@ func TestPreviewNavigationScrollsPreview(t *testing.T) {
 	if m.previewOffset != 2+max(1, body-1) || m.listCursor != 0 {
 		t.Fatalf("pgdown: offset=%d", m.previewOffset)
 	}
-	detail, _ := m.focusedDetail()
+	detail := m.focusedDetail()
 	maxOff := max(0, len(detail.RootEntries)-body)
 	m = updateWithMsg(t, m, keyMsg("end"))
 	if m.previewOffset != maxOff {

@@ -264,13 +264,18 @@ func (m model) drawDetails(f *ui.Frame, lay ui.Layout) {
 		return
 	}
 	bodyH := max(1, d.Max.Y-y)
-	n := len(detail.RootEntries)
+	readme := m.readmeLines(r, detail, d.Dx())
+	files := len(detail.RootEntries)
+	n := files + len(readme)
 	off := min(m.previewOffset, max(0, n-bodyH))
 	if n > bodyH && lay.Side {
 		pos := strconv.Itoa(off+1) + "-" + strconv.Itoa(min(n, off+bodyH)) + "/" + strconv.Itoa(n)
 		f.Put(d.Min.X+d.Dx()-ui.Width(pos), factsY, t.Muted(ui.None).Render(pos))
 	}
 	m.drawRootTree(f, d.Min.X, y, d.Dx(), bodyH, off, detail.RootEntries)
+	for i := max(off, files); i < min(n, off+bodyH); i++ {
+		f.Put(d.Min.X, y+i-off, tuikit.TruncateCodeLine(readme[i-files], d.Dx()))
+	}
 	if n > bodyH && !lay.Side {
 		f.ScrollMark(t, d.Max.X, y, bodyH, off, n)
 	}

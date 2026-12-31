@@ -137,6 +137,11 @@ func newLoadedModel(t *testing.T, svc *fakeTUIService, w, h int, opts ...func(*O
 	return m
 }
 
+func (m model) focusedDetail() domain.RepoDetail {
+	r, _ := m.focusedRepo()
+	return m.detailCache[r.FullName]
+}
+
 func updateWithMsg(t *testing.T, m model, msg tea.Msg) model {
 	t.Helper()
 	next, cmd := m.Update(msg)

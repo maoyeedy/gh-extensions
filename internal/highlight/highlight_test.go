@@ -13,7 +13,7 @@ func TestCodeContract(t *testing.T) {
 
 	t.Run("noColor disables escapes and expands tabs", func(t *testing.T) {
 		t.Parallel()
-		lines := Code(src, "README.md", "markdown", true)
+		lines := Code(src, "README.md", "markdown", Style{NoColor: true})
 		if len(lines) != 7 {
 			t.Fatalf("len(lines) = %d, want 7", len(lines))
 		}
@@ -25,14 +25,14 @@ func TestCodeContract(t *testing.T) {
 		}
 	})
 
-	t.Run("Go and Markdown use only 16-color SGR and reset per line", func(t *testing.T) {
+	t.Run("Go and Markdown use the terminal's colours, never faint, and reset per line", func(t *testing.T) {
 		t.Parallel()
 
 		sgrRe := regexp.MustCompile(`\x1b\[[0-9;]*m`)
-		allowedRe := regexp.MustCompile(`^\x1b\[(0|1|2|3|1;34|3[1-6])m$`)
+		allowedRe := regexp.MustCompile(`^\x1b\[(0|1|3|1;34|3[1-6]|38;2;119;119;119)m$`)
 
 		goSrc := "/* line1\nline2 */\npackage main\nvar s = \"hi\"\n"
-		goLines := Code(goSrc, "main.go", "Go", false)
+		goLines := Code(goSrc, "main.go", "Go", Style{Comment: "#777777"})
 		if len(goLines) != 4 {
 			t.Fatalf("got %d lines, want 4: %#v", len(goLines), goLines)
 		}
@@ -54,12 +54,12 @@ func TestCodeContract(t *testing.T) {
 			}
 		}
 
-		plainLines := Code("plain text\n", "notes.txt", "Text", false)
+		plainLines := Code("plain text\n", "notes.txt", "Text", Style{Comment: "#777777"})
 		if len(plainLines) != 1 || plainLines[0] != "plain text" {
 			t.Fatalf("plain text should stay uncolored, got %#v", plainLines)
 		}
 
-		mdLines := Code("# Heading\n\nplain body\n", "README.md", "Markdown", false)
+		mdLines := Code("# Heading\n\nplain body\n", "README.md", "Markdown", Style{Comment: "#777777"})
 		if len(mdLines) != 3 {
 			t.Fatalf("got %d markdown lines, want 3", len(mdLines))
 		}

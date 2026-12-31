@@ -3,16 +3,38 @@
 package highlight
 
 import (
+	"fmt"
+	"io"
+	"iter"
 	"strings"
 	"sync"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/formatters"
+	"github.com/alecthomas/chroma/v3/lexers"
 )
+
+// Formatter is the name of the chroma formatter that colours code as Code does.
+// The colour of comments comes from the chroma style it is given.
+const Formatter = "gh-extensions"
+
+func init() {
+	formatters.Register(Formatter, chroma.FormatterFunc(
+		func(w io.Writer, style *chroma.Style, tokens iter.Seq[chroma.Token]) error {
+			_, err := io.WriteString(w, formatANSITokens(tokens, sgr(style.Get(chroma.Comment).Colour)))
+			return err
+		}))
+}
+
+// Style is what the caller's theme decides.
+type Style struct {
+	Comment string // "#rrggbb", or "" for the colour of the other text
+	NoColor bool
+}
 
 type key struct {
 	content, filename, language string
-	noColor                     bool
+	style                       Style
 }
 
 // memoCap bounds the memo; when full it is dropped wholesale, which is cheap
@@ -25,19 +47,19 @@ var (
 )
 
 // Code splits content into display lines and applies adaptive 16-color ANSI
-// syntax highlighting unless noColor is true. Results are memoized because
+// syntax highlighting unless style.NoColor is true. Results are memoized because
 // chroma costs tens of milliseconds on large files while both Update and View
 // ask for the same lines on every key. Callers must not mutate the returned
 // slice.
-func Code(content, filename, language string, noColor bool) []string {
-	k := key{content, filename, language, noColor}
+func Code(content, filename, language string, style Style) []string {
+	k := key{content, filename, language, style}
 	memoMu.Lock()
 	lines, ok := memo[k]
 	memoMu.Unlock()
 	if ok {
 		return lines
 	}
-	lines = codeUncached(content, filename, language, noColor)
+	lines = codeUncached(content, filename, language, style)
 	memoMu.Lock()
 	if len(memo) >= memoCap {
 		clear(memo)
@@ -47,12 +69,12 @@ func Code(content, filename, language string, noColor bool) []string {
 	return lines
 }
 
-func codeUncached(content, filename, language string, noColor bool) []string {
+func codeUncached(content, filename, language string, style Style) []string {
 	normalized := strings.NewReplacer("\r\n", "\n", "\r", "\n", "\t", "    ").Replace(content)
 	if normalized == "" {
 		return nil
 	}
-	if noColor {
+	if style.NoColor {
 		return splitCodeLines(normalized)
 	}
 
@@ -65,18 +87,30 @@ func codeUncached(content, filename, language string, noColor bool) []string {
 	}
 	lexer = chroma.Coalesce(lexer)
 
-	iter, err := lexer.Tokenise(nil, normalized)
+	tokens, err := lexer.Tokenise(normalized)
 	if err != nil {
 		return splitCodeLines(normalized)
 	}
 
-	return splitCodeLines(formatANSITokens(iter))
+	return splitCodeLines(formatANSITokens(tokens, sgr(chroma.ParseColour(style.Comment))))
 }
 
-func formatANSITokens(iter chroma.Iterator) string {
+// sgr sets a foreground colour. Faint is not used for quiet text: Windows
+// Terminal makes it darker than the main text on a light background.
+func sgr(c chroma.Colour) string {
+	if !c.IsSet() {
+		return ""
+	}
+	return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", c.Red(), c.Green(), c.Blue())
+}
+
+func formatANSITokens(tokens iter.Seq[chroma.Token], comment string) string {
 	var b strings.Builder
-	for token := iter(); token != chroma.EOF; token = iter() {
+	for token := range tokens {
 		sgr := ansiSGRForToken(token.Type)
+		if token.Type.InCategory(chroma.Comment) {
+			sgr = comment
+		}
 		if sgr == "" {
 			b.WriteString(token.Value)
 			continue
@@ -101,8 +135,6 @@ func formatANSITokens(iter chroma.Iterator) string {
 // codes so foreground defaults adapt cleanly to both light and dark themes.
 func ansiSGRForToken(tt chroma.TokenType) string {
 	switch {
-	case tt.InCategory(chroma.Comment):
-		return "\x1b[2m"
 	case tt == chroma.KeywordType:
 		return "\x1b[36m"
 	case tt.InCategory(chroma.Keyword) || tt == chroma.OperatorWord:

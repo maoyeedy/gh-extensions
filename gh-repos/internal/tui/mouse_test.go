@@ -70,7 +70,7 @@ func TestWheelPreviewClampsAtEnd(t *testing.T) {
 	for range 20 {
 		m = updateWithMsg(t, m, tea.MouseWheelMsg{X: lay.Detail.Min.X + 2, Y: 10, Button: tea.MouseWheelDown})
 	}
-	detail, _ := m.focusedDetail()
+	detail := m.focusedDetail()
 	maxOff := max(0, len(detail.RootEntries)-m.previewBodyHeight())
 	if m.previewOffset != maxOff {
 		t.Fatalf("preview offset = %d, want clamped %d", m.previewOffset, maxOff)

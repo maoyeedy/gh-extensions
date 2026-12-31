@@ -67,12 +67,12 @@ app --> [*] : ctrl+q quit
 
 ## gh-repos
 
-Left pane: repo list. Right pane: root file tree and metadata of the focused repo (README content is not inlined). One search bar (list pane). Strictly read-only: the help overlay and the `p` repo-details modal are its only modals.
+Left pane: repo list. Right pane: metadata, root files and README of the focused repo. One search bar (list pane). Strictly read-only: the help overlay and the `p` repo-details modal are its only modals.
 
 | State | Go anchor | Meaning |
 |---|---|---|
 | paneList | paneList | focus in the repo list; cursor and the focused repo |
-| paneDetail | paneDetail | focus in the preview; scrolling the root file tree |
+| paneDetail | paneDetail | focus in the preview; scrolling the root files and the README |
 | search | searchActive | typing in the list search bar; focus is forced to the list |
 | modalHelp | newHelpModal | `?` keybindings overlay (no `modalKind` zero sentinel: help is the zero kind) |
 | modalRepoDetail | modalRepoDetail, openRepoDetails | `p` repo details: metadata the panes do not carry (URL, forks, issues, branch, topics, homepage, dates) |

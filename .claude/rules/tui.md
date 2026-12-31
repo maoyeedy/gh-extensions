@@ -4,6 +4,7 @@ paths:
   - "internal/tuikit/**"
   - "internal/wheel/**"
   - "internal/highlight/**"
+  - "internal/markdown/**"
 ---
 
 # TUI rules

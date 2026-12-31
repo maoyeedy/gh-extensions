@@ -27,7 +27,7 @@ Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
 | Key | Action |
 |---|---|
-| `up` / `k`, `down` / `j` | Move in the repo list or scroll the file-tree preview |
+| `up` / `k`, `down` / `j` | Move in the repo list or scroll the files and the README |
 | `left` / `right` | Switch focus between repo list and preview |
 | `pgup` / `pgdn` | Page up / down |
 | `home` / `end` | Jump to top / bottom |

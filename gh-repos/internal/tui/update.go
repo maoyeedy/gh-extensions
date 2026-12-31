@@ -53,6 +53,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		delete(m.detailErr, msg.fullName)
 		m.detailCache[msg.fullName] = msg.detail
+		clear(m.readmeCache)
 		if r, ok := m.focusedRepo(); ok && r.FullName == msg.fullName {
 			m.previewOffset = 0
 		}

@@ -78,11 +78,7 @@ func (m model) navigation(k string) (int, bool) {
 	n := len(m.filtered)
 	if m.focus == paneDetail {
 		rows = m.previewBodyHeight()
-		if d, ok := m.focusedDetail(); ok {
-			n = len(d.RootEntries)
-		} else {
-			n = 0
-		}
+		n = m.previewRows()
 	}
 	switch k {
 	case "up", "k":
@@ -110,7 +106,7 @@ func (m *model) moveList(d int) {
 	m.fit()
 }
 
-// previewBodyHeight is the number of tree rows the details show.
+// previewBodyHeight is the number of file and README rows the details show.
 func (m model) previewBodyHeight() int {
 	lay := m.layout()
 	if lay.Side {
@@ -120,11 +116,7 @@ func (m model) previewBodyHeight() int {
 }
 
 func (m model) maxPreviewOffset() int {
-	d, ok := m.focusedDetail()
-	if !ok {
-		return 0
-	}
-	return max(0, len(d.RootEntries)-m.previewBodyHeight())
+	return max(0, m.previewRows()-m.previewBodyHeight())
 }
 
 func (m *model) movePreview(d int) {
