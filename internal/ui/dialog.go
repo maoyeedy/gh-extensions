@@ -26,6 +26,7 @@ func (f *Frame) Panel(t Theme, title string, w, h int) image.Rectangle {
 	if len(titles)+h+gap+2 > f.H {
 		gap = 0
 	}
+	h = min(h, max(0, f.H-len(titles)-gap-2))
 	r := f.Center(w+2*panelPadX+2, len(titles)+gap+h+2)
 	f.Outline(t, "dialog", r)
 	x := r.Min.X + 1 + panelPadX

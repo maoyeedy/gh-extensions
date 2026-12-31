@@ -86,7 +86,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 	for _, fact := range facts {
 		w = max(w, labelW+ui.Width(fact.Value))
 	}
-	contentRows := min(fixedRows+len(facts), max(1, f.H-8))
+	contentRows := fixedRows + len(facts)
 	in := f.Panel(t, "Repository details", min(w, f.PanelWidth()), contentRows+2)
 	y := in.Min.Y
 	f.Put(in.Min.X, y, t.Strong(ui.None).Render(ui.Truncate(r.FullName, in.Dx())))
@@ -97,7 +97,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 		f.Put(in.Min.X, y, t.Text(ui.None).Render(ui.Truncate(markLine, in.Dx())))
 		y += 2
 	}
-	f.Facts(t, in.Min.X, y, in.Dx(), in.Min.Y+contentRows, facts...)
+	f.Facts(t, in.Min.X, y, in.Dx(), in.Max.Y-1, facts...)
 	x := f.Button(t, in.Min.X, in.Max.Y-1, "dialog:open", "Open", ui.Primary)
 	f.Button(t, x+1, in.Max.Y-1, "dialog:close", "Close", ui.Secondary)
 }
