@@ -68,7 +68,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 		{"Created", humanize.ShortAge(r.CreatedAt, m.now())},
 		{"Updated", humanize.ShortAge(r.UpdatedAt, m.now())},
 	} {
-		if fd.value != "" && fd.value != "-" {
+		if fd.value != "" {
 			facts = append(facts, ui.Fact{Label: fd.label, Value: fd.value})
 		}
 	}
