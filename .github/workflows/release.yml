@@ -64,6 +64,7 @@ jobs:
       - name: Cross-compile prebuilt binaries
         env:
           EXT: ${{ steps.target.outputs.ext }}
+          TAG: ${{ steps.target.outputs.tag }}
         run: |
           set -euo pipefail
           mkdir -p dist
