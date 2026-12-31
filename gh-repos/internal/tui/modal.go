@@ -68,7 +68,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 		{"Created", humanize.ShortAge(r.CreatedAt, m.now())},
 		{"Updated", humanize.ShortAge(r.UpdatedAt, m.now())},
 	} {
-		if fd.value != "" {
+		if fd.value != "" && fd.value != "-" {
 			facts = append(facts, ui.Fact{Label: fd.label, Value: fd.value})
 		}
 	}
@@ -86,7 +86,7 @@ func (mo *modal) draw(f *ui.Frame, m model) {
 	for _, fact := range facts {
 		w = max(w, labelW+ui.Width(fact.Value))
 	}
-	contentRows := min(fixedRows+len(facts), max(1, f.H-10))
+	contentRows := min(fixedRows+len(facts), max(1, f.H-8))
 	in := f.Panel(t, "Repository details", min(w, f.PanelWidth()), contentRows+2)
 	y := in.Min.Y
 	f.Put(in.Min.X, y, t.Strong(ui.None).Render(ui.Truncate(r.FullName, in.Dx())))
