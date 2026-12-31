@@ -94,7 +94,7 @@ jobs:
       - name: Smoke-test --version
         run: |
           go build -ldflags="-s -w -X main.Version=${{ steps.target.outputs.tag }}" -o /tmp/ext "./${{ steps.target.outputs.ext }}"
-          /tmp/ext --version | grep -Fx "${{ steps.target.outputs.ext }} ${{ steps.target.outputs.tag }}"
+          /tmp/ext --version | grep -Fx "gh ${{ steps.target.outputs.ext#gh- }} ${{ steps.target.outputs.tag }}"
 
       # RELEASE_TOKEN must be a fine-grained PAT with Contents: Read and write
       # scoped to the maoyeedy/gh-* distribution repositories.
