@@ -86,9 +86,14 @@ jobs:
               ext=".exe"
             fi
             GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
-              go build -trimpath -ldflags="-s -w" \
+              go build -trimpath -ldflags="-s -w -X main.Version=${TAG}" \
               -o "dist/${goos}-${goarch}${ext}" "./${EXT}"
           done
+
+      - name: Smoke-test --version
+        run: |
+          go build -ldflags="-s -w -X main.Version=${{ steps.target.outputs.tag }}" -o /tmp/ext "./${{ steps.target.outputs.ext }}"
+          /tmp/ext --version | grep -Fx "${{ steps.target.outputs.ext }} ${{ steps.target.outputs.tag }}"
 
       # RELEASE_TOKEN must be a fine-grained PAT with Contents: Read and write
       # scoped to the maoyeedy/gh-* distribution repositories.

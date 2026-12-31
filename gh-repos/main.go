@@ -30,7 +30,20 @@ func defaultRunTUI(ctx context.Context, svc githubapi.Service) error {
 	})
 }
 
-func run(ctx context.Context, args []string, stderr io.Writer, svc githubapi.Service) int {
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, svc githubapi.Service) int {
+	for _, a := range args {
+		if a == "--version" {
+			_, _ = fmt.Fprintln(stdout, "gh repos "+versionString())
+			return 0
+		}
+		if a == "--help" || a == "-h" {
+			_, _ = fmt.Fprint(
+				stdout,
+				"Usage: gh repos [--version]\n\nBrowse your GitHub data in the terminal. With no flags it opens the interactive view.\n",
+			)
+			return 0
+		}
+	}
 	if len(args) > 0 {
 		_, _ = io.WriteString(
 			stderr,
@@ -50,5 +63,5 @@ func run(ctx context.Context, args []string, stderr io.Writer, svc githubapi.Ser
 }
 
 func main() {
-	os.Exit(run(context.Background(), os.Args[1:], os.Stderr, newService()))
+	os.Exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr, newService()))
 }

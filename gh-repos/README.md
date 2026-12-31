@@ -23,6 +23,11 @@ gh repos
 
 Set `NO_COLOR=1` to disable ANSI styling and syntax highlighting colors.
 
+## Flags
+
+- `--version`: print the version and exit.
+- `--help`: print usage and exit.
+
 ## Shortcuts
 
 | Key | Action |

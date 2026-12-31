@@ -16,8 +16,8 @@ directory holds only what is particular to these three extensions.
 
 - Each extension is a full-screen alternate-screen viewer: a search field on
   row 0, a table below it, details beside or below, one footer row. Launch from
-  bare `gh gists`, `gh repos` or `gh stars` -- no subcommands, no flags; scripted
-  queries belong to `gh` / `gh api`.
+  bare `gh gists`, `gh repos` or `gh stars`. The only flags are `--version` and
+  `--help`; scripted queries belong to `gh` / `gh api`.
 - Viewing is the job. Delete and remove are conveniences on the item in front of
   you, never bulk-pruning tools.
 - Mutation tiers decide what a key may do. `gh-gists` deletes a gist (or marked
@@ -27,8 +27,8 @@ directory holds only what is particular to these three extensions.
   never offered, and `gh-stars` has no unstar action.
 - Creating and metadata edits are out of scope. No in-TUI form writes data:
   delegate to `gh` (`gh-gists` `e` runs `gh gist edit`) or github.com.
-- The TUI launches only when stdin and stdout are terminals; arguments and
-  non-terminal runs exit 2 with the existing `error:` lines.
+- `--version` and `--help` print to stdout and exit 0 in any shell. Other
+  arguments, and non-terminal stdin or stdout, exit 2 with the `error:` lines.
 
 ## Shared surfaces
 

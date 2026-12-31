@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -32,7 +33,7 @@ func TestRunRejectsUnexpectedArguments(t *testing.T) {
 		name string
 		args []string
 	}{
-		{name: "help flag", args: []string{"--help"}},
+		{name: "unknown flag", args: []string{"--json"}},
 		{name: "list flag", args: []string{"--list"}},
 		{name: "json flag", args: []string{"--json"}},
 		{name: "positional arg", args: []string{"foo"}},
@@ -51,7 +52,7 @@ func TestRunRejectsUnexpectedArguments(t *testing.T) {
 			)
 
 			var stderr bytes.Buffer
-			code := run(context.Background(), tc.args, &stderr, nil)
+			code := run(context.Background(), tc.args, io.Discard, &stderr, nil)
 			if code != 2 {
 				t.Fatalf("exit code = %d, want 2", code)
 			}
@@ -98,7 +99,7 @@ func TestRunRequiresInteractiveTerminal(t *testing.T) {
 			)
 
 			var stderr bytes.Buffer
-			code := run(context.Background(), nil, &stderr, nil)
+			code := run(context.Background(), nil, io.Discard, &stderr, nil)
 			if code != 2 {
 				t.Fatalf("exit code = %d, want 2", code)
 			}
@@ -138,7 +139,7 @@ func TestRunLaunchesTUI(t *testing.T) {
 			)
 
 			var stderr bytes.Buffer
-			code := run(context.Background(), nil, &stderr, nil)
+			code := run(context.Background(), nil, io.Discard, &stderr, nil)
 			if !called {
 				t.Fatal("runTUI was not called")
 			}

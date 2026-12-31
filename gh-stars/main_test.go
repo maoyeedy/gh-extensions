@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -23,8 +24,8 @@ func TestRun(t *testing.T) {
 		wantTUICalled bool
 	}{
 		{
-			name:          "help flag rejected",
-			args:          []string{"--help"},
+			name:          "unknown flag rejected",
+			args:          []string{"--json"},
 			stdinTTY:      true,
 			stdoutTTY:     true,
 			wantCode:      2,
@@ -105,7 +106,7 @@ func TestRun(t *testing.T) {
 			}
 
 			var stderr bytes.Buffer
-			gotCode := run(context.Background(), tt.args, &stderr, nil)
+			gotCode := run(context.Background(), tt.args, io.Discard, &stderr, nil)
 
 			if gotCode != tt.wantCode {
 				t.Fatalf("run() = %d, want %d (stderr=%q)", gotCode, tt.wantCode, stderr.String())

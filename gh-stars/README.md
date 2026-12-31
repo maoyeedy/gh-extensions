@@ -23,6 +23,11 @@ gh stars
 
 Set `NO_COLOR=1` to disable terminal colors.
 
+## Flags
+
+- `--version`: print the version and exit.
+- `--help`: print usage and exit.
+
 ## Shortcuts
 
 | Key | Action |
