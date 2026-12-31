@@ -1,17 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: gomod
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      gomod-minor-patch:
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-
+  # Go modules are bumped for all farm apps at once, with `just bump` in the farm.
   - package-ecosystem: github-actions
     directory: /
     schedule:
