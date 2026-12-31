@@ -30,7 +30,7 @@ Audience: someone landing on the monorepo to learn what these are and how to ins
 Audience: someone deciding whether to install this one and learning to use it.
 
 - Sections, in order: `# gh-<name>`, `## Install`, `## Usage`, `## Keybindings`, `## Notes`.
-- Title block: one sentence saying it is a full-screen terminal UI and what it does, then `assets/screenshot.png` (absolute `raw.githubusercontent.com/maoyeedy/gh-extensions/master/...` URL).
+- Title block: one sentence saying it is a full-screen terminal UI and what it does, then `assets/screenshot.png` and `assets/screenshot-dark.png` (absolute `raw.githubusercontent.com/maoyeedy/gh-extensions/master/...` URL).
 - `## Install`: the `gh extension install maoyeedy/gh-<name>` block plus one line naming `gh extension upgrade <name>` and `gh extension remove <name>`.
 - `## Usage`: the `gh <name>` block, that it needs an interactive terminal and takes no arguments, and any env var it honours (`NO_COLOR`).
 - `## Keybindings`: one row per `internal/tui/keys.go` binding, ordered navigation, panes/views, search/selection, actions, and global keys; `just tuimap` fails when a binding hint has no row or a row names a key no binding handles.
