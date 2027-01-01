@@ -29,7 +29,7 @@ Monorepo for personal daily-driver `gh` CLI extensions (`gh-gists`, `gh-repos`, 
 
 ## Releases
 
-- Tag `gh-<name>/vX.Y.Z` (or run the Release workflow by hand) to cross-compile and publish to `maoyeedy/gh-<name>` with `RELEASE_TOKEN`. The thin repositories exist because `gh extension install` needs a repository named `gh-<name>` with release assets.
+- Tag `gh-<name>/vX.Y.Z` to cross-compile and publish (running the Release workflow by hand is a dry run of all three) to `maoyeedy/gh-<name>` with `RELEASE_TOKEN`. The thin repositories exist because `gh extension install` needs a repository named `gh-<name>` with release assets.
 - The `gh extension install maoyeedy/gh-<name>` lines in the READMEs are for end users; local development uses `just install`.
 
 ## Cross-extension TUI changes
