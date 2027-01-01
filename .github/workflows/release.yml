@@ -1,27 +1,77 @@
 name: Release
 
+# A gh-<name>/v* tag publishes that extension. Every other trigger is a dry run
+# of the same steps for all of them, so a mistake in this file shows up before a
+# tag exists.
 on:
   push:
+    branches:
+      - master
     tags:
       - 'gh-*/v*'
+    # Not applied to tags.
+    paths:
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
-    inputs:
-      extension:
-        description: Extension directory name (for example gh-gists)
-        required: true
-        type: choice
-        options:
-          - gh-gists
-          - gh-repos
-          - gh-stars
-      version:
-        description: Release tag version (for example v1.0.0)
-        required: true
-        type: string
+
+permissions:
+  contents: read
+
+env:
+  PUBLISH: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
 
 jobs:
-  release:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  target:
     runs-on: ubuntu-latest
+    outputs:
+      exts: ${{ steps.target.outputs.exts }}
+      tag: ${{ steps.target.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Parse target extension and version
+        id: target
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$PUBLISH" = "true" ]; then
+            EXT="${REF_NAME%%/*}"
+            TAG="${REF_NAME#*/}"
+            if [ ! -f "./${EXT}/main.go" ]; then
+              echo "error: ./${EXT}/main.go does not exist" >&2
+              exit 1
+            fi
+            EXTS="[\"${EXT}\"]"
+          else
+            TAG="v0.0.0-dryrun"
+            EXTS="$(printf '%s\n' gh-*/main.go | xargs -n1 dirname | jq -Rnc '[inputs]')"
+          fi
+          echo "exts=${EXTS}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: release (${{ matrix.ext }})
+    needs:
+      - check
+      - target
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ext: ${{ fromJSON(needs.target.outputs.exts) }}
+    env:
+      EXT: ${{ matrix.ext }}
+      TAG: ${{ needs.target.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -31,40 +81,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Parse target extension and version
-        id: target
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_EXT: ${{ inputs.extension }}
-          INPUT_VER: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" = "push" ]; then
-            EXT="${REF_NAME%%/*}"
-            TAG="${REF_NAME#*/}"
-          else
-            EXT="$INPUT_EXT"
-            TAG="$INPUT_VER"
-          fi
-          if [ ! -f "./${EXT}/main.go" ]; then
-            echo "error: ./${EXT}/main.go does not exist" >&2
-            exit 1
-          fi
-          case "$TAG" in
-            v*) ;;
-            *)
-              echo "error: version tag '$TAG' must start with 'v'" >&2
-              exit 1
-              ;;
-          esac
-          echo "ext=${EXT}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
       - name: Cross-compile prebuilt binaries
-        env:
-          EXT: ${{ steps.target.outputs.ext }}
-          TAG: ${{ steps.target.outputs.tag }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -91,25 +108,33 @@ jobs:
               -o "dist/${goos}-${goarch}${ext}" "./${EXT}"
           done
 
-      - name: Smoke-test --version
+      - name: Check the built binary prints its version
+        shell: bash
         run: |
-          go build -ldflags="-s -w -X main.Version=${{ steps.target.outputs.tag }}" -o /tmp/ext "./${{ steps.target.outputs.ext }}"
-          EXT="${{ steps.target.outputs.ext }}"
-          TAG="${{ steps.target.outputs.tag }}"
-          /tmp/ext --version | grep -Fx "gh ${EXT#gh-} ${TAG}"
+          set -euo pipefail
+          ./dist/linux-amd64 --version | tee /dev/stderr | grep -Fx "gh ${EXT#gh-} ${TAG}"
 
       # RELEASE_TOKEN must be a fine-grained PAT with Contents: Read and write
       # scoped to the maoyeedy/gh-* distribution repositories.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          EXT: ${{ steps.target.outputs.ext }}
-          TAG: ${{ steps.target.outputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
+            # GitHub gives no secrets to pull requests from forks and Dependabot.
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              echo "::notice::RELEASE_TOKEN is not available to this pull request, so it was not checked"
+              exit 0
+            fi
             echo "error: RELEASE_TOKEN secret is not configured" >&2
             exit 1
+          fi
+          if [ "$PUBLISH" != "true" ]; then
+            gh release list --repo "maoyeedy/${EXT}" --limit 1 >/dev/null
+            echo "ok: dry run, nothing published"
+            exit 0
           fi
           gh release create "$TAG" dist/* \
             --repo "maoyeedy/${EXT}" \

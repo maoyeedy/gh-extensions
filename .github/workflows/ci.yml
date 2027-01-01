@@ -13,6 +13,11 @@ on:
       - '**.md'
       - '.claude/**'
       - 'LICENSE'
+  # release.yml runs these checks before it publishes.
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -39,3 +44,18 @@ jobs:
 
       - name: Build
         run: go build ./...
+
+  # Releases include Windows binaries.
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go test ./...
